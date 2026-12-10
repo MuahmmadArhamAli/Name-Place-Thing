@@ -1,0 +1,35 @@
+# Request 01: finish authenticated Kick
+
+Status: complete for Milestone 2 by user acceptance on 2026-12-10; successful-path live Multiplayer Play Mode checks and final main Unity compile passed. Service-removal failure/retry and delayed-room runtime validation remain unrun as an accepted exception in [milestone Request 01](../milestone-2/request-01.md). This follow-up implements the previously blocked Milestone 2 Kick path without changing the basic UI flow.
+
+## Required behavior
+
+The host can Kick a non-host player in Waiting or Ongoing. The target leaves the active roster and sees a clear reason. The service removes that authenticated player from the room, and the same identity cannot rejoin for the room's lifetime. Voluntary leave does not ban. A client cannot Kick. Admission and Kick must reject ambiguous or unverified identities rather than remove another player.
+
+## Verified identity binding
+
+The installed Multiplayer Services 2.5.1 API exposes `ISession.CurrentPlayer.SetProperty`, `SaveCurrentPlayerDataAsync`, `ISession.Players` with service player IDs/properties, `PlayerPropertiesChanged`, and `RefreshAsync`. Use one Member-visible player proof property and a per-connection, cryptographically random one-time challenge (at least 128 bits). The host sends the challenge only to the target NGO client ID. That client writes it to **its own** Sessions player property under its authenticated service identity, awaits the service save, and claims its service player ID back through NGO. The host refreshes Sessions and accepts a binding only if the claimed member's service-owned property equals the challenge outstanding for that exact NGO sender. Never accept the claimed ID or property alone. Do not send bearer authentication tokens to the player-host.
+
+Generate a fresh challenge for each connection/attempt. Bind pending state to room generation and NGO sender ID; time out and remove pending clients. Reject duplicate claimed identities, banned identities, malformed claims, stale responses, a sender that disconnected during an await, and service failures. Recheck all conditions after refresh. Keep unverified clients out of the active Match roster and Ready/Start thresholds. Once verified, admit the player and retain the sender-to-service-ID mapping for Kick. A rejoining banned identity must be rejected before Match admission, even if Sessions temporarily admits the connection. Do not scan for an arbitrary matching proof across members; verify only the claimed member's property against that sender's challenge. A copied proof from another member cannot satisfy a different sender's challenge.
+
+`BootstrapSystem` coordinates Session identity verification, Match roster admission, and host Kick. Session owns service proof read/write, removal, and the room-lifetime ban; Match owns targeted challenge/result and validates host Kick against its verified roster. Keep one scene-owned Match network component and the existing root-led handler flow. If the service removal fails, keep the ban and reconcile/disconnect the live NGO target; show the host a retryable error. A kicked target should receive a visible reason before disconnection when feasible. Preserve existing public/private, Ready, and Start behavior.
+
+## Validation
+
+Use Unity MCP and independent Multiplayer Play Mode instances; no desktop control or player build. Verify initial identity binding, Waiting Kick, target reason, roster removal, same-identity code/list rejoin rejection, voluntary leave/rejoin allowed, Ongoing Kick, client Kick rejection, and a second identity not accidentally banned. Test duplicate/stale/invalid proof handling with focused checks. Record exact service/API and UI observations. Do not mark this request complete from a compile or locally injected snapshot alone.
+
+## References
+
+Main [Milestone 2 lobby spec](implementation.md), [rooms spec](../milestone-2-rooms/implementation.md), [milestone review](../milestone-2/implementation.md), supplied `delegated-implementation-workflow` and `unity-coding-conventions` skills. Unity's [player-data update guide](https://docs.unity.com/en-us/mps-sdk/update-player-data) documents authenticated current-player writes; its [data access guide](https://docs.unity.com/en-us/mps-sdk/session-data-and-player-data) documents Member visibility. Installed package APIs, not web examples, govern exact signatures.
+
+## Implementation record — 2026-12-10
+
+Implemented the identity handshake in Match, Session, Bootstrap and `IMatchHandler`. Match generates 256-bit random per-connection challenges, targets them through NGO, and accepts proof only through sender-bound RPC state. Session writes the authenticated current player's Member-visible proof, refreshes the service, and checks only the claimed member against the sender's outstanding challenge. Bootstrap commits the verified map only if the connection/challenge is still current. Pending peers remain outside the roster; duplicate identities, banned identities, stale responses, missing/mismatched properties and service failures cannot admit them. Challenges expire after 20 seconds; connections that never request a challenge expire after 25 seconds.
+
+Kick now resolves the verified identity, bans before service removal, sends a targeted reason, and disconnects the NGO target even if service removal fails. Session retains the target's removal reason across disconnect cleanup, with NGO DisconnectReason as fallback. Room generation guards prevent a stale asynchronous kick from affecting a replacement room. Service-removal errors remain visible to the host, and the in-memory ban survives them.
+
+Unity MCP first refresh/compile completed successfully: main Editor returned ready after domain reload and its error Console query returned zero entries. A subsequent small generation guard awaits the validator's final compile. `dotnet build Assembly-CSharp.csproj --no-restore` could not run because Unity's generated `Temp/obj/Assembly-CSharp/project.assets.json` does not exist; this is not a source compilation result. Independent live Multiplayer Play Mode checks were delegated to the integrated validator; this record does not claim those checks have passed. No desktop control or player build was used.
+
+## Final validation update — 2026-12-10
+
+The [live validation record](../milestone-2-ui-validation/validation.md) now records authenticated admission, Waiting and Ongoing actual UI Kick, visible target reason, service removal, room-lifetime same-identity code/list rejoin rejection, client Kick rejection, independent second-identity admission and voluntary leave/rejoin. Focused duplicate, empty, host-identity and stale-challenge guards rejected their inputs. Final main compilation after all changes and helper removal passed with zero Console errors and a clean scene; Player2 retained two Services Wire websocket errors and was returned to a clean saved scene without saving changes. Temporary bridge and .meta were removed. Failure/retry and delayed-room runtime checks remain unrun as described in changes-03; do not treat successful-path evidence or static guard review as their pass.

@@ -1,0 +1,3 @@
+# Review correction 06: incidental render settings after validation build
+
+The final Windows build resaved `Assets/Settings/PC_RPAsset.asset`, `Assets/Settings/UniversalRenderPipelineGlobalSettings.asset`, and `ProjectSettings/GraphicsSettings.asset`. These files were clean at the start of this follow-up and their diffs are Unity-generated render settings/formatting unrelated to the uGUI overlay or multiplayer behavior. Restore exactly these three worktree files to their pre-follow-up HEAD content, preserving all other changes. Confirm no gameplay/UI asset references depend on the changed values. Link this correction and run `git diff --check`. No rebuild is needed solely for reverting unrelated serialization.

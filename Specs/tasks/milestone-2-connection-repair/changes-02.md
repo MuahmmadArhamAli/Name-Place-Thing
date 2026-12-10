@@ -1,0 +1,7 @@
+# Correction 02: client transport and snapshot failure
+
+Status: required. Request 02's client join acceptance is not met.
+
+The two-instance run after the UI binding fix had two failed admissions. A third join admitted the client and both Ready intents reached the host, but the client retained its old Waiting/unready snapshot while the host reached Ongoing/Round 1. The client then reported UTP `ProtocolTimeout`. Both instances had the same current assembly and one Match network object. The package StopAsync warning recurred on disconnected-session cleanup.
+
+Investigate the actual Relay/UTP connection and NGO snapshot delivery failure with focused logs, installed package configuration, and live two-instance evidence. Determine whether the project configures transport timeout/heartbeat inadequately for MPPM Editor stalls, or whether the service/Relay connection is failing independently. Make the smallest supported project change that addresses an evidenced cause; do not mask a dead connection with a larger UI wait or fabricate a local snapshot. Keep server authority and verified admission. Check cleanup ordering only if it can avoid the package warning without unsupported package edits. Re-run host, join, both Ready, Start, and client snapshot, and inspect both Consoles. If transport cannot be fixed conclusively in this environment, record the exact evidence and leave acceptance open.

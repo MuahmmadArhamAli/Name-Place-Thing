@@ -1,0 +1,3 @@
+# Request 01: accept Milestone 2 with one validation exception
+
+On 2026-12-10, the user said they tested the remaining Milestone 2 behavior and asked to mark the milestone done for now, except for the controlled Unity Services removal-failure/retry test. Treat the full-room rejection and other ordinary gameplay checks as user-confirmed, without claiming their setup or result was observed through Unity MCP by the agent. The removal-failure/retry and delayed-room test remains unrun and is an accepted validation exception, not a passed check. Preserve the existing implementation and detailed validation history.

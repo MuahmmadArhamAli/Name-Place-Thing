@@ -9,6 +9,8 @@
 /[Ll]ibrary/
 /[Tt]emp/
 /[Oo]bj/
+Specs/tasks/**/checks/bin/
+Specs/tasks/**/checks/obj/
 /[Bb]uild/
 /[Bb]uilds/
 /[Ll]ogs/

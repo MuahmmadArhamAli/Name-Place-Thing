@@ -1,0 +1,5 @@
+# Review correction 04: control the MPPM clone through Unity MCP
+
+Multiplayer Play Mode Player 2 has launched, but the current Unity MCP server sees only the main Editor. MPPM 1.2.1 can report clone assertions but cannot execute arbitrary game methods in a clone; a normal host/join/preview test needs a supported connection to that Editor.
+
+Add the smallest temporary Editor-only test helper that starts the existing MCP for Unity bridge in the Player 2 clone on Editor load, using the installed MCP package's public/editor API. Guard it to the MPPM clone and make startup idempotent. Do not change game runtime behavior, launch windows, or use desktop automation. Once the clone appears as a second MCP instance, run real host/join/phase/leave checks through per-instance Unity MCP calls, recording exact results. Remove the temporary helper afterward if it serves no ongoing reproducible test purpose, and document the repeatable manual MCP connection path instead. Preserve existing project and user settings.

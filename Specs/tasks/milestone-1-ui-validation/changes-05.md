@@ -1,0 +1,5 @@
+# Review correction 05: final generated-file cleanup and status
+
+Post-fix MPPM two-player validation and a Windows development build succeeded. Before completion, remove only generated, unreferenced files that appeared during Unity package/build work: `Assets/DefaultNetworkPrefabs.asset` and `.meta`, `Assets/UserChoices.choices` and `.meta`, and `ProjectSettings/SceneTemplateSettings.json`. First confirm the saved scene, project settings, and project-owned assets do not reference these; preserve anything that is actually needed. Do not touch user-owned `.vscode`, reference images, Unity Cloud link, `ProjectSettings/VirtualProjectsConfig.json`, build scene list, or package lock.
+
+Update the UI task status and validation summary to reflect the actual post-restart host and MPPM two-player checks plus the post-fix Windows build. Keep earlier failed/pending notes as dated history, but make the current status unambiguous. Run `git diff --check` and report any remaining checks that were not run. No gameplay code change is needed.

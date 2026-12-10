@@ -1,12 +1,12 @@
 # Name Place Thing multiplayer implementation plan
 
-Status: ready for implementation; implementation has not started. [Request 01](request-01.md), [Request 02](request-02.md), [Request 03](request-03.md), [Request 04](request-04.md), [Request 05](request-05.md), [Request 06](request-06.md), [Request 07](request-07.md), [Request 08](request-08.md), [Request 09](request-09.md), [Request 10](request-10.md), and [Request 11](request-11.md) record confirmed changes.
+Status: milestone 1 complete. Two-player Multiplayer Play Mode validation and the post-fix Windows development build passed; the user confirmed standalone mouse/keyboard interaction and 1024×768 layout on 2026-12-10. See the [milestone 1 implementation record](../milestone-1/implementation.md). [Request 01](request-01.md), [Request 02](request-02.md), [Request 03](request-03.md), [Request 04](request-04.md), [Request 05](request-05.md), [Request 06](request-06.md), [Request 07](request-07.md), [Request 08](request-08.md), [Request 09](request-09.md), [Request 10](request-10.md), [Request 11](request-11.md), and [Request 12](request-12.md) record confirmed changes.
 
 ## Objective and references
 
 Build the flow in `C:/Users/muham/Documents/Codex/2026-12-09/ok-x20/outputs/name-place-thing-flow.html` as a real Android portrait Unity game using Netcode for GameObjects (NGO). PC is a later target. The HTML provides screen and scoring reference; its mock players, fixed categories, and answer limits are superseded by later requests. The project uses Unity 6000.0.68f1 and currently has no project-owned gameplay code or NGO package.
 
-Follow the supplied `unity-coding-conventions` and `delegated-implementation-workflow` skills. This specification is the source of truth for implementation. Implementation requires a later explicit request.
+Follow the supplied `unity-coding-conventions` and `delegated-implementation-workflow` skills. This specification is the source of truth for implementation. Milestone 1 implementation was authorized after the planning request.
 
 ## Game loop and authoritative rules
 
@@ -65,4 +65,4 @@ Each milestone yields a demonstrable slice and focused validation. Art and audio
 - A fully unexpected host crash can lose state since the last recoverable snapshot. Define snapshot cadence and recovery behavior in the foundation milestone, then verify the maximum loss with device tests. Do not claim lossless migration without evidence.
 - Default timer option values, text length limits, and the English profanity dictionary are implementation choices to record in the milestone spec and tune with playtesting. They do not change the game rules above.
 
-Planning only. Once implementation is authorized, the lead will delegate coding to a smaller-model agent and review every milestone.
+Milestone 1 was delegated to smaller-model implementing agents and reviewed by the lead. Later milestones remain planned work.

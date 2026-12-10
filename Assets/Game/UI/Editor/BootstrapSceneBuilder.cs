@@ -1,0 +1,184 @@
+using NamePlaceThing.Bootstrap;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace NamePlaceThing.UI
+{
+    public static class BootstrapSceneBuilder
+    {
+        #region Scene Construction
+        [MenuItem("Tools/NamePlaceThing/Upgrade Bootstrap Room UI")]
+        public static void UpgradeUi()
+        {
+            var scene = EditorSceneManager.GetActiveScene();
+            if (scene.path != "Assets/Game/Scenes/Bootstrap.unity")
+                throw new System.InvalidOperationException("Open Bootstrap scene before upgrading its UI.");
+            var root = Object.FindFirstObjectByType<BootstrapSystem>();
+            var view = root.GetComponentInChildren<BootstrapUiSystem>(true);
+            var canvas = view.GetComponent<Canvas>();
+            if (canvas == null) throw new System.InvalidOperationException("Existing UI Canvas is required.");
+            while (view.transform.childCount > 0) Object.DestroyImmediate(view.transform.GetChild(0).gameObject);
+            var scaler = canvas.GetComponent<CanvasScaler>();
+            scaler.referenceResolution = new Vector2(960, 720);
+            var background = Box("Background", view.transform, new Color(0.055f, 0.075f, 0.12f));
+            Stretch(background.GetComponent<RectTransform>());
+            var heading = Label(background.transform, "NAME PLACE THING — Rooms", 28, 42);
+            var headingRect = heading.rectTransform;
+            headingRect.anchorMin = new Vector2(0, 1); headingRect.anchorMax = Vector2.one;
+            headingRect.pivot = new Vector2(0.5f, 1); headingRect.anchoredPosition = new Vector2(0, -8); headingRect.sizeDelta = new Vector2(-32, 42);
+            var status = Label(background.transform, "Entry: Host a room, Refresh public rooms, or join by code.", 18, 56);
+            status.name = "Status";
+            status.rectTransform.anchorMin = new Vector2(0, 1); status.rectTransform.anchorMax = Vector2.one;
+            status.rectTransform.pivot = new Vector2(0.5f, 1); status.rectTransform.anchoredPosition = new Vector2(0, -52); status.rectTransform.sizeDelta = new Vector2(-32, 56);
+            var entry = Scroll("Entry", background.transform);
+            var room = Scroll("Room", background.transform);
+            var fields = new SerializedObject(view);
+            Reference(fields, "EntryPanel", entry.parent.gameObject);
+            Reference(fields, "WaitingPanel", room.parent.gameObject);
+            Reference(fields, "Status", status);
+            Reference(fields, "RoomNameInput", Input(entry, "Room name (required)", "", false));
+            Reference(fields, "CapacityInput", Input(entry, "Maximum players (2–20, fixed after creation)", "2", false));
+            Reference(fields, "HostButton", Button(entry, "Host Public"));
+            Reference(fields, "PrivateHostButton", Button(entry, "Host Private"));
+            Reference(fields, "JoinCodeInput", Input(entry, "Private join code", "", false));
+            Reference(fields, "JoinButton", Button(entry, "Join by Code"));
+            Reference(fields, "ReturnButton", Button(entry, "Return to Entry / Clear Connection"));
+            Reference(fields, "RefreshButton", Button(entry, "Refresh Public Rooms"));
+            Reference(fields, "EmptyRooms", Label(entry, "No public rooms. Host one or Refresh.", 18, 42));
+            var list = Group("PublicRooms", entry);
+            Reference(fields, "RoomList", list);
+            var roomTemplate = Button(list, "Room");
+            roomTemplate.name = "RoomTemplate"; roomTemplate.gameObject.SetActive(false);
+            Reference(fields, "RoomTemplate", roomTemplate);
+            Reference(fields, "SessionDetails", Label(room, "", 20, 56));
+            Reference(fields, "PhaseDetails", Label(room, "Waiting", 20, 48));
+            Label(room, "Roster — host can click another player to Kick", 18, 36);
+            var roster = Group("Roster", room);
+            Reference(fields, "Roster", roster);
+            var playerTemplate = Button(roster, "Player");
+            playerTemplate.name = "PlayerTemplate"; playerTemplate.gameObject.SetActive(false);
+            Reference(fields, "PlayerTemplate", playerTemplate);
+            Reference(fields, "ReadyButton", Button(room, "Ready"));
+            Reference(fields, "StartButton", Button(room, "Start Match"));
+            Reference(fields, "LeaveButton", Button(room, "Leave Room"));
+            Reference(fields, "RetryButton", Button(room, "Retry Public Status Publication"));
+            var settingsDetails = Label(room, "Room settings - host edits while Waiting; Apply clears Ready", 18, 42);
+            settingsDetails.name = "SettingsDetails";
+            Reference(fields, "SettingsDetails", settingsDetails);
+            Reference(fields, "RoundsInput", Input(room, "Rounds (1–26)", "3", false));
+            Reference(fields, "WritingInput", Input(room, "Normal writing timer (seconds)", "60", false));
+            Reference(fields, "ReviewInput", Input(room, "Review timer (seconds)", "30", false));
+            Reference(fields, "TickSecondsInput", Input(room, "Tick-tick timer (seconds)", "15", false));
+            Reference(fields, "TickToggle", Toggle(room, "Enable tick-tick"));
+            Reference(fields, "EditToggle", Toggle(room, "Allow editing after Done"));
+            Label(room, "Categories: one per line, at least 3. Add/remove lines.\nName | optional description | optional examples", 18, 58);
+            Reference(fields, "CategoriesInput", Input(room, "Categories", "", true));
+            Reference(fields, "ApplyButton", Button(room, "Apply Settings"));
+            var writing = Scroll("Writing", background.transform);
+            Reference(fields, "WritingPanel", writing.parent.gameObject);
+            Reference(fields, "WritingDetails", Label(writing, "Waiting for round state…", 26, 78));
+            Reference(fields, "WritingClock", Label(writing, "", 24, 42));
+            Reference(fields, "WritingFeedback", Label(writing, "", 18, 60));
+            Reference(fields, "DoneButton", Button(writing, "Writing Done"));
+            Reference(fields, "VoteButton", Button(writing, "End vote"));
+            Reference(fields, "RetryDraftsButton", Button(writing, "Retry Draft Saves"));
+            Reference(fields, "WritingLeaveButton", Button(writing, "Leave Room"));
+            Reference(fields, "WritingRoster", Label(writing, "", 18, 60));
+            var answers = Group("Answers", writing);
+            Reference(fields, "AnswerList", answers);
+            var answer = Input(answers, "Answers — one per line", "", true);
+            answer.name = "AnswerTemplate";
+            answer.GetComponent<LayoutElement>().preferredHeight = 300;
+            answer.textComponent.rectTransform.offsetMin = new Vector2(10, 48);
+            answer.textComponent.rectTransform.offsetMax = new Vector2(-10, -76);
+            var category = Label(answer.transform, "Category", 18, 70);
+            category.name = "Category";
+            category.color = Color.black;
+            category.rectTransform.anchorMin = new Vector2(0, 1);
+            category.rectTransform.anchorMax = Vector2.one;
+            category.rectTransform.pivot = new Vector2(0.5f, 1);
+            category.rectTransform.sizeDelta = new Vector2(-20, 70);
+            var draftStatus = Label(answer.transform, "", 17, 44);
+            draftStatus.name = "DraftStatus";
+            draftStatus.color = new Color(0.55f, 0.15f, 0.05f);
+            draftStatus.rectTransform.anchorMin = Vector2.zero;
+            draftStatus.rectTransform.anchorMax = new Vector2(1, 0);
+            draftStatus.rectTransform.pivot = new Vector2(0.5f, 0);
+            draftStatus.rectTransform.sizeDelta = new Vector2(-20, 44);
+            answer.gameObject.SetActive(false);
+            Reference(fields, "AnswerTemplate", answer);
+            writing.parent.gameObject.SetActive(false);
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            room.parent.gameObject.SetActive(false);
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+        }
+
+        private static RectTransform Scroll(string name, Transform parent)
+        {
+            var viewport = Box(name, parent, new Color(0.08f, 0.1f, 0.16f));
+            var rect = viewport.GetComponent<RectTransform>(); Stretch(rect); rect.offsetMin = new Vector2(16, 16); rect.offsetMax = new Vector2(-16, -116);
+            viewport.AddComponent<RectMask2D>();
+            var scroll = viewport.AddComponent<ScrollRect>();
+            scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 32;
+            var content = Group("Content", viewport.transform);
+            content.anchorMin = new Vector2(0, 1); content.anchorMax = Vector2.one; content.pivot = new Vector2(0.5f, 1); content.sizeDelta = Vector2.zero;
+            scroll.viewport = rect; scroll.content = content;
+            return content;
+        }
+
+        private static RectTransform Group(string name, Transform parent)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            item.transform.SetParent(parent, false);
+            var layout = item.GetComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(14, 14, 10, 10); layout.spacing = 8; layout.childControlHeight = true; layout.childForceExpandHeight = false; layout.childControlWidth = true; layout.childForceExpandWidth = true;
+            item.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            return item.GetComponent<RectTransform>();
+        }
+
+        private static GameObject Box(string name, Transform parent, Color color)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(Image)); item.transform.SetParent(parent, false); item.GetComponent<Image>().color = color; return item;
+        }
+
+        private static Text Label(Transform parent, string value, int size, float height)
+        {
+            var item = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(LayoutElement)); item.transform.SetParent(parent, false);
+            var text = item.GetComponent<Text>(); text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.text = value; text.fontSize = size; text.color = Color.white; text.alignment = TextAnchor.MiddleLeft; text.raycastTarget = false;
+            item.GetComponent<LayoutElement>().preferredHeight = height; return text;
+        }
+
+        private static Button Button(Transform parent, string value)
+        {
+            var item = Box(value, parent, new Color(0.16f, 0.33f, 0.55f)); item.AddComponent<LayoutElement>().preferredHeight = 46;
+            var button = item.AddComponent<Button>(); button.targetGraphic = item.GetComponent<Image>();
+            var text = Label(item.transform, value, 20, 46); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(12, 0); return button;
+        }
+
+        private static InputField Input(Transform parent, string caption, string value, bool multiline)
+        {
+            Label(parent, caption, 18, 28);
+            var item = Box(caption, parent, Color.white); item.AddComponent<LayoutElement>().preferredHeight = multiline ? 220 : 44;
+            var input = item.AddComponent<InputField>(); input.targetGraphic = item.GetComponent<Image>();
+            var text = Label(item.transform, value, 20, 44); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(10, 6); text.rectTransform.offsetMax = new Vector2(-10, -6); text.color = Color.black; text.alignment = TextAnchor.UpperLeft;
+            input.textComponent = text; input.lineType = multiline ? InputField.LineType.MultiLineNewline : InputField.LineType.SingleLine; input.text = value; return input;
+        }
+
+        private static Toggle Toggle(Transform parent, string caption)
+        {
+            var item = Box(caption, parent, new Color(0.16f, 0.2f, 0.3f)); item.AddComponent<LayoutElement>().preferredHeight = 44;
+            var toggle = item.AddComponent<Toggle>(); toggle.targetGraphic = item.GetComponent<Image>();
+            var check = Box("Checked", item.transform, new Color(0.3f, 0.85f, 0.5f)); var checkRect = check.GetComponent<RectTransform>(); checkRect.anchorMin = checkRect.anchorMax = new Vector2(0, 0.5f); checkRect.anchoredPosition = new Vector2(22, 0); checkRect.sizeDelta = new Vector2(24, 24); toggle.graphic = check.GetComponent<Image>();
+            var text = Label(item.transform, caption, 20, 44); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(48, 0); return toggle;
+        }
+
+        private static void Stretch(RectTransform rect) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }
+        private static void Reference(SerializedObject owner, string name, Object value) { owner.FindProperty(name).objectReferenceValue = value; }
+        #endregion
+    }
+}
+
+

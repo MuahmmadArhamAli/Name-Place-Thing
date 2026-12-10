@@ -1,0 +1,22 @@
+using NamePlaceThing.Match;
+
+namespace NamePlaceThing.Bootstrap
+{
+    public interface IBootstrapHandler
+    {
+        void Host(string roomName, bool isPrivate, int maximumPlayers);
+        void Join(string code);
+        void RefreshRooms();
+        void JoinRoom(string roomId);
+        void Leave();
+        void SetReady(bool ready);
+        void UpdateSettings(LobbySettings settings);
+        void StartMatch();
+        void EditAnswer(string categoryId, string text);
+        void RetryAnswer(string categoryId);
+        void SetWritingDone(bool done);
+        void SetEndVote(bool yes);
+        void Kick(ulong clientId);
+        void RetryPublication();
+    }
+}
