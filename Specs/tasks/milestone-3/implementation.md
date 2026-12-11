@@ -1,6 +1,6 @@
 # Milestone 3: writing rounds
 
-Status: implementation in progress. Round rules, private drafts, and basic Unity writing UI are implemented and have focused checks; independent Multiplayer Play Mode validation is unrun because Unity MCP currently exposes only the main Editor.
+Status: implementation and live Multiplayer Play Mode checks are recorded. Four Unity instances were launched through MCP. The remaining privacy limit is packet-level observation; see the UI validation record.
 
 ## Player-visible result
 

@@ -76,7 +76,7 @@ namespace NamePlaceThing.Answers
             if (ack == null || ack.CategoryId == null || ack.Round != _round || !_drafts.TryGetValue(ack.CategoryId, out var draft) || ack.Version != draft.SendingVersion || !draft.Waiting) return;
             draft.Waiting = false;
             if (_locked) { draft.Sending = null; return; }
-            if (ack.Error != null)
+            if (!string.IsNullOrEmpty(ack.Error))
             { if (ack.Version == draft.Version) draft.Error = ack.Error; draft.Sending = null; _doneRequested = false; }
             else if (ack.Committed)
             { draft.SavedVersion = ack.Version; draft.Sending = null; }

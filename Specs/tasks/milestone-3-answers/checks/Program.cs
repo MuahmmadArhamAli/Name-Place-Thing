@@ -37,6 +37,15 @@ Check(local.Present()[0].Status!="Saved","stale acknowledgement not saved");loca
 local.Acknowledge(new(){Round=1,CategoryId="name",Version=2,Committed=true});local.Tick(.7);Check(handler.Done,"Done after latest acknowledgement");
 handler.Done=false;local.Edit("name","Avocado",1);local.Tick(2);local.Configure(1,"A",new[]{"name"},false,true);local.Acknowledge(new(){Round=1,CategoryId="name",Version=3,Committed=true});
 Check(local.Present()[0].Status.Contains("Unsaved"),"locked acknowledgement stays unsaved");
+var serializedHandler=new Handler();var serializedLocal=new DraftSystem(serializedHandler);
+serializedLocal.Configure(1,"A",new[]{"name"},true,false);serializedLocal.Edit("name","Apple",0);serializedLocal.RequestDone();serializedLocal.Tick(.01);
+Check(serializedHandler.Sent.Count==1&&!serializedHandler.Done,"empty-error success waits for acknowledgement");
+serializedLocal.Acknowledge(new(){Round=1,CategoryId="name",Version=1,Committed=true,Error=string.Empty});
+Check(serializedLocal.Present()[0].Status=="Saved","JsonUtility empty-error success is saved");
+serializedLocal.Tick(.2);Check(serializedHandler.Done,"Done flush completes after empty-error acknowledgement");
+serializedHandler.Done=false;serializedLocal.Edit("name","Apricot",1);serializedLocal.RequestDone();serializedLocal.Tick(1.01);
+serializedLocal.Acknowledge(new(){Round=1,CategoryId="name",Version=2,Error="Save rejected"});serializedLocal.Tick(1.2);
+Check(serializedLocal.Present()[0].Status=="Save rejected"&&!serializedHandler.Done,"nonempty rejection remains visible and cancels Done");
 Console.WriteLine($"Passed {count} assertions.");
 class Handler : IAnswersHandler
 {

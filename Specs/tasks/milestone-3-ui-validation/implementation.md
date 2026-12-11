@@ -1,6 +1,6 @@
 # Milestone 3 task 3: writing UI and multiplayer validation
 
-Status: implementation pass complete; Unity compilation, scene wiring and isolated view smoke checked. Independent multiplayer validation remains unrun because only the main Editor is exposed through Unity MCP; see validation.md.
+Status: implementation, Unity compilation, scene wiring, view smoke, and independent multiplayer checks are recorded in validation.md. Packet-level draft privacy remains unobserved.
 
 ## Player-visible result
 
