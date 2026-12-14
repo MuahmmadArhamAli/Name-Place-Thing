@@ -89,6 +89,8 @@ namespace NamePlaceThing.Review
         #endregion
 
         #region Commands
+        public bool HasParticipant(ulong clientId) => _eligible.ContainsKey(clientId);
+
         public bool SetVote(ulong sender, int round, string categoryId, string answerId, bool invalid, double now, out string error)
         {
             if (!Validate(sender, round, categoryId, now, out error)) return false;

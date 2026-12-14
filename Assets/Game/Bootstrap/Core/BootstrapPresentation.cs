@@ -1,4 +1,6 @@
 using NamePlaceThing.Answers;
+using NamePlaceThing.Chat;
+using NamePlaceThing.History;
 using System;
 using NamePlaceThing.Match;
 using NamePlaceThing.Session;
@@ -20,12 +22,22 @@ namespace NamePlaceThing.Bootstrap
         public readonly int MaximumPlayers;
         public readonly MatchPhase Phase;
         public readonly LobbySnapshot Lobby;
+        public readonly LobbySettings EditableSettings;
         public readonly ulong LocalClientId;
         public readonly RoomSummary[] Rooms;
+        public readonly ChatMessage[] ChatMessages;
+        public readonly string ChatError;
+        public readonly int SelectedHistoryRound;
+        public readonly HistoryRound HistoryDetail;
+        public readonly bool HistoryLoading;
+        public readonly string HistoryError;
 
         public BootstrapPresentation(ConnectionStatus connectionStatus, string message, string joinCode,
             bool isHost, bool isPrivate, int maximumPlayers, bool roomsLoading, bool publicationFailed,
-            LobbySnapshot lobby, ulong localClientId, RoomSummary[] rooms, DraftPresentation[] drafts = null, double serverTime = 0)
+            LobbySnapshot lobby, ulong localClientId, RoomSummary[] rooms, DraftPresentation[] drafts = null, double serverTime = 0,
+            ChatMessage[] chatMessages = null, string chatError = null, int selectedHistoryRound = 0,
+            HistoryRound historyDetail = null, bool historyLoading = false, string historyError = null,
+            LobbySettings editableSettings = null)
         {
             Drafts = drafts ?? Array.Empty<DraftPresentation>();
             ServerTime = serverTime;
@@ -38,8 +50,15 @@ namespace NamePlaceThing.Bootstrap
             RoomsLoading = roomsLoading;
             PublicationFailed = publicationFailed;
             Lobby = lobby;
+            EditableSettings = editableSettings;
             LocalClientId = localClientId;
             Rooms = rooms ?? Array.Empty<RoomSummary>();
+            ChatMessages = chatMessages ?? Array.Empty<ChatMessage>();
+            ChatError = chatError;
+            SelectedHistoryRound = selectedHistoryRound;
+            HistoryDetail = historyDetail;
+            HistoryLoading = historyLoading;
+            HistoryError = historyError;
             ConnectedPlayerCount = lobby?.Players.Length ?? 0;
             Phase = lobby?.Phase ?? MatchPhase.Waiting;
         }

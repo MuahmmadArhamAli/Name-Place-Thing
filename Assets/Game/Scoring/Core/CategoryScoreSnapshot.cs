@@ -11,6 +11,22 @@ namespace NamePlaceThing.Scoring
         public CategoryAwardSnapshot[] Awards = Array.Empty<CategoryAwardSnapshot>();
         public CompletedAnswerSnapshot[] Decisions = Array.Empty<CompletedAnswerSnapshot>();
 
+        #region Presentation
+        public void ProjectDisplayText(Func<string, string> project)
+        {
+            foreach (var award in Awards)
+            {
+                award.DisplayName = project(award.DisplayName);
+                award.SelectedAnswer = project(award.SelectedAnswer);
+            }
+
+            foreach (var decision in Decisions)
+            {
+                decision.DisplayName = project(decision.DisplayName);
+                decision.Text = project(decision.Text);
+            }
+        }
+
         public static CategoryScoreSnapshot Create(CategoryScoreResult score, LockedCategoryResult locked,
             IReadOnlyDictionary<string, string> keys, IReadOnlyDictionary<string, string> labels)
         {
@@ -43,5 +59,6 @@ namespace NamePlaceThing.Scoring
             key = null; label = null;
             return identity != null && keys.TryGetValue(identity, out key) && labels.TryGetValue(identity, out label);
         }
+        #endregion
     }
 }

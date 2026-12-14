@@ -1,0 +1,11 @@
+# Match chat
+
+Status — implemented and source-reviewed. Host/player and late spectator chat passed a live Unity MCP check; earlier-page retrieval and sustained scroll behavior remain unverified. See [validation](../milestone-5-ui-validation/validation.md).
+
+Add a small room-owned chat system under `Assets/Game/Chat/Core/`. Route send intent through the existing Bootstrap handler and Match NGO component. The server resolves the admitted sender from RPC metadata, captures their display name at send, assigns an increasing per-room sequence, and publishes accepted messages to verified room members. Use the same validated path for the host. Allow chat in Waiting, writing, review, scoreboards, final standings, and spectator mode. Reject pending kick, unverified, or stale senders. Clients supply text only.
+
+Trim surrounding whitespace and reject empty text, line/control characters, and messages over 256 UTF-8 bytes. Allow a burst of four accepted messages per verified identity in a rolling ten-second window, based on server time, retaining the allowance across a return to the same room. Show a concise rejection to the sender. Keep accepted messages for the room lifetime, including when their author leaves or is kicked. Clear at room teardown. Retain canonical message text privately for projection under the room's masking policy.
+
+On verified admission send the latest 100 accepted messages and then apply accepted live messages in order. If earlier messages exist, expose a **Load earlier** action with a server-validated sequence cursor. Use sequence IDs to merge earlier pages, catch-up, and live messages once each. Use bounded chunks with a size check on the serialized payload and keep chat backfill out of frequently updated phase snapshots. A masking change republishes the current presentation without creating new entries or interfering with send ordering. Treat displayed strings literally, including markup-like text.
+
+Check simultaneous send order, sender attribution, blank and oversized rejection, rate limit, transcript retention after departure, clean room teardown, and exactly-once catch-up of an admitted newcomer who sends a message during an ongoing round. Include an unadmitted sender attempt in authority checks.

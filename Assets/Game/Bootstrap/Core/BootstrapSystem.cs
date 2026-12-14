@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using NamePlaceThing.Answers;
+using NamePlaceThing.Chat;
+using NamePlaceThing.History;
 using System;
 using System.Threading.Tasks;
 using NamePlaceThing.Match;
@@ -28,6 +30,7 @@ namespace NamePlaceThing.Bootstrap
         private bool _publicationBusy;
         private bool _publishedOngoing;
         private LobbySnapshot _lobby = new();
+        private LobbySettings _editableSettings;
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
         private AnswerSystem _answers;
         private int _answerRound;
@@ -37,6 +40,12 @@ namespace NamePlaceThing.Bootstrap
         private ScoringSystem _scoring = new();
         [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
+        private readonly ChatTranscript _chat = new();
+        private string _chatError;
+        private int _selectedHistoryRound;
+        private HistoryRound _historyDetail;
+        private bool _historyLoading;
+        private string _historyError;
 
         private void Awake()
         {
@@ -97,6 +106,30 @@ namespace NamePlaceThing.Bootstrap
         public void SetReviewDone(int round, string categoryId, bool done)
         { if (CanSendIntent()) Match.SetReviewDone(round, categoryId, done); }
         public void Kick(ulong clientId) { if (CanSendIntent()) Match.Kick(clientId); }
+        public void SendChat(string text)
+        {
+            if (!CanSendIntent()) return;
+            _chatError = null;
+            Match.SendChat(text);
+            Render();
+        }
+        public void LoadEarlierChat(long beforeSequence)
+        {
+            if (!CanSendIntent()) return;
+            _chatError = null;
+            Match.LoadEarlierChat(beforeSequence);
+            Render();
+        }
+        public void LoadHistoryRound(int round)
+        {
+            if (!CanSendIntent()) return;
+            _selectedHistoryRound = round;
+            _historyDetail = null;
+            _historyLoading = true;
+            _historyError = null;
+            Match.LoadHistoryRound(round);
+            Render();
+        }
         public void RetryPublication() { if (_publicationFailed) PublishOngoing(); }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
         #endregion
@@ -126,7 +159,7 @@ namespace NamePlaceThing.Bootstrap
                         attempt.Record("identity_verification", "requested", detail: " source=bootstrap");
                     }
                 }
-                Match.AdmitConnectedPlayers();
+                Match.AdmitHost();
                 Match.BeginIdentityVerification();
                 CompleteLobbyConnection();
                 ExpireLobbyConnection(Session.RoomGeneration);
@@ -135,6 +168,10 @@ namespace NamePlaceThing.Bootstrap
             else
             {
                 _lobby = new LobbySnapshot();
+                _editableSettings = null;
+                _chat.Clear();
+                _chatError = null;
+                ClearHistory();
                 _answers = null; _answerRound = 0; _lockedAnswers.Clear(); _lockedReviewResults.Clear();
                 _scoring = new ScoringSystem();
                 ConfigureAnswers();
@@ -207,13 +244,10 @@ namespace NamePlaceThing.Bootstrap
         public void OnDraftReceived(ulong sender, DraftChunk chunk)
         {
             if (!NetworkManager.IsServer) return;
-            var identities = Match.GetRoundParticipantIdentities();
-            identities.TryGetValue(sender, out var originalIdentity);
-            var verified = TryGetPlayerIdentity(sender, out var identity) && identity == originalIdentity;
-            var canEdit = verified && Match.CanEditAnswers(sender);
+            var canEdit = Match.TryGetEditingIdentity(sender, out var identity);
             var ack = _answers == null
                 ? new DraftAcknowledgement { Round = chunk.Round, CategoryId = chunk.CategoryId, Version = chunk.Version, Error = "No writing round is open." }
-                : _answers.Receive(verified ? identity : null, chunk, canEdit, Match.ServerTime);
+                : _answers.Receive(identity, chunk, canEdit, Match.ServerTime);
             Match.AcknowledgeDraft(sender, ack);
         }
 
@@ -238,9 +272,19 @@ namespace NamePlaceThing.Bootstrap
             _drafts?.Configure(number, round?.Letter, categories, canEdit, _lobby.Phase == MatchPhase.WritingLocked);
         }
 
-        public void OnMatchChanged(LobbySnapshot snapshot)
+        public void OnMatchChanged(LobbySnapshot snapshot, LobbySettings editableSettings = null)
         {
+            if (_lobby.RoomLifetime != snapshot.RoomLifetime)
+            {
+                _chat.Clear();
+                _chatError = null;
+                ClearHistory();
+            }
+            else if (_lobby.ChatProjectionRevision != snapshot.ChatProjectionRevision)
+                _chat.Clear();
+
             _lobby = snapshot;
+            _editableSettings = editableSettings;
             ConfigureAnswers();
             CompleteLobbyConnection();
             if (_status == ConnectionStatus.Connected && _lobby.Phase != MatchPhase.Waiting && !_publishedOngoing && !_publicationFailed)
@@ -254,6 +298,35 @@ namespace NamePlaceThing.Bootstrap
             if (attempt == null || attempt.IsFinished || attempt.SnapshotReceived) return;
             attempt.SnapshotReceived = true;
             attempt.Record("lobby_snapshot", "received", attempt.LobbyStartedAt);
+        }
+
+        public void OnChatReceived(ChatMessage[] messages)
+        {
+            _chat.Merge(messages);
+            Render();
+        }
+
+        public void OnChatError(string message)
+        {
+            _chatError = message;
+            Render();
+        }
+
+        public void OnHistoryRoundReceived(int round, HistoryRound detail, string error)
+        {
+            if (round != _selectedHistoryRound || !_historyLoading) return;
+            _historyDetail = detail;
+            _historyLoading = false;
+            _historyError = error;
+            Render();
+        }
+
+        private void ClearHistory()
+        {
+            _selectedHistoryRound = 0;
+            _historyDetail = null;
+            _historyLoading = false;
+            _historyError = null;
         }
 
         private void CompleteLobbyConnection()
@@ -314,7 +387,6 @@ namespace NamePlaceThing.Bootstrap
             _settingsValidationMessage = null;
             Render();
         }
-        public bool CanAdmitPlayer(ulong clientId) { return Session.TryGetVerifiedIdentity(clientId, out _); }
         public bool TryGetPlayerIdentity(ulong clientId, out string identity)
         {
             return Session.TryGetVerifiedIdentity(clientId, out identity);
@@ -370,7 +442,7 @@ namespace NamePlaceThing.Bootstrap
                 challengeIssued ? " source=challenge_deadline" : " source=admission_deadline");
         }
 
-        public void OnPeerAdmission(bool admitted)
+        public void OnPeerAdmission(ulong clientId, bool admitted)
         {
             Session.CurrentAttempt?.Record("peer_admission", admitted ? "completed" : "rejected");
         }
@@ -412,7 +484,8 @@ namespace NamePlaceThing.Bootstrap
             if (!_initialized) return;
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
                 _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
-                _drafts?.Present(), Match.ServerTime);
+                _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
+                _historyDetail, _historyLoading, _historyError, _editableSettings);
             View.Render(presentation);
         }
         #endregion

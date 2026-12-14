@@ -3,8 +3,11 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using NamePlaceThing.Bootstrap;
+using NamePlaceThing.Chat;
+using NamePlaceThing.History;
 using NamePlaceThing.Match;
 using NamePlaceThing.Review;
+using NamePlaceThing.Scoring;
 using NamePlaceThing.Session;
 using UnityEngine;
 using UnityEngine.UI;
@@ -13,6 +16,8 @@ namespace NamePlaceThing.UI
 {
     public sealed class BootstrapUiSystem : BootstrapView
     {
+        private const int MAX_HISTORY_SECTION_LENGTH = 3000;
+
         [SerializeField] private GameObject EntryPanel;
         [SerializeField] private GameObject WaitingPanel;
         [SerializeField] private Text Status;
@@ -38,6 +43,7 @@ namespace NamePlaceThing.UI
         [SerializeField] private InputField TickSecondsInput;
         [SerializeField] private Toggle TickToggle;
         [SerializeField] private Toggle EditToggle;
+        [SerializeField] private Toggle MaskToggle;
         [SerializeField] private InputField CategoriesInput;
         [SerializeField] private Button ApplyButton;
         [SerializeField] private Button ReadyButton;
@@ -69,7 +75,29 @@ namespace NamePlaceThing.UI
         [SerializeField] private Text ResultsClock;
         [SerializeField] private Text ResultsFeedback;
         [SerializeField] private Text ResultsStandings;
+        [SerializeField] private Button ResultsHistoryButton;
         [SerializeField] private Button ResultsLeaveButton;
+        [SerializeField] private GameObject RoomTools;
+        [SerializeField] private GameObject RoomSidebar;
+        [SerializeField] private Button ToolsLeaveButton;
+        [SerializeField] private Button ChatButton;
+        [SerializeField] private Button HistoryButton;
+        [SerializeField] private GameObject ChatPanel;
+        [SerializeField] private ScrollRect ChatScroll;
+        [SerializeField] private Text ChatMessageTemplate;
+        [SerializeField] private Text ChatEmpty;
+        [SerializeField] private Text ChatError;
+        [SerializeField] private InputField ChatInput;
+        [SerializeField] private Button ChatSendButton;
+        [SerializeField] private Button ChatEarlierButton;
+        [SerializeField] private ScrollRect HistoryScroll;
+        [SerializeField] private Transform HistoryIndex;
+        [SerializeField] private Button HistoryRoundTemplate;
+        [SerializeField] private Text HistoryEmpty;
+        [SerializeField] private Text HistoryDetails;
+        [SerializeField] private Transform HistoryRows;
+        [SerializeField] private Text HistorySectionTemplate;
+        [SerializeField] private Button HistoryBackButton;
         private readonly Dictionary<string, InputField> _answerInputs = new();
         private readonly Dictionary<string, Text> _answerStatuses = new();
         private readonly Dictionary<string, Button> _reviewRows = new();
@@ -81,6 +109,17 @@ namespace NamePlaceThing.UI
         private string _roomsJson;
         private string _rosterJson;
         private bool _wasConnected;
+        private bool _showChat;
+        private bool _showHistory;
+        private int _historyRound;
+        private float _historyIndexPosition = 1f;
+        private ChatMessage[] _displayedMessages;
+        private HistoryRoundSummary[] _displayedHistory;
+        private HistoryRound _displayedHistoryDetail;
+        private readonly Dictionary<long, Text> _chatRows = new();
+        private long? _chatAnchorSequence;
+        private float _chatAnchorOffset;
+        private bool _followLatestChat = true;
 
         public override void Initialize(IBootstrapHandler handler)
         {
@@ -115,6 +154,12 @@ namespace NamePlaceThing.UI
                 _handler.SetReviewDone(review.Round, review.CategoryId, !local.Done);
             });
             if (ResultsLeaveButton != null) ResultsLeaveButton.onClick.AddListener(() => _handler.Leave());
+            ResultsHistoryButton.onClick.AddListener(() =>
+            {
+                int round = _presentation.Lobby.StandingsRound;
+                ToggleSidebar(false, true);
+                OpenHistoryRound(round);
+            });
             HostButton.onClick.AddListener(() => Host(false));
             PrivateHostButton.onClick.AddListener(() => Host(true));
             JoinButton.onClick.AddListener(() => _handler.Join(JoinCodeInput.text.Trim()));
@@ -125,6 +170,21 @@ namespace NamePlaceThing.UI
             StartButton.onClick.AddListener(() => _handler.StartMatch());
             RetryButton.onClick.AddListener(() => _handler.RetryPublication());
             LeaveButton.onClick.AddListener(() => _handler.Leave());
+            ChatButton.onClick.AddListener(() => ToggleSidebar(!_showChat, false));
+            HistoryButton.onClick.AddListener(() => ToggleSidebar(false, !_showHistory));
+            ToolsLeaveButton.onClick.AddListener(() => _handler.Leave());
+            ChatSendButton.onClick.AddListener(() =>
+            {
+                var message = ChatInput.text;
+                ChatInput.SetTextWithoutNotify(string.Empty);
+                _handler.SendChat(message);
+            });
+            ChatEarlierButton.onClick.AddListener(() =>
+            {
+                if (_presentation.ChatMessages.Length > 0)
+                    _handler.LoadEarlierChat(_presentation.ChatMessages[0].Sequence);
+            });
+            HistoryBackButton.onClick.AddListener(ShowHistoryIndex);
         }
 
         #region Presentation
@@ -141,6 +201,7 @@ namespace NamePlaceThing.UI
             WritingPanel.SetActive(writing);
             if (ReviewPanel != null) ReviewPanel.SetActive(reviewing);
             if (ResultsPanel != null) ResultsPanel.SetActive(results);
+            RenderRoomTools(connected);
             if (writing) RenderWriting();
             if (reviewing) RenderReview();
             if (results) RenderResults();
@@ -162,8 +223,8 @@ namespace NamePlaceThing.UI
             if (connected && presentation.Lobby != null && presentation.Lobby.Settings != null)
             {
                 var lobby = presentation.Lobby;
-                var settings = lobby.Settings;
-                bool editing = presentation.IsHost && lobby.Phase == MatchPhase.Waiting;
+                var settings = presentation.EditableSettings ?? lobby.Settings;
+                bool editing = presentation.IsHost && lobby.Phase == MatchPhase.Waiting && presentation.EditableSettings != null;
                 var settingsDescription = presentation.IsHost
                     ? "Room settings - host edits while Waiting; Apply clears Ready"
                     : "Room settings - set by the host (read only)";
@@ -183,10 +244,11 @@ namespace NamePlaceThing.UI
                     TickSecondsInput.SetTextWithoutNotify(settings.TickTickSeconds.ToString());
                     TickToggle.SetIsOnWithoutNotify(settings.TickTickEnabled);
                     EditToggle.SetIsOnWithoutNotify(settings.EditAfterDone);
+                    MaskToggle.SetIsOnWithoutNotify(settings.MaskVulgarWords);
                     CategoriesInput.SetTextWithoutNotify(string.Join("\n", settings.Categories.Select(c => c.Name + " | " + c.Description + " | " + c.Examples)));
                 }
                 RoundsInput.interactable = WritingInput.interactable = ReviewInput.interactable = TickSecondsInput.interactable = CategoriesInput.interactable = editing;
-                TickToggle.interactable = EditToggle.interactable = ApplyButton.interactable = editing;
+                TickToggle.interactable = EditToggle.interactable = MaskToggle.interactable = ApplyButton.interactable = editing;
                 StartButton.gameObject.SetActive(presentation.IsHost);
                 StartButton.interactable = lobby.CanStart;
                 var local = lobby.Players.FirstOrDefault(p => p.ClientId == presentation.LocalClientId);
@@ -261,11 +323,11 @@ namespace NamePlaceThing.UI
             bool open = round.Stage != WritingStage.Locked && lobby.Phase == MatchPhase.Ongoing;
             WritingDetails.text = "Round " + round.Number + " / " + lobby.Settings.Rounds + "    Letter: " + round.Letter +
                 "\n" + (lobby.Settings.TickTickEnabled ? "Tick-tick mode" : "Basic mode") +
-                (local == null ? " — Join next round" : local.Done ? " — Writing Done" : " — Write one answer per line");
+                (local == null ? " — Watching until the next round" : local.Done ? " — Writing Done" : " — Write one answer per line");
             WritingRoster.text = string.Join("\n", lobby.Players.Select(player =>
             {
                 var participant = round.Participants.FirstOrDefault(p => p.ClientId == player.ClientId);
-                return player.DisplayName + (participant == null ? " — Join next round" : participant.Done ? " — Done" : " — Writing");
+                return player.DisplayName + (participant == null ? " — Watching" : participant.Done ? " — Done" : " — Writing");
             }));
             if (local == null)
                 WritingRoster.text += "\nCategories: " + string.Join(", ", lobby.Settings.Categories.Select(c => c.Name));
@@ -350,6 +412,11 @@ namespace NamePlaceThing.UI
             ReviewFeedback.text = _presentation.Message == "Writing round started." ? string.Empty : _presentation.Message;
             ReviewFeedback.gameObject.SetActive(ReviewFeedback.text.Length > 0);
             var local = review.Participants.FirstOrDefault(participant => participant.ClientId == _presentation.LocalClientId);
+            if (local == null)
+            {
+                ReviewFeedback.text = "Watching until the next round";
+                ReviewFeedback.gameObject.SetActive(true);
+            }
             bool open = _presentation.ServerTime < review.Deadline;
             ReviewDoneButton.interactable = local != null && open;
             int doneCount = review.Participants.Count(participant => participant.Done);
@@ -439,6 +506,7 @@ namespace NamePlaceThing.UI
             var lobby = _presentation.Lobby;
             if (lobby == null || lobby.Settings == null)
             {
+                ResultsHistoryButton.gameObject.SetActive(false);
                 ResultsDetails.text = "Waiting for round results…";
                 ResultsStandings.text = string.Empty;
                 ResultsClock.text = string.Empty;
@@ -446,7 +514,10 @@ namespace NamePlaceThing.UI
             }
             bool final = lobby.Phase == MatchPhase.FinalStandings;
             ResultsDetails.text = final ? "Final standings" : "Round " + lobby.CurrentRound + " / " + lobby.Settings.Rounds + " results";
+            if (!final && LocalParticipant() == null)
+                ResultsDetails.text += "\nWatching until the next round";
             ResultsClock.gameObject.SetActive(!final);
+            ResultsHistoryButton.gameObject.SetActive(lobby.History.Any(round => round.Round == lobby.StandingsRound));
             ResultsFeedback.text = _presentation.Message == "Writing round started." ? string.Empty : _presentation.Message;
             ResultsFeedback.gameObject.SetActive(ResultsFeedback.text.Length > 0);
             var lines = new StringBuilder();
@@ -455,8 +526,6 @@ namespace NamePlaceThing.UI
             foreach (var scorer in lobby.Standings)
                 lines.AppendLine(scorer.Rank + ". " + scorer.DisplayName + " — Round " +
                     scorer.RoundPoints + "   Total " + scorer.TotalPoints);
-            lines.AppendLine();
-            lines.Append(FormatCompletedCategories(lobby));
             ResultsStandings.text = lines.ToString();
             ResultsStandings.GetComponent<LayoutElement>().preferredHeight = Math.Max(180, ResultsStandings.preferredHeight + 16);
             RenderClock(_presentation.ServerTime);
@@ -471,21 +540,25 @@ namespace NamePlaceThing.UI
             {
                 var category = lobby.Settings.Categories.FirstOrDefault(item => item.Id == result.CategoryId);
                 lines.AppendLine(category?.Name ?? result.CategoryId);
-                foreach (var award in result.Awards)
-                {
-                    lines.AppendLine("  " + award.DisplayName + ": " +
-                        (string.IsNullOrEmpty(award.SelectedAnswer) ? "No selected answer" : award.SelectedAnswer) +
-                        " — " + award.Points + " points");
-                    foreach (var decision in result.Decisions.Where(item => item.PlayerKey == award.PlayerKey))
-                        lines.AppendLine("    " + decision.Text + " — " + (decision.IsValid ? "Valid" : "Invalid"));
-                }
-                foreach (var decision in result.Decisions.Where(item => !result.Awards.Any(award => award.PlayerKey == item.PlayerKey)))
-                    lines.AppendLine("  " + decision.DisplayName + ": " + decision.Text + " — " +
-                        (decision.IsValid ? "Valid" : "Invalid"));
+                AppendCategoryResult(lines, result);
             }
             return lines.ToString();
         }
 
+        private static void AppendCategoryResult(StringBuilder lines, CategoryScoreSnapshot result)
+        {
+            foreach (var award in result.Awards)
+            {
+                lines.AppendLine("  " + award.DisplayName + ": " +
+                    (string.IsNullOrEmpty(award.SelectedAnswer) ? "No selected answer" : award.SelectedAnswer) +
+                    " — " + award.Points + " points");
+                foreach (var decision in result.Decisions.Where(item => item.PlayerKey == award.PlayerKey))
+                    lines.AppendLine("    " + decision.Text + " — " + (decision.IsValid ? "Valid" : "Invalid"));
+            }
+            foreach (var decision in result.Decisions.Where(item => !result.Awards.Any(award => award.PlayerKey == item.PlayerKey)))
+                lines.AppendLine("  " + decision.DisplayName + ": " + decision.Text + " — " +
+                    (decision.IsValid ? "Valid" : "Invalid"));
+        }
 
         private void ResolveSettingsDetails()
         {
@@ -548,6 +621,246 @@ namespace NamePlaceThing.UI
         }
         #endregion
 
+        #region Chat and History
+        private void ToggleSidebar(bool showChat, bool showHistory)
+        {
+            _showChat = showChat;
+            _showHistory = showHistory;
+            Render(_presentation);
+        }
+
+        private void RenderRoomTools(bool connected)
+        {
+            RoomTools.SetActive(connected);
+            if (!connected && _wasConnected)
+            {
+                _showChat = _showHistory = false;
+                _historyRound = 0;
+                _historyIndexPosition = 1f;
+                _displayedHistory = null;
+                RenderHistoryDetail(null);
+                _displayedMessages = null;
+                _chatAnchorSequence = null;
+                _followLatestChat = true;
+                ChatInput.SetTextWithoutNotify(string.Empty);
+                foreach (var row in _chatRows.Values)
+                {
+                    row.gameObject.SetActive(false);
+                    Destroy(row.gameObject);
+                }
+                _chatRows.Clear();
+            }
+            bool sidebarOpen = connected && (_showChat || _showHistory);
+            RoomSidebar.SetActive(sidebarOpen);
+            ChatPanel.SetActive(_showChat);
+            HistoryScroll.gameObject.SetActive(_showHistory);
+            HistoryScroll.verticalScrollbar.gameObject.SetActive(_showHistory);
+            ChatButton.GetComponentInChildren<Text>().text = _showChat ? "Close Chat" : "Chat";
+            HistoryButton.GetComponentInChildren<Text>().text = _showHistory ? "Close History" : "History";
+            ResizePhasePanel(WaitingPanel, sidebarOpen);
+            ResizePhasePanel(WritingPanel, sidebarOpen);
+            ResizePhasePanel(ReviewPanel, sidebarOpen);
+            ResizePhasePanel(ResultsPanel, sidebarOpen);
+            if (_showChat) RenderChat();
+            if (_showHistory) RenderHistory();
+        }
+
+        private static void ResizePhasePanel(GameObject panel, bool sidebarOpen)
+        {
+            if (panel == null) return;
+            var rect = (RectTransform)panel.transform;
+            var anchor = new Vector2(sidebarOpen ? 0.60f : 1f, 1f);
+            if (rect.anchorMax == anchor) return;
+            rect.anchorMax = anchor;
+            rect.offsetMax = new Vector2(sidebarOpen ? -8f : -16f, -116f);
+            rect.offsetMin = new Vector2(16f, 16f);
+        }
+
+        private void RenderChat()
+        {
+            ChatError.text = _presentation.ChatError ?? string.Empty;
+            var messages = _presentation.ChatMessages;
+            if (_displayedMessages == messages) return;
+
+            if (_displayedMessages != null && _displayedMessages.Length > 0 &&
+                (!_chatAnchorSequence.HasValue || _chatRows.ContainsKey(_chatAnchorSequence.Value)))
+                CaptureChatAnchor();
+
+            var sequences = new HashSet<long>(messages.Select(message => message.Sequence));
+            foreach (long sequence in _chatRows.Keys.Where(sequence => !sequences.Contains(sequence)).ToArray())
+            {
+                var row = _chatRows[sequence];
+                row.gameObject.SetActive(false);
+                Destroy(row.gameObject);
+                _chatRows.Remove(sequence);
+            }
+            _displayedMessages = messages;
+            ChatEmpty.gameObject.SetActive(messages.Length == 0);
+            ChatEarlierButton.gameObject.SetActive(messages.Length > 0 && messages[0].Sequence > 1);
+            for (int i = 0; i < messages.Length; i++)
+            {
+                var message = messages[i];
+                if (!_chatRows.TryGetValue(message.Sequence, out var row))
+                {
+                    row = Instantiate(ChatMessageTemplate, ChatScroll.content);
+                    row.gameObject.SetActive(true);
+                    _chatRows.Add(message.Sequence, row);
+                }
+                row.transform.SetSiblingIndex(i + 3);
+                row.text = message.Author + ": " + message.Text;
+            }
+            Canvas.ForceUpdateCanvases();
+            ChatScroll.StopMovement();
+            if (_followLatestChat)
+                ChatScroll.verticalNormalizedPosition = 0f;
+            else if (_chatAnchorSequence.HasValue && _chatRows.TryGetValue(_chatAnchorSequence.Value, out var anchor))
+            {
+                float offset = ChatRowTop(anchor) + _chatAnchorOffset;
+                float overflow = ChatScroll.content.rect.height - ChatScroll.viewport.rect.height;
+                ChatScroll.verticalNormalizedPosition = overflow > 0f ? 1f - Mathf.Clamp01(offset / overflow) : 1f;
+            }
+        }
+
+        private void CaptureChatAnchor()
+        {
+            _followLatestChat = ChatScroll.verticalNormalizedPosition <= 0.01f;
+            _chatAnchorSequence = null;
+            if (_followLatestChat) return;
+            float offset = ChatScroll.content.anchoredPosition.y;
+            foreach (var message in _displayedMessages)
+            {
+                var row = _chatRows[message.Sequence];
+                float top = ChatRowTop(row);
+                if (top + row.rectTransform.rect.height < offset) continue;
+                _chatAnchorSequence = message.Sequence;
+                _chatAnchorOffset = offset - top;
+                break;
+            }
+        }
+
+        private static float ChatRowTop(Text row)
+        {
+            var rect = row.rectTransform;
+            return -rect.anchoredPosition.y - (1f - rect.pivot.y) * rect.rect.height;
+        }
+
+        private void OpenHistoryRound(int round)
+        {
+            _historyIndexPosition = HistoryScroll.verticalNormalizedPosition;
+            _historyRound = round;
+            _handler.LoadHistoryRound(round);
+            Canvas.ForceUpdateCanvases();
+            HistoryScroll.StopMovement();
+            HistoryScroll.verticalNormalizedPosition = 1f;
+        }
+
+        private void ShowHistoryIndex()
+        {
+            _historyRound = 0;
+            RenderHistory();
+            Canvas.ForceUpdateCanvases();
+            HistoryScroll.StopMovement();
+            HistoryScroll.verticalNormalizedPosition = _historyIndexPosition;
+        }
+
+        private void RenderHistory()
+        {
+            bool showDetail = _historyRound > 0;
+            HistoryIndex.gameObject.SetActive(!showDetail);
+            HistoryBackButton.gameObject.SetActive(showDetail);
+            if (!showDetail)
+            {
+                HistoryDetails.gameObject.SetActive(false);
+                HistoryRows.gameObject.SetActive(false);
+                RenderHistoryIndex(_presentation.Lobby?.History);
+                return;
+            }
+
+            string text = null;
+            HistoryRound detail = null;
+            if (_presentation.SelectedHistoryRound != _historyRound || _presentation.HistoryLoading)
+                text = "Loading round " + _historyRound + "…";
+            else if (!string.IsNullOrEmpty(_presentation.HistoryError))
+                text = _presentation.HistoryError;
+            else if (_presentation.HistoryDetail == null)
+                text = "Round details are unavailable.";
+            else
+                detail = _presentation.HistoryDetail;
+            HistoryDetails.gameObject.SetActive(detail == null);
+            HistoryRows.gameObject.SetActive(detail != null);
+            if (HistoryDetails.text != text) HistoryDetails.text = text;
+            RenderHistoryDetail(detail);
+        }
+
+        private void RenderHistoryIndex(HistoryRoundSummary[] index)
+        {
+            index ??= Array.Empty<HistoryRoundSummary>();
+            if (_displayedHistory != null && _displayedHistory.SequenceEqual(index)) return;
+            _displayedHistory = index;
+            foreach (Transform child in HistoryIndex)
+            {
+                if (child == HistoryEmpty.transform || child == HistoryRoundTemplate.transform) continue;
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+            HistoryEmpty.gameObject.SetActive(index.Length == 0);
+            foreach (var round in index)
+            {
+                var button = Instantiate(HistoryRoundTemplate, HistoryIndex);
+                button.GetComponentInChildren<Text>().text = "Round " + round.Round + " — Letter " + round.Letter;
+                button.onClick.AddListener(() => OpenHistoryRound(round.Round));
+                button.gameObject.SetActive(true);
+            }
+        }
+
+        private void RenderHistoryDetail(HistoryRound detail)
+        {
+            if (_displayedHistoryDetail == detail) return;
+            _displayedHistoryDetail = detail;
+            foreach (Transform child in HistoryRows)
+            {
+                if (child == HistorySectionTemplate.transform) continue;
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
+            }
+            if (detail == null) return;
+
+            AddHistorySection("Round " + detail.Summary.Round + " — Letter " + detail.Summary.Letter);
+            var lines = new StringBuilder();
+            foreach (var category in detail.Categories)
+            {
+                lines.Clear();
+                lines.AppendLine(category.Label);
+                AppendCategoryResult(lines, category.Result);
+                AddHistorySection(lines.ToString());
+            }
+            lines.Clear();
+            lines.AppendLine("Standings after this round");
+            foreach (var player in detail.Standings)
+                lines.AppendLine(player.Rank + ". " + player.DisplayName + " — " + player.RoundPoints + " this round, " + player.TotalPoints + " total");
+            AddHistorySection(lines.ToString());
+        }
+
+        private void AddHistorySection(string text)
+        {
+            int offset = 0;
+            while (offset < text.Length)
+            {
+                int length = Math.Min(MAX_HISTORY_SECTION_LENGTH, text.Length - offset);
+                if (offset + length < text.Length)
+                {
+                    int lineBreak = text.LastIndexOf('\n', offset + length - 1, length);
+                    if (lineBreak >= offset) length = lineBreak - offset + 1;
+                    else if (char.IsHighSurrogate(text[offset + length - 1])) length--;
+                }
+                var section = Instantiate(HistorySectionTemplate, HistoryRows);
+                section.text = text.Substring(offset, length);
+                section.gameObject.SetActive(true);
+                offset += length;
+            }
+        }
+        #endregion
+
         #region Player Intent
         private void Host(bool isPrivate)
         {
@@ -567,7 +880,9 @@ namespace NamePlaceThing.UI
                 !int.TryParse(ReviewInput.text, out int review) || !int.TryParse(TickSecondsInput.text, out int tick))
             { Status.text = "Rounds and timers must be whole numbers."; return; }
             var lines = CategoriesInput.text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            var existing = _presentation.Lobby.Settings.Categories;
+            var settings = _presentation.EditableSettings;
+            if (settings == null) return;
+            var existing = settings.Categories;
             var names = lines.Select(line => line.Split('|')[0].Trim()).ToArray();
             var usedIds = new System.Collections.Generic.HashSet<string>();
             var categories = lines.Select((line, index) =>
@@ -580,9 +895,9 @@ namespace NamePlaceThing.UI
                 if (previous != null) usedIds.Add(id);
                 return new CategorySettings { Id = id, Name = names[index], Description = parts.Length > 1 ? parts[1].Trim() : "", Examples = parts.Length > 2 ? parts[2].Trim() : "" };
             }).ToArray();
-            _handler.UpdateSettings(new LobbySettings { MaximumPlayers = _presentation.Lobby.Settings.MaximumPlayers, Rounds = rounds,
+            _handler.UpdateSettings(new LobbySettings { MaximumPlayers = settings.MaximumPlayers, Rounds = rounds,
                 WritingSeconds = writing, ReviewSeconds = review, TickTickSeconds = tick, TickTickEnabled = TickToggle.isOn,
-                EditAfterDone = EditToggle.isOn, Categories = categories });
+                EditAfterDone = EditToggle.isOn, MaskVulgarWords = MaskToggle.isOn, Categories = categories });
         }
         #endregion
     }

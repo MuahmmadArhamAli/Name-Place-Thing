@@ -12,6 +12,7 @@ namespace NamePlaceThing.Match
         public bool TickTickEnabled;
         public int TickTickSeconds = 15;
         public bool EditAfterDone;
+        public bool MaskVulgarWords = true;
         public CategorySettings[] Categories;
     }
 }

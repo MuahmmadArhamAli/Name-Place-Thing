@@ -93,6 +93,8 @@ namespace NamePlaceThing.Match
         #endregion
 
         #region Participant commands
+        public bool HasParticipant(ulong clientId) => _identities.ContainsKey(clientId);
+
         public bool CanEdit(ulong clientId, double now)
         {
             Advance(now);

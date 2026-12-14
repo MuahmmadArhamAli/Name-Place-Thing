@@ -19,6 +19,9 @@ namespace NamePlaceThing.Bootstrap
         void SetInvalidVote(int round, string categoryId, string answerId, bool invalid);
         void SetReviewDone(int round, string categoryId, bool done);
         void Kick(ulong clientId);
+        void SendChat(string text);
+        void LoadEarlierChat(long beforeSequence);
+        void LoadHistoryRound(int round);
         void RetryPublication();
     }
 }

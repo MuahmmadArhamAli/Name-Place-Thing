@@ -1,4 +1,6 @@
 using NamePlaceThing.Answers;
+using NamePlaceThing.Chat;
+using NamePlaceThing.History;
 using NamePlaceThing.Review;
 namespace NamePlaceThing.Match
 {
@@ -9,17 +11,19 @@ namespace NamePlaceThing.Match
         void OnWritingLocked(int round);
         void OnCategoryReviewLocked(LockedCategoryResult result);
         void OnReviewComplete(int round);
-        void OnMatchChanged(LobbySnapshot snapshot);
+        void OnMatchChanged(LobbySnapshot snapshot, LobbySettings editableSettings = null);
         void OnLobbySnapshotReceived();
+        void OnChatReceived(ChatMessage[] messages);
+        void OnChatError(string message);
+        void OnHistoryRoundReceived(int round, HistoryRound detail, string error);
         void OnMatchError(string message);
         void OnSettingsRejected(string message);
         void OnSettingsAccepted();
-        bool CanAdmitPlayer(ulong clientId);
         bool TryGetPlayerIdentity(ulong clientId, out string identity);
         void OnIdentityChallenge(string challenge);
         void OnIdentityProof(ulong clientId, string identity, string challenge);
         void OnIdentityVerificationTimedOut(bool challengeIssued);
-        void OnPeerAdmission(bool admitted);
+        void OnPeerAdmission(ulong clientId, bool admitted);
         void OnRemovalReason(string reason);
         void OnKickRequested(ulong clientId, string identity, string reason);
     }

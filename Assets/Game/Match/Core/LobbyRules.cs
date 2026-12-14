@@ -61,7 +61,7 @@ namespace NamePlaceThing.Match
                 MaximumPlayers = proposed.MaximumPlayers, Rounds = proposed.Rounds,
                 WritingSeconds = proposed.WritingSeconds, ReviewSeconds = proposed.ReviewSeconds,
                 TickTickEnabled = proposed.TickTickEnabled, TickTickSeconds = proposed.TickTickSeconds,
-                EditAfterDone = proposed.EditAfterDone, Categories = categories
+                EditAfterDone = proposed.EditAfterDone, MaskVulgarWords = proposed.MaskVulgarWords, Categories = categories
             };
             return true;
         }
