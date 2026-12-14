@@ -4,6 +4,10 @@ namespace NamePlaceThing.Match
     {
         Waiting,
         Ongoing,
-        WritingLocked
+        WritingLocked,
+        Review,
+        ReviewComplete,
+        RoundScoreboard,
+        FinalStandings
     }
 }

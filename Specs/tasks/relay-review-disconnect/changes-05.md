@@ -1,0 +1,3 @@
+# Correction 05 — play-mode reload Console null reference
+
+Archived Editor Console showed repeated `BootstrapSystem.Update` null references at line 91 immediately after a forced synchronous recompile during play. `_initialized` can survive Unity script reload while nonserializable `_drafts` and other runtime dependencies do not. Ensure Update and intent handling remain disabled until owner-led initialization rebuilds those dependencies after reload. Keep the change in project code and verify compile and absence of this null reference when a live Editor becomes available. Do not treat Unity package or cached Editor layout errors as project-code errors without evidence.

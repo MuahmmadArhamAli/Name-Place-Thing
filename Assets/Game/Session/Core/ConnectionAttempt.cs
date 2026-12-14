@@ -14,15 +14,17 @@ namespace NamePlaceThing.Session
         private readonly Object _context;
         private string _outcome;
 
-        internal ConnectionAttempt(string operation, Object context)
+        internal ConnectionAttempt(string operation, Object context, bool isRecovery = false)
         {
             _operation = operation;
             _context = context;
+            IsRecovery = isRecovery;
         }
 
         internal bool IsFinished { get; private set; }
         internal bool Failed => IsFinished && _outcome != "connected";
         internal bool IsHost => _operation == "host";
+        internal bool IsRecovery { get; }
         internal bool NgoConnected { get; private set; }
         internal double? LobbyStartedAt { get; set; }
         internal double? IdentityStartedAt { get; set; }

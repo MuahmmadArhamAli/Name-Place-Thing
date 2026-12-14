@@ -3,6 +3,8 @@ using NamePlaceThing.Answers;
 using System;
 using System.Threading.Tasks;
 using NamePlaceThing.Match;
+using NamePlaceThing.Review;
+using NamePlaceThing.Scoring;
 using NamePlaceThing.Session;
 using Unity.Netcode;
 using UnityEngine;
@@ -31,7 +33,9 @@ namespace NamePlaceThing.Bootstrap
         private int _answerRound;
         private DraftSystem _drafts;
         private readonly Dictionary<int, Dictionary<string, Dictionary<string, string[]>>> _lockedAnswers = new();
-        private bool _initialized;
+        private readonly List<LockedCategoryResult> _lockedReviewResults = new();
+        private ScoringSystem _scoring = new();
+        [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
 
         private void Awake()
@@ -88,6 +92,10 @@ namespace NamePlaceThing.Bootstrap
             View.RenderClock(Match.ServerTime);
         }
         public void SetEndVote(bool yes) { if (CanSendIntent()) Match.SetEndVote(yes); }
+        public void SetInvalidVote(int round, string categoryId, string answerId, bool invalid)
+        { if (CanSendIntent()) Match.SetInvalidVote(round, categoryId, answerId, invalid); }
+        public void SetReviewDone(int round, string categoryId, bool done)
+        { if (CanSendIntent()) Match.SetReviewDone(round, categoryId, done); }
         public void Kick(ulong clientId) { if (CanSendIntent()) Match.Kick(clientId); }
         public void RetryPublication() { if (_publicationFailed) PublishOngoing(); }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
@@ -127,7 +135,8 @@ namespace NamePlaceThing.Bootstrap
             else
             {
                 _lobby = new LobbySnapshot();
-                _answers = null; _answerRound = 0; _lockedAnswers.Clear();
+                _answers = null; _answerRound = 0; _lockedAnswers.Clear(); _lockedReviewResults.Clear();
+                _scoring = new ScoringSystem();
                 ConfigureAnswers();
                 _publishedOngoing = false;
                 _publicationFailed = false;
@@ -161,6 +170,24 @@ namespace NamePlaceThing.Bootstrap
             if (!NetworkManager.IsServer || _answers == null || _answerRound != round || _lockedAnswers.ContainsKey(round)) return;
             _answers.Lock();
             _lockedAnswers.Add(round, _answers.CopyLockedAnswers());
+            Match.StartReview(round, CopyLockedAnswers(round));
+        }
+
+        public void OnCategoryReviewLocked(LockedCategoryResult result)
+        {
+            if (!NetworkManager.IsServer || result == null) return;
+            var participants = Match.GetRoundParticipantIdentities();
+            var award = _scoring.AwardLockedCategory(result, participants.Values);
+            if (!Match.PublishCategoryScore(award, result))
+            { Debug.LogError("Locked category score could not be published.", this); return; }
+            _lockedReviewResults.Add(result);
+        }
+
+        public void OnReviewComplete(int round)
+        {
+            if (!NetworkManager.IsServer) return;
+            if (!Match.MarkRoundResultPublished(round, _scoring.GetStandings(round)))
+                Debug.LogError("Round standings could not be published.", this);
         }
 
         // Server-only handoff returns a copy and is never part of a public/owner RPC.

@@ -1,0 +1,3 @@
+# Correction 04 — preserve completed admission outcome before recovery check
+
+A live two-editor transport failure emitted NGO `OnTransportFailure` and `TransportShutdown`, but recovery did not start. `SessionSystem.HandleDisconnect` reached ordinary cleanup without `relay_recovery`. Inspect the actual eligibility state and capture the safe boolean inputs in diagnostics to identify the false guard. `ConnectionAttempt.SetOutcome` uses `??=`, so an already connected outcome is preserved; do not assume that guard failed. Repair only the demonstrated gate. Then rerun the real failure and verify fresh allocation, full admission, and matching final standings.

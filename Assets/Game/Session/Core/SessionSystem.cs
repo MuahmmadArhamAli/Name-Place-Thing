@@ -5,6 +5,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
+using Unity.Networking.Transport.Relay;
 using Unity.Services.Authentication;
 using Unity.Services.Core;
 using Unity.Services.Multiplayer;
@@ -22,6 +23,7 @@ namespace NamePlaceThing.Session
         private NetworkTransport _transport;
         private bool _busy;
         private bool _connected;
+        private bool _transportFailed;
         private bool _disposed;
         private bool _publishing;
         private CancellationTokenSource _connectionCancellation;
@@ -33,6 +35,8 @@ namespace NamePlaceThing.Session
         private int _roomGeneration;
         private string _removalReason;
         private const int PACKET_QUEUE_CAPACITY = 1024;
+        private const int RECOVERY_CLEANUP_TIMEOUT_SECONDS = 15;
+        private const string RECOVERY_FAILED_MESSAGE = "Relay recovery failed. Leave to return to entry and rejoin if the room is still open.";
         private const string IDENTITY_PROOF_KEY = "nptIdentityProof";
         private const string GAME_KEY = "nptGame";
         private const string GAME_VALUE = "name-place-thing-v1";
@@ -174,19 +178,22 @@ namespace NamePlaceThing.Session
             finally { _publishing = false; }
         }
 
-        private async Task ConnectAsync(SessionOptions options, string code, string roomId)
+        private async Task ConnectAsync(SessionOptions options, string code, string roomId, string previousAllocationId = null)
         {
             if (_busy || _session != null || _disposed) return;
             _busy = true;
             var previousAttemptFailed = CurrentAttempt?.Failed == true;
+            var isRecovery = previousAllocationId != null;
             var operation = options != null ? "host" : roomId != null ? "join_by_id" : "join_by_code";
-            var attempt = new ConnectionAttempt(operation, this);
+            var attempt = new ConnectionAttempt(operation, this, isRecovery);
             CurrentAttempt = attempt;
-            attempt.Record("attempt", "started", detail: previousAttemptFailed ? " trigger=user_after_failure" : " trigger=user");
+            _transportFailed = false;
+            var trigger = isRecovery ? "transport_failure" : previousAttemptFailed ? "user_after_failure" : "user";
+            attempt.Record("attempt", "started", detail: $" trigger={trigger} protocol=WSS");
             var generation = ++_roomGeneration;
             var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(45));
             _connectionCancellation = cancellation;
-            Publish(ConnectionStatus.Connecting, options != null ? "Creating room..." : "Joining room...");
+            if (!isRecovery) Publish(ConnectionStatus.Connecting, options != null ? "Creating room..." : "Joining room...");
             var stage = "services_auth_wait";
             var stageStartedAt = attempt.ElapsedMs;
             var servicesState = _initialization?.IsCompletedSuccessfully == true ? "ready" :
@@ -212,12 +219,19 @@ namespace NamePlaceThing.Session
                 if (options != null) _session = await MultiplayerService.Instance.CreateSessionAsync(options, cancellation.Token);
                 else if (roomId != null) _session = await MultiplayerService.Instance.JoinSessionByIdAsync(roomId, joinOptions, cancellation.Token);
                 else _session = await MultiplayerService.Instance.JoinSessionByCodeAsync(code, joinOptions, cancellation.Token);
-                attempt.Record(stage, "completed", stageStartedAt);
                 if (_disposed || generation != _roomGeneration)
                 {
                     await ReleaseSessionAsync();
                     return;
                 }
+                if (isRecovery)
+                {
+                    var allocationId = _session.CurrentPlayer?.AllocationId;
+                    if (string.IsNullOrEmpty(allocationId) || allocationId == previousAllocationId)
+                        throw new InvalidOperationException("A fresh Relay allocation was unavailable.");
+                    attempt.Record("relay_allocation", "replaced");
+                }
+                attempt.Record(stage, "completed", stageStartedAt);
                 _session.RemovedFromSession += OnRemovedFromSession;
                 _session.SessionHostChanged += OnSessionHostChanged;
                 _connected = _networkManager.IsConnectedClient;
@@ -245,8 +259,9 @@ namespace NamePlaceThing.Session
                 var cleanupGeneration = _roomGeneration;
                 await cleanup;
                 if (_disposed || cleanupGeneration != _roomGeneration) return;
-                var message = exception is OperationCanceledException ? "Connection timed out or was cancelled. Please try again." : "Connection failed: " + exception.Message;
-                Publish(ConnectionStatus.Error, message);
+                var message = isRecovery ? RECOVERY_FAILED_MESSAGE :
+                    exception is OperationCanceledException ? "Connection timed out or was cancelled. Please try again." : "Connection failed: " + exception.Message;
+                Publish(isRecovery ? ConnectionStatus.Disconnected : ConnectionStatus.Error, message);
             }
             finally
             {
@@ -544,7 +559,16 @@ namespace NamePlaceThing.Session
 
         private void OnTransportFailure()
         {
-            CurrentAttempt?.Record("transport", "failed", detail: " source=ngo_transport_failure");
+            _transportFailed = _connected && string.IsNullOrEmpty(_networkManager.DisconnectReason);
+            var frameMs = (Time.unscaledDeltaTime * 1000).ToString("F1", CultureInfo.InvariantCulture);
+            var detail = $" source=ngo_transport_failure protocol=WSS server={_networkManager.IsServer}" +
+                $" connected={_networkManager.IsConnectedClient} focused={Application.isFocused}" +
+                $" unscaledFrameMs={frameMs} sessionConnected={_connected}" +
+                $" hasDisconnectReason={!string.IsNullOrEmpty(_networkManager.DisconnectReason)}";
+#if UNITY_EDITOR
+            detail += $" paused={UnityEditor.EditorApplication.isPaused} compiling={UnityEditor.EditorApplication.isCompiling}";
+#endif
+            CurrentAttempt?.Record("transport", "failed", detail: detail);
         }
 
         private void OnClientDisconnected(ulong clientId)
@@ -572,16 +596,98 @@ namespace NamePlaceThing.Session
 
         private async void HandleDisconnect(string source)
         {
-            CurrentAttempt?.Record("disconnect", "observed", detail: " source=" + source);
-            CurrentAttempt?.SetOutcome("disconnected");
+            var attempt = CurrentAttempt;
+            attempt?.Record("disconnect", "observed", detail: " source=" + source);
+            attempt?.SetOutcome("disconnected");
+            var networkReason = _networkManager.DisconnectReason;
+            // NGO returns a server-supplied reason in preference to its generated transport diagnostic.
+            var serverReason = !string.IsNullOrEmpty(networkReason) &&
+                !networkReason.StartsWith("[Disconnect Event]", StringComparison.Ordinal);
+            var transportTimeout = source == "client_callback" &&
+                _networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ProtocolTimeout;
+            var relayAllocationInvalid = source == "client_callback" &&
+                _networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote &&
+                HasInvalidRelayAllocation();
+            var transportFailure = (_transportFailed || transportTimeout || relayAllocationInvalid) &&
+                (source == "client_callback" || source == "client_stopped");
+            var session = _session;
+            var allocationId = session?.CurrentPlayer?.AllocationId;
+            var canRecover = transportFailure && attempt is { IsHost: false, IsRecovery: false, IsFinished: true, Failed: false } &&
+                session != null && !session.IsHost && !string.IsNullOrEmpty(allocationId) &&
+                string.IsNullOrEmpty(_removalReason) && !serverReason;
+            if (source == "client_callback" || source == "client_stopped")
+            {
+                attempt?.Record("relay_recovery_eligibility", canRecover ? "eligible" : "ineligible", detail:
+                    $" ngoTransportFailure={_transportFailed} transportTimeout={transportTimeout} relayAllocationInvalid={relayAllocationInvalid}" +
+                    $" attemptHost={attempt.IsHost} attemptRecovery={attempt.IsRecovery} attemptFinished={attempt.IsFinished}" +
+                    $" attemptFailed={attempt.Failed} hasSession={session != null} sessionHost={session?.IsHost == true}" +
+                    $" hasAllocationId={!string.IsNullOrEmpty(allocationId)} hasRemovalReason={!string.IsNullOrEmpty(_removalReason)}" +
+                    $" hasServerReason={serverReason}");
+            }
             _connected = false;
             _busy = true;
+            if (canRecover)
+            {
+                var recoverySource = relayAllocationInvalid ? "relay_allocation_invalid" :
+                    transportTimeout ? "protocol_timeout" : "ngo_transport_failure";
+                await RecoverRelayAsync(session.Id, allocationId, attempt, recoverySource);
+                return;
+            }
             var reason = _removalReason;
-            if (string.IsNullOrEmpty(reason)) reason = _networkManager.DisconnectReason;
+            if (string.IsNullOrEmpty(reason) && transportFailure && !serverReason)
+            {
+                reason = attempt?.IsHost == true
+                    ? "Relay connection lost. Leave to return to entry and create a new room."
+                    : "Relay connection lost. Leave to return to entry, then join again.";
+            }
+            if (string.IsNullOrEmpty(reason)) reason = networkReason;
+            if (string.IsNullOrEmpty(reason) && attempt?.IsRecovery == true) reason = RECOVERY_FAILED_MESSAGE;
             if (string.IsNullOrEmpty(reason)) reason = "The host or connection was lost. Leave to return to entry.";
             Publish(ConnectionStatus.Disconnected, reason);
             await ReleaseSessionAsync();
             _busy = false;
+        }
+
+        private bool HasInvalidRelayAllocation()
+        {
+            if (_transport is not UnityTransport transport) return false;
+            // The driver can invalidate Relay and disconnect the peer before NGO receives OnTransportFailure.
+            ref var driver = ref transport.GetNetworkDriver();
+            return driver.IsCreated && driver.GetRelayConnectionStatus() == RelayConnectionStatus.AllocationInvalid;
+        }
+
+        private async Task RecoverRelayAsync(string roomId, string previousAllocationId, ConnectionAttempt attempt, string source)
+        {
+            Publish(ConnectionStatus.Connecting, "Relay connection lost. Rejoining the room...");
+            attempt.Record("relay_recovery", "started", detail: " source=" + source);
+            var cleanup = ReleaseSessionAsync();
+            var deadline = Time.realtimeSinceStartupAsDouble + RECOVERY_CLEANUP_TIMEOUT_SECONDS;
+            var timeout = Task.Delay(TimeSpan.FromSeconds(RECOVERY_CLEANUP_TIMEOUT_SECONDS));
+            if (await Task.WhenAny(cleanup, timeout) != cleanup)
+            {
+                attempt.Record("relay_recovery", "cleanup_timed_out");
+                Publish(ConnectionStatus.Disconnected, "Relay recovery timed out waiting for Unity Services. Leave once cleanup completes, or restart the game.");
+                await cleanup;
+                _busy = false;
+                return;
+            }
+
+            var cleanupError = await cleanup;
+            // NGO can still be completing its end-of-frame shutdown after Sessions has left.
+            while (!_disposed && (_networkManager.IsListening || _networkManager.ShutdownInProgress) &&
+                Time.realtimeSinceStartupAsDouble < deadline)
+                await Task.Yield();
+
+            _busy = false;
+            if (_disposed) return;
+            if (cleanupError != null || _networkManager.IsListening || _networkManager.ShutdownInProgress)
+            {
+                attempt.Record("relay_recovery", "cleanup_failed");
+                Publish(ConnectionStatus.Disconnected, RECOVERY_FAILED_MESSAGE);
+                return;
+            }
+
+            await ConnectAsync(null, null, roomId, previousAllocationId);
         }
 
         private void OnDestroy()

@@ -1,0 +1,5 @@
+# Correction 03 — Relay failure surfaced as ClosedByRemote
+
+In a two-editor scored run, a 90-second client-only main-thread stall produced a real Relay service inactivity timeout, Relay allocation invalid, and `Failed to establish connection with the Relay server.` The client transport disconnect callback reported `ClosedByRemote`; NGO did not emit `OnTransportFailure`, so the current recovery eligibility did not run. Diagnostics show `transport disconnected`, `ngo_connection disconnected`, `disconnect observed`, and cleanup, without `relay_recovery`.
+
+Required change: handle this observed unexpected client Relay/transport loss, using available transport status/reason and existing admission/Leave/removal guards. Preserve server-directed kick/ban exclusion and one bounded fresh allocation attempt. Do not equate arbitrary `ClosedByRemote` with Relay failure if no trustworthy transport signal can distinguish it. If supported APIs cannot distinguish it, state the limit and leave the path as actionable failure. Verify exact recovery/admission and standings in a new live run.

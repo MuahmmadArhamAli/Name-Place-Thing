@@ -1,8 +1,10 @@
 using System;
 using System.Linq;
 using System.Collections.Generic;
+using System.Text;
 using NamePlaceThing.Bootstrap;
 using NamePlaceThing.Match;
+using NamePlaceThing.Review;
 using NamePlaceThing.Session;
 using UnityEngine;
 using UnityEngine.UI;
@@ -53,9 +55,26 @@ namespace NamePlaceThing.UI
         [SerializeField] private Button VoteButton;
         [SerializeField] private Button RetryDraftsButton;
         [SerializeField] private Button WritingLeaveButton;
+        [SerializeField] private GameObject ReviewPanel;
+        [SerializeField] private Text ReviewDetails;
+        [SerializeField] private Text ReviewClock;
+        [SerializeField] private Text ReviewFeedback;
+        [SerializeField] private Transform ReviewAnswerList;
+        [SerializeField] private Button ReviewAnswerTemplate;
+        [SerializeField] private Text CompletedCategories;
+        [SerializeField] private Button ReviewDoneButton;
+        [SerializeField] private Button ReviewLeaveButton;
+        [SerializeField] private GameObject ResultsPanel;
+        [SerializeField] private Text ResultsDetails;
+        [SerializeField] private Text ResultsClock;
+        [SerializeField] private Text ResultsFeedback;
+        [SerializeField] private Text ResultsStandings;
+        [SerializeField] private Button ResultsLeaveButton;
         private readonly Dictionary<string, InputField> _answerInputs = new();
         private readonly Dictionary<string, Text> _answerStatuses = new();
+        private readonly Dictionary<string, Button> _reviewRows = new();
         private string _answerKey;
+        private string _reviewCategoryKey;
         private IBootstrapHandler _handler;
         private BootstrapPresentation _presentation;
         private string _settingsJson;
@@ -85,6 +104,17 @@ namespace NamePlaceThing.UI
                 WritingFeedback.text = "Retrying draft saves…";
             });
             WritingLeaveButton.onClick.AddListener(() => _handler.Leave());
+            if (ReviewLeaveButton != null) ReviewLeaveButton.onClick.AddListener(() => _handler.Leave());
+            if (ReviewDoneButton != null) ReviewDoneButton.onClick.AddListener(() =>
+            {
+                var review = _presentation.Lobby?.Review;
+                if (review == null) return;
+                var local = review.Participants.FirstOrDefault(participant => participant.ClientId == _presentation.LocalClientId);
+                if (local == null) return;
+                ReviewDoneButton.interactable = false;
+                _handler.SetReviewDone(review.Round, review.CategoryId, !local.Done);
+            });
+            if (ResultsLeaveButton != null) ResultsLeaveButton.onClick.AddListener(() => _handler.Leave());
             HostButton.onClick.AddListener(() => Host(false));
             PrivateHostButton.onClick.AddListener(() => Host(true));
             JoinButton.onClick.AddListener(() => _handler.Join(JoinCodeInput.text.Trim()));
@@ -105,11 +135,24 @@ namespace NamePlaceThing.UI
             bool busy = presentation.ConnectionStatus == ConnectionStatus.Connecting || presentation.ConnectionStatus == ConnectionStatus.Leaving;
             EntryPanel.SetActive(!connected);
             bool writing = connected && (presentation.Phase == MatchPhase.Ongoing || presentation.Phase == MatchPhase.WritingLocked);
-            WaitingPanel.SetActive(connected && !writing);
+            bool reviewing = connected && (presentation.Phase == MatchPhase.Review || presentation.Phase == MatchPhase.ReviewComplete) && ReviewPanel != null;
+            bool results = connected && (presentation.Phase == MatchPhase.RoundScoreboard || presentation.Phase == MatchPhase.FinalStandings) && ResultsPanel != null;
+            WaitingPanel.SetActive(connected && !writing && !reviewing && !results);
             WritingPanel.SetActive(writing);
+            if (ReviewPanel != null) ReviewPanel.SetActive(reviewing);
+            if (ResultsPanel != null) ResultsPanel.SetActive(results);
             if (writing) RenderWriting();
+            if (reviewing) RenderReview();
+            if (results) RenderResults();
             ReturnButton.gameObject.SetActive(presentation.ConnectionStatus == ConnectionStatus.Disconnected || presentation.ConnectionStatus == ConnectionStatus.Error);
-            Status.text = presentation.ConnectionStatus + ": " + presentation.Message;
+            string message = presentation.Message;
+            if (connected && message == "Writing round started." && !writing)
+            {
+                if (presentation.Phase == MatchPhase.FinalStandings) message = "Final standings.";
+                else if (results) message = "Round results.";
+                else if (reviewing) message = "Review in progress.";
+            }
+            Status.text = presentation.ConnectionStatus + ": " + message;
             Status.color = presentation.ConnectionStatus == ConnectionStatus.Error || presentation.ConnectionStatus == ConnectionStatus.Disconnected
                 ? new Color(1f, 0.65f, 0.5f) : Color.white;
             HostButton.interactable = PrivateHostButton.interactable = JoinButton.interactable = !busy;
@@ -153,7 +196,8 @@ namespace NamePlaceThing.UI
             }
             if (!connected && _wasConnected)
             {
-                _settingsJson = _rosterJson = _answerKey = null;
+                _settingsJson = _rosterJson = _answerKey = _reviewCategoryKey = null;
+                _reviewRows.Clear();
                 JoinCodeInput.SetTextWithoutNotify(string.Empty);
                 CategoriesInput.SetTextWithoutNotify(string.Empty);
                 SessionDetails.text = PhaseDetails.text = string.Empty;
@@ -166,6 +210,25 @@ namespace NamePlaceThing.UI
 
         public override void RenderClock(double serverTime)
         {
+            if (ReviewPanel != null && ReviewPanel.activeSelf)
+            {
+                var review = _presentation.Lobby?.Review;
+                ReviewClock.text = review == null ? string.Empty :
+                    "Review time: " + Math.Max(0, Math.Ceiling(review.Deadline - serverTime)) + "s";
+                if (review != null && serverTime >= review.Deadline)
+                {
+                    ReviewDoneButton.interactable = false;
+                    foreach (var row in _reviewRows.Values) row.interactable = false;
+                }
+                return;
+            }
+            if (ResultsPanel != null && ResultsPanel.activeSelf)
+            {
+                var lobby = _presentation.Lobby;
+                ResultsClock.text = lobby?.Phase == MatchPhase.FinalStandings ? string.Empty : lobby == null ?
+                    "Waiting for scoreboard…" : "Next round in " + Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime)) + "s";
+                return;
+            }
             var round = _presentation.Lobby?.Round;
             if (round == null || !WritingPanel.activeSelf) return;
             if (round.Stage == WritingStage.Locked)
@@ -260,6 +323,169 @@ namespace NamePlaceThing.UI
             WritingFeedback.text = _presentation.Message;
             RenderClock(_presentation.ServerTime);
         }
+
+        private void RenderReview()
+        {
+            var lobby = _presentation.Lobby;
+            var review = lobby?.Review;
+            if (review == null || lobby.Settings == null)
+            {
+                ReviewDetails.text = lobby?.Phase == MatchPhase.ReviewComplete ? "Finalizing round scores…" : "Waiting for review state…";
+                ReviewClock.text = string.Empty;
+                ReviewFeedback.text = _presentation.Message == "Writing round started." ? string.Empty : _presentation.Message;
+                ReviewFeedback.gameObject.SetActive(ReviewFeedback.text.Length > 0);
+                ReviewDoneButton.interactable = false;
+                ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
+                _reviewRows.Clear();
+                _reviewCategoryKey = null;
+                CompletedCategories.text = lobby?.Settings == null ? string.Empty : FormatCompletedCategories(lobby);
+                CompletedCategories.GetComponent<LayoutElement>().preferredHeight = Math.Max(80, CompletedCategories.preferredHeight + 16);
+                return;
+            }
+            int index = Array.FindIndex(lobby.Settings.Categories, category => category.Id == review.CategoryId);
+            var current = index >= 0 ? lobby.Settings.Categories[index] : null;
+            ReviewDetails.text = "Round " + review.Round + " / " + lobby.Settings.Rounds + "    Letter: " + lobby.Round?.Letter +
+                "\nCategory " + (index + 1) + " / " + lobby.Settings.Categories.Length + ": " + (current?.Name ?? review.CategoryId) +
+                "\n" + current?.Description + " " + current?.Examples;
+            ReviewFeedback.text = _presentation.Message == "Writing round started." ? string.Empty : _presentation.Message;
+            ReviewFeedback.gameObject.SetActive(ReviewFeedback.text.Length > 0);
+            var local = review.Participants.FirstOrDefault(participant => participant.ClientId == _presentation.LocalClientId);
+            bool open = _presentation.ServerTime < review.Deadline;
+            ReviewDoneButton.interactable = local != null && open;
+            int doneCount = review.Participants.Count(participant => participant.Done);
+            ReviewDoneButton.GetComponentInChildren<Text>().text = local == null ? "Review Done — watching" :
+                local.Done ? "Unmark Review Done" : "Review Done";
+            ReviewDoneButton.GetComponentInChildren<Text>().text += " (" + doneCount + " / " + review.Participants.Length + ")";
+            string categoryKey = review.Round + ":" + review.CategoryId;
+            if (_reviewCategoryKey != categoryKey)
+            {
+                _reviewCategoryKey = categoryKey;
+                ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
+                _reviewRows.Clear();
+            }
+            CompletedCategories.text = review.Answers.Length == 0 ? "No submitted answers in this category.\n" : string.Empty;
+            ulong? previousAuthor = null;
+            foreach (ReviewAnswerSnapshot answer in review.Answers.OrderBy(item => item.AuthorClientId))
+            {
+                if (previousAuthor != answer.AuthorClientId)
+                {
+                    previousAuthor = answer.AuthorClientId;
+                    string headerKey = "author:" + answer.AuthorClientId;
+                    if (!_reviewRows.TryGetValue(headerKey, out var header))
+                    {
+                        header = Instantiate(ReviewAnswerTemplate, ReviewAnswerList);
+                        header.name = "ReviewAuthor_" + answer.AuthorClientId;
+                        header.gameObject.SetActive(true);
+                        _reviewRows.Add(headerKey, header);
+                    }
+                    header.interactable = false;
+                    header.GetComponentInChildren<Text>().text = answer.AuthorDisplayName;
+                    header.GetComponent<LayoutElement>().preferredHeight = 40;
+                }
+                if (!_reviewRows.TryGetValue(answer.AnswerId, out var row))
+                {
+                    row = Instantiate(ReviewAnswerTemplate, ReviewAnswerList);
+                    row.name = "ReviewAnswer_" + answer.AnswerId;
+                    row.gameObject.SetActive(true);
+                    string answerId = answer.AnswerId;
+                    row.onClick.AddListener(() =>
+                    {
+                        var currentReview = _presentation.Lobby?.Review;
+                        var currentAnswer = currentReview?.Answers.FirstOrDefault(item => item.AnswerId == answerId);
+                        if (currentReview == null || currentAnswer == null) return;
+                        bool voted = currentAnswer.InvalidVoterClientIds.Contains(_presentation.LocalClientId);
+                        row.interactable = false;
+                        _handler.SetInvalidVote(currentReview.Round, currentReview.CategoryId, answerId, !voted);
+                    });
+                    _reviewRows.Add(answerId, row);
+                }
+                bool ownAnswer = answer.AuthorClientId == _presentation.LocalClientId;
+                bool votedInvalid = answer.InvalidVoterClientIds.Contains(_presentation.LocalClientId);
+                row.interactable = local != null && open && !ownAnswer && answer.EligibleOthers > 0;
+                var label = row.GetComponentInChildren<Text>();
+                int threshold = (answer.EligibleOthers + 1) / 2;
+                int abstentions = answer.EligibleOthers - answer.InvalidVotes;
+                label.text = answer.Text + "\n" +
+                    (answer.IsValid ? "Valid" : "Invalid") + " — " + answer.InvalidVotes + " / " + threshold +
+                    " invalid votes needed; " + abstentions + " abstaining" +
+                    (ownAnswer ? " — your answer" : local == null ? " — watching" :
+                    answer.EligibleOthers == 0 ? " — no vote available" : votedInvalid ? " — Invalid voted (tap to retract)" : " — Tap to vote Invalid");
+                row.GetComponent<LayoutElement>().preferredHeight = Math.Max(92, label.preferredHeight + 20);
+            }
+            if (lobby.Round?.Participants != null)
+                foreach (var participant in lobby.Round.Participants)
+                {
+                    if (review.Answers.Any(answer => answer.AuthorClientId == participant.ClientId)) continue;
+                    string key = "empty:" + participant.ClientId;
+                    if (!_reviewRows.TryGetValue(key, out var row))
+                    {
+                        row = Instantiate(ReviewAnswerTemplate, ReviewAnswerList);
+                        row.name = "ReviewNoAnswer_" + participant.ClientId;
+                        row.gameObject.SetActive(true);
+                        _reviewRows.Add(key, row);
+                    }
+                    row.interactable = false;
+                    var player = lobby.Players.FirstOrDefault(item => item.ClientId == participant.ClientId);
+                    row.GetComponentInChildren<Text>().text = (player?.DisplayName ?? "Player " + participant.ClientId) + ": No answer";
+                    row.GetComponent<LayoutElement>().preferredHeight = 60;
+                }
+            CompletedCategories.text += FormatCompletedCategories(lobby);
+            CompletedCategories.GetComponent<LayoutElement>().preferredHeight = Math.Max(80, CompletedCategories.preferredHeight + 16);
+            RenderClock(_presentation.ServerTime);
+        }
+
+        private void RenderResults()
+        {
+            var lobby = _presentation.Lobby;
+            if (lobby == null || lobby.Settings == null)
+            {
+                ResultsDetails.text = "Waiting for round results…";
+                ResultsStandings.text = string.Empty;
+                ResultsClock.text = string.Empty;
+                return;
+            }
+            bool final = lobby.Phase == MatchPhase.FinalStandings;
+            ResultsDetails.text = final ? "Final standings" : "Round " + lobby.CurrentRound + " / " + lobby.Settings.Rounds + " results";
+            ResultsClock.gameObject.SetActive(!final);
+            ResultsFeedback.text = _presentation.Message == "Writing round started." ? string.Empty : _presentation.Message;
+            ResultsFeedback.gameObject.SetActive(ResultsFeedback.text.Length > 0);
+            var lines = new StringBuilder();
+            lines.AppendLine("Standings");
+            if (lobby.Standings.Length == 0) lines.AppendLine("Waiting for scores…");
+            foreach (var scorer in lobby.Standings)
+                lines.AppendLine(scorer.Rank + ". " + scorer.DisplayName + " — Round " +
+                    scorer.RoundPoints + "   Total " + scorer.TotalPoints);
+            lines.AppendLine();
+            lines.Append(FormatCompletedCategories(lobby));
+            ResultsStandings.text = lines.ToString();
+            ResultsStandings.GetComponent<LayoutElement>().preferredHeight = Math.Max(180, ResultsStandings.preferredHeight + 16);
+            RenderClock(_presentation.ServerTime);
+        }
+
+        private string FormatCompletedCategories(LobbySnapshot lobby)
+        {
+            if (lobby.CompletedCategories == null || lobby.CompletedCategories.Length == 0) return string.Empty;
+            var lines = new StringBuilder();
+            lines.AppendLine("Completed categories");
+            foreach (var result in lobby.CompletedCategories)
+            {
+                var category = lobby.Settings.Categories.FirstOrDefault(item => item.Id == result.CategoryId);
+                lines.AppendLine(category?.Name ?? result.CategoryId);
+                foreach (var award in result.Awards)
+                {
+                    lines.AppendLine("  " + award.DisplayName + ": " +
+                        (string.IsNullOrEmpty(award.SelectedAnswer) ? "No selected answer" : award.SelectedAnswer) +
+                        " — " + award.Points + " points");
+                    foreach (var decision in result.Decisions.Where(item => item.PlayerKey == award.PlayerKey))
+                        lines.AppendLine("    " + decision.Text + " — " + (decision.IsValid ? "Valid" : "Invalid"));
+                }
+                foreach (var decision in result.Decisions.Where(item => !result.Awards.Any(award => award.PlayerKey == item.PlayerKey)))
+                    lines.AppendLine("  " + decision.DisplayName + ": " + decision.Text + " — " +
+                        (decision.IsValid ? "Valid" : "Invalid"));
+            }
+            return lines.ToString();
+        }
+
 
         private void ResolveSettingsDetails()
         {

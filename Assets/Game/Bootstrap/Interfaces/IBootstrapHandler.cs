@@ -16,6 +16,8 @@ namespace NamePlaceThing.Bootstrap
         void RetryAnswer(string categoryId);
         void SetWritingDone(bool done);
         void SetEndVote(bool yes);
+        void SetInvalidVote(int round, string categoryId, string answerId, bool invalid);
+        void SetReviewDone(int round, string categoryId, bool done);
         void Kick(ulong clientId);
         void RetryPublication();
     }

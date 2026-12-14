@@ -1,4 +1,6 @@
 using System;
+using NamePlaceThing.Review;
+using NamePlaceThing.Scoring;
 
 namespace NamePlaceThing.Match
 {
@@ -11,5 +13,9 @@ namespace NamePlaceThing.Match
         public int CurrentRound;
         public bool CanStart;
         public RoundSnapshot Round;
+        public ReviewSnapshot Review;
+        public CategoryScoreSnapshot[] CompletedCategories = Array.Empty<CategoryScoreSnapshot>();
+        public ScoreRowSnapshot[] Standings = Array.Empty<ScoreRowSnapshot>();
+        public double ScoreboardDeadline;
     }
 }

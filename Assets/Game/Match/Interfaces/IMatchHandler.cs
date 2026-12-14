@@ -1,4 +1,5 @@
 using NamePlaceThing.Answers;
+using NamePlaceThing.Review;
 namespace NamePlaceThing.Match
 {
     public interface IMatchHandler
@@ -6,6 +7,8 @@ namespace NamePlaceThing.Match
         void OnDraftReceived(ulong sender, DraftChunk chunk);
         void OnDraftAcknowledged(DraftAcknowledgement acknowledgement);
         void OnWritingLocked(int round);
+        void OnCategoryReviewLocked(LockedCategoryResult result);
+        void OnReviewComplete(int round);
         void OnMatchChanged(LobbySnapshot snapshot);
         void OnLobbySnapshotReceived();
         void OnMatchError(string message);

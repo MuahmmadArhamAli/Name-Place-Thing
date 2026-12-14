@@ -1,0 +1,5 @@
+# Request 01: user gameplay sign-off and separate disconnect work
+
+On 2026-12-13, the user reported that the remaining Milestone 4 gameplay works in their own multiplayer test and asked to mark that work done. They also observed a client disconnect after some time in Review and asked whether it belongs to Milestone 4. Treat the user report as manual gameplay acceptance, while preserving the exact MCP validation limits in [validation.md](../milestone-4-ui-validation/validation.md). Do not convert unobserved MCP cases into claimed tool passes.
+
+The disconnect is a separate Session/Relay/NGO connection reliability issue. The current evidence includes `TransportShutdown`, `Failed to establish connection with the Relay server`, `Relay allocation needs to be recreated`, and join timeouts before gameplay. It is not traced to a Review vote, phase, or scoring command. The exact network cause remains unknown. Track its investigation in [relay-review-disconnect](../relay-review-disconnect/implementation.md), without changing Milestone 4 rules or scores.
