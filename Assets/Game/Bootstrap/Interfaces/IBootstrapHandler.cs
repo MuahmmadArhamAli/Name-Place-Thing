@@ -21,6 +21,7 @@ namespace NamePlaceThing.Bootstrap
         void Kick(ulong clientId);
         void SendChat(string text);
         void LoadEarlierChat(long beforeSequence);
+        void ClearChatFeedback();
         void LoadHistoryRound(int round);
         void RetryPublication();
     }

@@ -10,6 +10,7 @@ namespace NamePlaceThing.Match
     {
         public string RoomLifetime;
         public long Revision;
+        public long AuthorityEpoch = 1;
         public long ChatProjectionRevision;
         public LobbySettings Settings;
         public LobbyPlayer[] Players = Array.Empty<LobbyPlayer>();

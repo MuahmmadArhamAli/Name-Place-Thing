@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System.Collections.Generic;
 using NamePlaceThing.Answers;
 using NamePlaceThing.Chat;
@@ -13,7 +15,7 @@ using UnityEngine;
 
 namespace NamePlaceThing.Bootstrap
 {
-    public sealed class BootstrapSystem : MonoBehaviour, IBootstrapHandler, ISessionHandler, IMatchHandler, IAnswersHandler
+    public sealed class BootstrapSystem : MonoBehaviour, IBootstrapHandler, ISessionHandler, IMatchHandler, IAnswersHandler, IRecoveryHandler
     {
         [SerializeField] private SessionSystem Session;
         [SerializeField] private MatchSystem Match;
@@ -22,26 +24,39 @@ namespace NamePlaceThing.Bootstrap
         private ConnectionStatus _status = ConnectionStatus.Entry;
         private string _message = "Create a room, browse public rooms, or enter a private code.";
         private string _settingsValidationMessage;
+        private string _matchError;
+        private string _reviewError;
         private string _joinCode = string.Empty;
         private bool _isHost;
         private bool _isPrivate;
         private bool _roomsLoading;
+        private bool _roomsLoaded;
+        private bool _roomsRefreshFailed;
         private bool _publicationFailed;
         private bool _publicationBusy;
         private bool _publishedOngoing;
         private LobbySnapshot _lobby = new();
+        private long _lastAuthorityEpoch = 1;
+        private long _transferSourceEpoch;
         private LobbySettings _editableSettings;
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
+        private RecoverySystem _recovery;
         private AnswerSystem _answers;
         private int _answerRound;
         private DraftSystem _drafts;
+        private string _draftRoomLifetime;
+        private bool _leaving;
         private readonly Dictionary<int, Dictionary<string, Dictionary<string, string[]>>> _lockedAnswers = new();
         private readonly List<LockedCategoryResult> _lockedReviewResults = new();
         private ScoringSystem _scoring = new();
         [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
+        private int _shownRecoverySeconds;
         private readonly ChatTranscript _chat = new();
         private string _chatError;
+        private uint _chatRequest;
+        private string _sendingChatText;
+        private string _rejectedChatText;
         private int _selectedHistoryRound;
         private HistoryRound _historyDetail;
         private bool _historyLoading;
@@ -55,6 +70,8 @@ namespace NamePlaceThing.Bootstrap
                 enabled = false;
                 return;
             }
+            _recovery = new RecoverySystem(this);
+            Session.ConfigureRecovery(_recovery);
             Session.Initialize(this, NetworkManager);
             Match.Initialize(this);
             _drafts = new DraftSystem(this);
@@ -68,24 +85,66 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_initialized) return;
             if (maximumPlayers < 2 || maximumPlayers > 20)
-            { OnMatchError("Room capacity must be 2–20."); return; }
+            { OnSessionChanged(ConnectionStatus.Error, "Choose between 2 and 20 players.", string.Empty, false); return; }
             if (_status == ConnectionStatus.Connected || _status == ConnectionStatus.Connecting || _status == ConnectionStatus.Leaving) return;
             _isPrivate = isPrivate;
             _publishedOngoing = false;
             _publicationFailed = false;
+            _recovery.Reset();
             Match.ConfigureRoom(maximumPlayers);
             await Session.HostAsync(roomName, isPrivate, maximumPlayers);
         }
-        public async void Join(string code) { if (_initialized) await Session.JoinByCodeAsync(code); }
-        public async void JoinRoom(string roomId) { if (_initialized) await Session.JoinPublicAsync(roomId); }
+        public async void Join(string code) { if (_initialized) { _recovery.Reset(); await Session.JoinByCodeAsync(code); } }
+        public async void JoinRoom(string roomId) { if (_initialized) { _recovery.Reset(); await Session.JoinPublicAsync(roomId); } }
         public async void RefreshRooms() { if (_initialized) await Session.RefreshPublicRoomsAsync(); }
-        public async void Leave() { if (_initialized) await Session.LeaveAsync(); }
-        public void SetReady(bool ready) { if (CanSendIntent()) Match.SetReady(ready); }
-        public void UpdateSettings(LobbySettings settings) { if (CanSendIntent()) Match.UpdateSettings(settings); }
-        public void StartMatch() { if (CanSendIntent()) Match.StartMatch(); }
+        public async void Leave()
+        {
+            if (!_initialized || _leaving) return;
+            _leaving = true;
+            try
+            {
+                if (CanSendIntent() && _isHost)
+                {
+                    var successor = Match.FindTransferSuccessor();
+                    if (successor != null)
+                    {
+                        _transferSourceEpoch = _lastAuthorityEpoch;
+                        var transferring = await Session.TransferHostAsync(successor, _recovery.GeneratedRevision,
+                            Match.PauseForHostTransfer, Match.CancelHostTransfer);
+                        if (!transferring) _transferSourceEpoch = 0;
+                        return;
+                    }
+                }
+                if (CanSendIntent() && !_isHost) await Match.NotifyVoluntaryLeaveAsync();
+                await Session.LeaveAsync();
+            }
+            finally { _leaving = false; }
+        }
+        public void SetReady(bool ready)
+        {
+            if (!CanSendIntent()) return;
+            _matchError = null;
+            Match.SetReady(ready);
+            Render();
+        }
+        public void UpdateSettings(LobbySettings settings)
+        {
+            if (!CanSendIntent()) return;
+            _settingsValidationMessage = null;
+            Match.UpdateSettings(settings);
+            Render();
+        }
+        public void StartMatch()
+        {
+            if (!CanSendIntent()) return;
+            _matchError = null;
+            Match.StartMatch();
+            Render();
+        }
         public void SetWritingDone(bool done)
         {
             if (!CanSendIntent()) return;
+            _matchError = null;
             if (done) _drafts.RequestDone();
             else Match.SetWritingDone(false);
         }
@@ -96,21 +155,41 @@ namespace NamePlaceThing.Bootstrap
         public void OnDraftsChanged() { Render(); }
         private void Update()
         {
-            if (!_initialized || !CanSendIntent()) return;
+            if (!_initialized) return;
+            if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
+            if (!CanSendIntent()) return;
             _drafts.Tick(Time.unscaledTimeAsDouble);
             View.RenderClock(Match.ServerTime);
         }
-        public void SetEndVote(bool yes) { if (CanSendIntent()) Match.SetEndVote(yes); }
+        public void SetEndVote(bool yes)
+        {
+            if (!CanSendIntent()) return;
+            _matchError = null;
+            Match.SetEndVote(yes);
+            Render();
+        }
         public void SetInvalidVote(int round, string categoryId, string answerId, bool invalid)
-        { if (CanSendIntent()) Match.SetInvalidVote(round, categoryId, answerId, invalid); }
+        {
+            if (!CanSendIntent()) return;
+            _reviewError = null;
+            Match.SetInvalidVote(round, categoryId, answerId, invalid);
+            Render();
+        }
         public void SetReviewDone(int round, string categoryId, bool done)
-        { if (CanSendIntent()) Match.SetReviewDone(round, categoryId, done); }
+        {
+            if (!CanSendIntent()) return;
+            _reviewError = null;
+            Match.SetReviewDone(round, categoryId, done);
+            Render();
+        }
         public void Kick(ulong clientId) { if (CanSendIntent()) Match.Kick(clientId); }
         public void SendChat(string text)
         {
-            if (!CanSendIntent()) return;
+            if (!CanSendIntent() || _sendingChatText != null) return;
             _chatError = null;
-            Match.SendChat(text);
+            _rejectedChatText = null;
+            _sendingChatText = text ?? string.Empty;
+            Match.SendChat(_sendingChatText, ++_chatRequest);
             Render();
         }
         public void LoadEarlierChat(long beforeSequence)
@@ -118,6 +197,12 @@ namespace NamePlaceThing.Bootstrap
             if (!CanSendIntent()) return;
             _chatError = null;
             Match.LoadEarlierChat(beforeSequence);
+            Render();
+        }
+        public void ClearChatFeedback()
+        {
+            _chatError = null;
+            _rejectedChatText = null;
             Render();
         }
         public void LoadHistoryRound(int round)
@@ -137,17 +222,28 @@ namespace NamePlaceThing.Bootstrap
         #region Child reports
         public void OnSessionChanged(ConnectionStatus status, string message, string joinCode, bool isHost)
         {
-            _sessionConnected = status == ConnectionStatus.Connected;
+            if (status == ConnectionStatus.Connected)
+            {
+                if (_status == ConnectionStatus.TransferringHost)
+                {
+                    _status = ConnectionStatus.Connected;
+                    _sessionConnected = true;
+                }
+                _message = message;
+                Render();
+                return;
+            }
+            _sessionConnected = status == ConnectionStatus.Admitting;
             _status = status;
             _message = message;
             _settingsValidationMessage = null;
+            _matchError = null;
+            _reviewError = null;
             _joinCode = joinCode;
             _isHost = isHost && NetworkManager.IsServer && NetworkManager.IsConnectedClient;
-            if (status == ConnectionStatus.Connected)
+            if (status == ConnectionStatus.Admitting)
             {
                 _isPrivate = Session.IsPrivate;
-                _status = ConnectionStatus.Connecting;
-                _message = "Verifying room identity and synchronizing lobby...";
                 var attempt = Session.CurrentAttempt;
                 if (attempt != null && !attempt.IsFinished && !attempt.LobbyStartedAt.HasValue)
                 {
@@ -159,22 +255,41 @@ namespace NamePlaceThing.Bootstrap
                         attempt.Record("identity_verification", "requested", detail: " source=bootstrap");
                     }
                 }
+                if (Session.IsMigrating)
+                {
+                    Match.SetMinimumAuthorityEpoch(_lastAuthorityEpoch + 1);
+                    _lobby = new LobbySnapshot();
+                }
                 Match.AdmitHost();
                 Match.BeginIdentityVerification();
                 CompleteLobbyConnection();
-                ExpireLobbyConnection(Session.RoomGeneration);
                 if (_lobby.Phase != MatchPhase.Waiting && !_publishedOngoing) PublishOngoing();
+            }
+            else if (status == ConnectionStatus.WaitingForHost || status == ConnectionStatus.TransferringHost)
+            {
+                _drafts.Suspend();
             }
             else
             {
+                if (status == ConnectionStatus.Connecting || status == ConnectionStatus.Entry)
+                {
+                    _transferSourceEpoch = 0;
+                    _lastAuthorityEpoch = 1;
+                    Match.SetMinimumAuthorityEpoch(1);
+                }
                 _lobby = new LobbySnapshot();
                 _editableSettings = null;
                 _chat.Clear();
                 _chatError = null;
+                _sendingChatText = null;
+                _rejectedChatText = null;
                 ClearHistory();
                 _answers = null; _answerRound = 0; _lockedAnswers.Clear(); _lockedReviewResults.Clear();
                 _scoring = new ScoringSystem();
-                ConfigureAnswers();
+                if (status == ConnectionStatus.Reconnecting)
+                    _drafts.Suspend();
+                else
+                    ResetLocalDrafts();
                 _publishedOngoing = false;
                 _publicationFailed = false;
             }
@@ -185,20 +300,14 @@ namespace NamePlaceThing.Bootstrap
         {
             _rooms = rooms;
             _roomsLoading = loading;
-            if (!string.IsNullOrEmpty(error))
-            {
-                _message = error;
-                _settingsValidationMessage = null;
-            }
+            _roomsRefreshFailed = !string.IsNullOrEmpty(error);
+            if (!loading && !_roomsRefreshFailed) _roomsLoaded = true;
             Render();
         }
 
         public void OnRoomStatusPublished(string error)
         {
-            _settingsValidationMessage = null;
             _publicationFailed = !string.IsNullOrEmpty(error);
-            if (_publicationFailed) _message = "The match started, but room listing publication failed: " + error + " Retry publication.";
-            else _message = "Writing round started.";
             Render();
         }
 
@@ -251,10 +360,24 @@ namespace NamePlaceThing.Bootstrap
             Match.AcknowledgeDraft(sender, ack);
         }
 
+        public void OnPlayerDeparted(string identity) { _answers?.ClearPendingDrafts(identity); }
+
         public void OnDraftAcknowledged(DraftAcknowledgement acknowledgement) { _drafts?.Acknowledge(acknowledgement); }
+
+        private void ResetLocalDrafts()
+        {
+            _drafts?.Configure(0, null, Array.Empty<string>(), false, false);
+            _draftRoomLifetime = null;
+        }
 
         private void ConfigureAnswers()
         {
+            if (string.IsNullOrEmpty(_lobby.RoomLifetime)) return;
+            if (_draftRoomLifetime != _lobby.RoomLifetime)
+            {
+                ResetLocalDrafts();
+                _draftRoomLifetime = _lobby.RoomLifetime;
+            }
             var round = _lobby.Round;
             var categories = new List<string>();
             if (_lobby.Settings?.Categories != null)
@@ -268,21 +391,33 @@ namespace NamePlaceThing.Bootstrap
             var canEdit = false;
             if (round != null && _lobby.Phase == MatchPhase.Ongoing)
                 foreach (var participant in round.Participants)
-                    if (participant.ClientId == NetworkManager.LocalClientId) canEdit = !participant.Done;
-            _drafts?.Configure(number, round?.Letter, categories, canEdit, _lobby.Phase == MatchPhase.WritingLocked);
+                    if (participant.ClientId == NetworkManager.LocalClientId) canEdit = !participant.Done && !participant.IsWritingLocked;
+            _drafts?.Configure(number, round?.Letter, categories, canEdit, round?.Stage == WritingStage.Locked);
         }
 
         public void OnMatchChanged(LobbySnapshot snapshot, LobbySettings editableSettings = null)
         {
+            if (string.IsNullOrEmpty(snapshot.RoomLifetime) &&
+                (_status == ConnectionStatus.WaitingForHost || _status == ConnectionStatus.TransferringHost)) return;
+            if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) _lastAuthorityEpoch = snapshot.AuthorityEpoch;
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
                 _chat.Clear();
                 _chatError = null;
+                _sendingChatText = null;
+                _rejectedChatText = null;
                 ClearHistory();
             }
             else if (_lobby.ChatProjectionRevision != snapshot.ChatProjectionRevision)
                 _chat.Clear();
 
+            if (_lobby.Phase != snapshot.Phase || _lobby.RoomLifetime != snapshot.RoomLifetime)
+            {
+                _settingsValidationMessage = null;
+                _matchError = null;
+            }
+            if (_lobby.Review?.Round != snapshot.Review?.Round || _lobby.Review?.CategoryId != snapshot.Review?.CategoryId)
+                _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
             ConfigureAnswers();
@@ -312,6 +447,23 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
 
+        public void OnChatSendCompleted(uint request, string error)
+        {
+            if (request != _chatRequest || _sendingChatText == null) return;
+            _chatError = string.IsNullOrEmpty(error) ? null : error;
+            _rejectedChatText = _chatError == null ? null : _sendingChatText;
+            _sendingChatText = null;
+            Render();
+        }
+
+        public void OnReviewRejected(int round, string categoryId, string message)
+        {
+            var review = _lobby.Review;
+            if (review == null || review.Round != round || review.CategoryId != categoryId) return;
+            _reviewError = message;
+            Render();
+        }
+
         public void OnHistoryRoundReceived(int round, HistoryRound detail, string error)
         {
             if (round != _selectedHistoryRound || !_historyLoading) return;
@@ -337,7 +489,9 @@ namespace NamePlaceThing.Bootstrap
                 if (player.ClientId != NetworkManager.LocalClientId) continue;
                 if (_status != ConnectionStatus.Connected)
                 {
+                    if (!Session.ConfirmAdmission()) return;
                     _status = ConnectionStatus.Connected;
+                    _roomsRefreshFailed = false;
                     _message = "Connected.";
                     var attempt = Session.CurrentAttempt;
                     if (attempt != null && !attempt.IsFinished)
@@ -352,38 +506,19 @@ namespace NamePlaceThing.Bootstrap
             }
         }
 
-        private async void ExpireLobbyConnection(int generation)
-        {
-            await Task.Delay(30000);
-            if (this == null || generation != Session.RoomGeneration || !_sessionConnected ||
-                _status != ConnectionStatus.Connecting) return;
-            var attempt = Session.CurrentAttempt;
-            attempt?.Record("lobby_admission", "timed_out", attempt.LobbyStartedAt);
-            attempt?.SetOutcome("timed_out");
-            var leave = Session.LeaveAsync();
-            var cleanupGeneration = Session.RoomGeneration;
-            await leave;
-            if (this == null || cleanupGeneration != Session.RoomGeneration ||
-                _status != ConnectionStatus.Entry) return;
-            OnMatchError("Lobby synchronization timed out. Please try joining again.");
-        }
-
         public void OnMatchError(string message)
         {
-            _settingsValidationMessage = null;
-            _message = message;
+            if (_status == ConnectionStatus.Connected) _matchError = message;
+            else _message = message;
             Render();
         }
         public void OnSettingsRejected(string message)
         {
             _settingsValidationMessage = message;
-            _message = message;
             Render();
         }
         public void OnSettingsAccepted()
         {
-            if (_settingsValidationMessage != null && _message == _settingsValidationMessage)
-                _message = "Lobby settings updated.";
             _settingsValidationMessage = null;
             Render();
         }
@@ -396,17 +531,20 @@ namespace NamePlaceThing.Bootstrap
         {
             var attempt = Session.CurrentAttempt;
             var startedAt = attempt?.ElapsedMs;
+            var generation = Session.RoomGeneration;
             attempt?.Record("identity_proof_write", "started");
             try
             {
                 var identity = await Session.WriteIdentityProofAsync(challenge);
+                if (this == null || generation != Session.RoomGeneration) return;
                 attempt?.Record("identity_proof_write", "completed", startedAt);
                 Match.SubmitIdentityProof(identity);
             }
             catch (Exception exception)
             {
                 attempt?.Record("identity_proof_write", "failed", startedAt, ConnectionAttempt.ExceptionDetail(exception));
-                OnMatchError("Room identity verification failed: " + exception.Message);
+                if (this != null && generation == Session.RoomGeneration && _status == ConnectionStatus.Admitting)
+                    OnMatchError("Room identity verification failed: " + exception.Message);
             }
         }
 
@@ -416,24 +554,36 @@ namespace NamePlaceThing.Bootstrap
             var startedAt = attempt?.ElapsedMs;
             attempt?.Record("peer_identity_verification", "started");
             var accepted = false;
-            var error = "Room identity could not be verified, or this identity is banned. Please leave and join again.";
+            ulong? previousClientId = null;
+            var error = Session.IsIdentityBanned(identity) ? "The host removed you from this room." :
+                "Something went wrong joining. Please leave and join again.";
             try
             {
                 accepted = await Session.VerifyIdentityAsync(clientId, identity, challenge);
+                if (accepted && Match.IsIdentityChallengeCurrent(clientId, challenge))
+                {
+                    previousClientId = Session.FindVerifiedConnection(identity);
+                    if (previousClientId.HasValue && await Match.IsConnectionResponsiveAsync(previousClientId.Value))
+                    {
+                        accepted = false;
+                        error = "You're already in this room on another device.";
+                    }
+                }
                 if (!Match.IsIdentityChallengeCurrent(clientId, challenge))
                 {
                     attempt?.Record("peer_identity_verification", "stale", startedAt);
                     return;
                 }
-                accepted = accepted && Session.CommitVerifiedIdentity(clientId, identity);
-                attempt?.Record("peer_identity_verification", accepted ? "accepted" : "rejected", startedAt);
+                accepted = accepted && Session.CommitVerifiedIdentity(clientId, identity, previousClientId);
+                attempt?.Record("peer_identity_verification", accepted ? "accepted" : "rejected", startedAt,
+                    detail: accepted && previousClientId.HasValue ? " replacedPreviousConnection=true" : string.Empty);
             }
             catch (Exception exception)
             {
                 attempt?.Record("peer_identity_verification", "failed", startedAt, ConnectionAttempt.ExceptionDetail(exception));
                 error = "Room identity verification failed: " + exception.Message;
             }
-            Match.CompleteIdentityVerification(clientId, challenge, accepted, error);
+            Match.CompleteIdentityVerification(clientId, challenge, accepted, error, previousClientId);
         }
 
         public void OnIdentityVerificationTimedOut(bool challengeIssued)
@@ -452,18 +602,26 @@ namespace NamePlaceThing.Bootstrap
         public async void OnKickRequested(ulong clientId, string identity, string reason)
         {
             var generation = Session.RoomGeneration;
-            Match.SendRemovalReason(clientId, reason);
-            var removed = await Session.RemovePlayerAsync(identity);
+            if (!Session.TryGetVerifiedIdentity(clientId, out var serviceIdentity))
+            {
+                Match.CompleteKick(clientId, identity, false);
+                return;
+            }
+            var removed = await Session.RemovePlayerAsync(serviceIdentity);
             if (generation != Session.RoomGeneration) return;
-            if (NetworkManager.IsServer && NetworkManager.ConnectedClients.ContainsKey(clientId))
+            if (!removed)
+            {
+                OnMatchError("Player removal failed. Retrying service removal...");
+                removed = await Session.RetryPendingRemovalAsync(serviceIdentity);
+                if (generation != Session.RoomGeneration) return;
+            }
+            if (removed && NetworkManager.IsServer && NetworkManager.ConnectedClients.ContainsKey(clientId))
+            {
+                Match.SendRemovalReason(clientId, reason);
                 NetworkManager.DisconnectClient(clientId, reason);
-            Match.CompleteKick(clientId, true);
-            if (removed) return;
-            OnMatchError("Player disconnected and banned. Service cleanup failed; retrying twice automatically...");
-            var cleanedUp = await Session.RetryPendingRemovalAsync(identity);
-            if (generation != Session.RoomGeneration) return;
-            if (cleanedUp) OnMatchError("Player disconnected and banned. Service cleanup completed after retry.");
-            else OnMatchError("Player disconnected and banned. Service cleanup failed after three attempts; a stale service member may remain until the room closes.");
+            }
+            Match.CompleteKick(clientId, identity, removed);
+            if (!removed) OnMatchError("Couldn't remove that player. Tap them to try again.");
         }
         #endregion
 
@@ -472,21 +630,103 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_isHost || _publicationBusy || _lobby.Phase == MatchPhase.Waiting) return;
             _publicationBusy = true;
-            var published = await Session.PublishRoomStatusAsync(true, _lobby.CurrentRound);
-            _publishedOngoing = published;
-            _publicationFailed = !published;
-            _publicationBusy = false;
+            _publicationFailed = false;
+            var generation = Session.RoomGeneration;
+            var publication = Session.PublishRoomStatusAsync(true, _lobby.CurrentRound);
             Render();
+            try
+            {
+                var published = await publication;
+                if (generation != Session.RoomGeneration) return;
+                _publishedOngoing = published;
+                _publicationFailed = !published;
+            }
+            finally
+            {
+                _publicationBusy = false;
+                Render();
+            }
         }
 
         private void Render()
         {
             if (!_initialized) return;
+            _shownRecoverySeconds = _status == ConnectionStatus.Connected ? 0 : Session.RecoverySecondsRemaining;
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
                 _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
                 _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
-                _historyDetail, _historyLoading, _historyError, _editableSettings);
+                _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
+                Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
+                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText);
             View.Render(presentation);
+        }
+        #endregion
+        #region Private recovery ownership
+        public bool CanCaptureRecovery => NetworkManager != null && NetworkManager.IsServer &&
+            Match.IsSpawned && Session.IsRecoveryHost && (!Session.IsMigrating || _status == ConnectionStatus.Connected);
+        public bool IsStartingRecoveredAuthority => Session.IsStartingRecoveredAuthority;
+        public void OnHostTransferStarting() { Session.WaitForHostTransfer(); }
+        public void OnHostTransferCancelled() { Session.CancelHostTransferWait(); }
+        public void OnRequestTransferReceipt() { Match.RequestTransferReceipt(); }
+        public void OnTransferReceipt(long epoch)
+        {
+            if (_transferSourceEpoch > 0 && epoch > _transferSourceEpoch)
+                Session.ConfirmTransferredAuthority();
+        }
+        public long ConfirmedRecoveryRevision => _recovery.ConfirmedRevision;
+        public string RecoverySourceIdentity => Session.LocalPlayerIdentity;
+        public string RecoveryRoomId => Session.RecoveryRoomId;
+        public RecoverySystem Recovery => _recovery;
+
+        public JObject CaptureRecoveryState()
+        {
+            if (!CanCaptureRecovery) throw new InvalidOperationException("Recovery capture requires the admitted authoritative host.");
+            return RecoveryJson.Capture(new { RoomGeneration = Session.RoomGeneration,
+                Match = Match.ExportRecovery(), AnswerRound = _answerRound, Answers = _answers?.ExportRecovery(),
+                LockedAnswers = _lockedAnswers, LockedReviewResults = _lockedReviewResults,
+                Scoring = _scoring.ExportRecovery(), KickBans = Session.CopyKickBans() });
+        }
+
+        public void OnRecoveryStorageLimit(int maximumBytes) { _recovery.MaximumPayloadBytes = maximumBytes; }
+        public void OnRecoveryStorageReadback(byte[] bytes) { _recovery.ConfirmStored(bytes); }
+
+        public bool OnRestoreAuthority(string previousHost, long hostLossDetectedUnixMilliseconds)
+        {
+            if (!Match.IsSpawned || !Session.CanRestoreAuthority) return false;
+            try { return ImportStagedRecovery(previousHost, hostLossDetectedUnixMilliseconds); }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("Could not import host checkpoint: " + exception.Message);
+                return false;
+            }
+        }
+
+        public bool OnResumeAuthority(string previousHost, bool allowMissingPlayers)
+        {
+            return Match.ResumeRecovery(previousHost, Session.IsSessionMember, allowMissingPlayers);
+        }
+
+        private bool ImportStagedRecovery(string previousHost, long hostLossDetectedUnixMilliseconds)
+        {
+            if (!_recovery.TryCopyFreshStagedCheckpoint(hostLossDetectedUnixMilliseconds, out var checkpoint) ||
+                checkpoint.SourceHostIdentity != previousHost || checkpoint.AuthorityEpoch < _lastAuthorityEpoch) return false;
+            var newAuthorityEpoch = checkpoint.AuthorityEpoch + 1;
+            var state = checkpoint.State;
+            var answers = state["Answers"] is JObject answerState ? AnswerSystem.ImportRecovery(answerState) : null;
+            var scoring = ScoringSystem.ImportRecovery(RecoveryJson.Read<JObject>(state, "Scoring"));
+            var locked = RecoveryJson.Read<Dictionary<int, Dictionary<string, Dictionary<string, string[]>>>>(state, "LockedAnswers");
+            var results = RecoveryJson.Read<List<LockedCategoryResult>>(state, "LockedReviewResults");
+            var bans = RecoveryJson.Read<string[]>(state, "KickBans");
+            var answerRound = RecoveryJson.Read<int>(state, "AnswerRound");
+            if (!Session.RestoreKickBans(bans)) return false;
+            Match.ImportRecovery(RecoveryJson.Read<JObject>(state, "Match"), previousHost, newAuthorityEpoch);
+            _answers = answers;
+            _answerRound = answerRound;
+            _scoring = scoring;
+            RecoveryJson.Replace(_lockedAnswers, locked);
+            _lockedReviewResults.Clear();
+            _lockedReviewResults.AddRange(results);
+            return _recovery.AcceptSuccessorAuthority(newAuthorityEpoch);
         }
         #endregion
     }

@@ -6,6 +6,7 @@ namespace NamePlaceThing.Match
     {
         public ulong ClientId;
         public bool Done;
+        public bool IsWritingLocked;
         public bool EndVote;
     }
 }

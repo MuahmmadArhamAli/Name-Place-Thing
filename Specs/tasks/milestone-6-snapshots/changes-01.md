@@ -1,0 +1,13 @@
+# Review correction 01: sustainable complete checkpoint delivery
+
+Status: implemented with the supported SDK retry limitation accepted for task 4 freshness-based failure; lead review remains. The live 2,105-byte automatic upload failed, and a bounded 2,357-byte retry returned `RateLimitExceeded`; a subsequent 22-byte upload in the same room succeeded. No complete checkpoint was confirmed. See [validation](validation.md).
+
+Establish the smallest supported upload cadence and retry behavior for the installed Sessions/Lobby API. Keep one writer, a detached complete payload, and an exact confirmed revision. Do not truncate drafts/history to make a probe pass. Record the service error code and separate cadence limits from payload size with a few bounded checks. A failed upload must not permanently stop future checkpoints or silently claim a confirmed revision. Choose a cadence from observed service behavior and state the resulting maximum observed checkpoint age; the earlier one-second target is a goal, not a license to exceed service limits.
+
+Repeat one live complete Writing checkpoint and one Review checkpoint upload/readback with two independent Unity MCP peers. Check payload size against runtime MaxSize, private data stays out of public snapshots, and main Editor compiles with zero C# errors. Keep Bootstrap activation disabled until the complete payload path passes. If the service still rejects it, leave task 3 blocked with the exact evidence and no automatic activation.
+
+Review decision after the bounded correction pass: the supported five-second SDK path confirmed complete Waiting, Writing, and Review payloads. The installed SDK has no public restart hook for its periodic uploader if a later upload fails. Expose confirmed revision and age; the migration task must reject or visibly fail on an absent or unacceptably stale checkpoint instead of claiming recovery. Record this service limitation and do not add a second writer or scheduler hack.
+
+## Review-directed final behavior
+
+Use the installed SDK's ordinary five-second WithHostMigration handler after the complete Writing/Review proof passes. Do not ship a scheduler suppression interval or second upload writer. Because SDK 2.5.1 does not expose a retry/restart hook after its async-void upload fails, expose confirmed revision/freshness and reject takeover from stale state. The transfer task must fail visibly when no complete checkpoint was captured within 15 seconds before trusted host-loss detection. This accepted limitation supersedes the demand to implement unsupported automatic upload retries in this task. See the correction validation appended to [validation.md](validation.md).

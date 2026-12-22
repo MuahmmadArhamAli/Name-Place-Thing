@@ -21,182 +21,341 @@ namespace NamePlaceThing.UI
             if (canvas == null) throw new System.InvalidOperationException("Existing UI Canvas is required.");
             while (view.transform.childCount > 0) Object.DestroyImmediate(view.transform.GetChild(0).gameObject);
             var scaler = canvas.GetComponent<CanvasScaler>();
-            scaler.referenceResolution = new Vector2(960, 720);
-            var background = Box("Background", view.transform, new Color(0.055f, 0.075f, 0.12f));
-            Stretch(background.GetComponent<RectTransform>());
-            var heading = Label(background.transform, "NAME PLACE THING — Rooms", 28, 42);
-            var headingRect = heading.rectTransform;
-            headingRect.anchorMin = new Vector2(0, 1); headingRect.anchorMax = Vector2.one;
-            headingRect.pivot = new Vector2(0.5f, 1); headingRect.anchoredPosition = new Vector2(0, -8); headingRect.sizeDelta = new Vector2(-32, 42);
-            var status = Label(background.transform, "Entry: Host a room, Refresh public rooms, or join by code.", 18, 56);
-            status.name = "Status";
-            status.rectTransform.anchorMin = new Vector2(0, 1); status.rectTransform.anchorMax = Vector2.one;
-            status.rectTransform.pivot = new Vector2(0.5f, 1); status.rectTransform.anchoredPosition = new Vector2(0, -52); status.rectTransform.sizeDelta = new Vector2(-32, 56);
-            var entry = Scroll("Entry", background.transform);
-            var room = Scroll("Room", background.transform);
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(360, 640);
+            scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+            scaler.matchWidthOrHeight = 0f;
+            Box("Background", view.transform, Color.white);
+
+            var column = Group("SafeArea", view.transform);
+            Stretch(column);
+            var columnLayout = column.GetComponent<VerticalLayoutGroup>();
+            columnLayout.padding = new RectOffset(12, 12, 8, 8);
             var fields = new SerializedObject(view);
+            Reference(fields, "SafeArea", column.gameObject.AddComponent<PortraitSafeArea>());
+            Label(column, "NAME PLACE THING", 22, 28);
+            var status = Label(column, "", 16, 40);
+            status.name = "Status";
+            status.gameObject.SetActive(false);
+            BuildRoomToolbar(column, fields);
+            var retry = Button(column, "Try Again");
+            retry.gameObject.SetActive(false);
+            Reference(fields, "RetryButton", retry);
+
+            var stage = new GameObject("Stage", typeof(RectTransform), typeof(LayoutElement));
+            stage.transform.SetParent(column, false);
+            stage.GetComponent<LayoutElement>().flexibleHeight = 1f;
+            var livePhase = new GameObject("LivePhase", typeof(RectTransform));
+            livePhase.transform.SetParent(stage.transform, false);
+            Stretch((RectTransform)livePhase.transform);
+            Reference(fields, "LivePhase", livePhase);
+
+            var entry = Scroll("Entry", livePhase.transform);
+            var room = Scroll("Room", livePhase.transform);
             Reference(fields, "EntryPanel", entry.parent.gameObject);
             Reference(fields, "WaitingPanel", room.parent.gameObject);
             Reference(fields, "Status", status);
-            Reference(fields, "RoomNameInput", Input(entry, "Room name (required)", "", false));
-            Reference(fields, "CapacityInput", Input(entry, "Maximum players (2–20, fixed after creation)", "2", false));
-            Reference(fields, "HostButton", Button(entry, "Host Public"));
-            Reference(fields, "PrivateHostButton", Button(entry, "Host Private"));
-            Reference(fields, "JoinCodeInput", Input(entry, "Private join code", "", false));
-            Reference(fields, "JoinButton", Button(entry, "Join by Code"));
-            Reference(fields, "ReturnButton", Button(entry, "Return to Entry / Clear Connection"));
-            Reference(fields, "RefreshButton", Button(entry, "Refresh Public Rooms"));
-            Reference(fields, "EmptyRooms", Label(entry, "No public rooms. Host one or Refresh.", 18, 42));
-            var list = Group("PublicRooms", entry);
+            var menu = Group("Main Menu", entry);
+            var host = Group("Host Setup", entry);
+            var browse = Group("Public Lobbies", entry);
+            var code = Group("Private Code", entry);
+            Reference(fields, "MainMenu", menu.gameObject);
+            var subpages = fields.FindProperty("EntrySubpages");
+            var pages = new[] { menu, host, browse, code };
+            subpages.arraySize = pages.Length - 1;
+            for (int i = 1; i < pages.Length; i++)
+                subpages.GetArrayElementAtIndex(i - 1).objectReferenceValue = pages[i].gameObject;
+            Navigate(menu, "Host a Room", host, pages);
+            Navigate(menu, "Find a Room", browse, pages);
+            Navigate(menu, "Join with Code", code, pages);
+            foreach (var page in pages)
+            {
+                if (page == menu) continue;
+                Navigate(page, "Back", menu, pages);
+                page.gameObject.SetActive(false);
+            }
+            Reference(fields, "RoomNameInput", Input(host, "Room name", "", false));
+            Reference(fields, "CapacityInput", Input(host, "How many players? (2–20)", "4", false));
+            Reference(fields, "HostButton", Button(host, "Host Public Room"));
+            Reference(fields, "PrivateHostButton", Button(host, "Host Private Room"));
+            Reference(fields, "JoinCodeInput", Input(code, "Room code", "", false));
+            Reference(fields, "JoinButton", Button(code, "Join Room"));
+            var returnButton = Button(entry, "Back to Menu");
+            returnButton.gameObject.SetActive(false);
+            Reference(fields, "ReturnButton", returnButton);
+            Reference(fields, "RefreshButton", Button(browse, "Refresh"));
+            Reference(fields, "EmptyRooms", Label(browse, "Tap Refresh to find a room.", 18, 42));
+            var list = Group("PublicRooms", browse);
             Reference(fields, "RoomList", list);
             var roomTemplate = Button(list, "Room");
             roomTemplate.name = "RoomTemplate"; roomTemplate.gameObject.SetActive(false);
             Reference(fields, "RoomTemplate", roomTemplate);
             Reference(fields, "SessionDetails", Label(room, "", 20, 56));
-            Reference(fields, "PhaseDetails", Label(room, "Waiting", 20, 48));
-            Label(room, "Roster — host can click another player to Kick", 18, 36);
+            Reference(fields, "PhaseDetails", Label(room, "", 20, 48));
+            Label(room, "Players", 18, 30);
             var roster = Group("Roster", room);
             Reference(fields, "Roster", roster);
             var playerTemplate = Button(roster, "Player");
             playerTemplate.name = "PlayerTemplate"; playerTemplate.gameObject.SetActive(false);
             Reference(fields, "PlayerTemplate", playerTemplate);
-            Reference(fields, "ReadyButton", Button(room, "Ready"));
-            Reference(fields, "StartButton", Button(room, "Start Match"));
+            Reference(fields, "ReadyButton", Button(room, "I'm Ready!"));
+            Reference(fields, "StartButton", Button(room, "Start Game"));
             Reference(fields, "LeaveButton", Button(room, "Leave Room"));
-            Reference(fields, "RetryButton", Button(room, "Retry Public Status Publication"));
-            var settingsDetails = Label(room, "Room settings - host edits while Waiting; Apply clears Ready", 18, 42);
+            var settingsButton = Button(room, "Game Settings");
+            settingsButton.transform.SetSiblingIndex(2);
+            var settings = Group("Settings", room);
+            settings.SetSiblingIndex(3);
+            var closeSettings = Button(settings, "Close");
+            UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(settingsButton.onClick, settings.gameObject.SetActive, true);
+            UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(closeSettings.onClick, settings.gameObject.SetActive, false);
+            settings.gameObject.SetActive(false);
+            Reference(fields, "RoundsInput", Input(settings, "Rounds", "3", false));
+            Reference(fields, "WritingInput", Input(settings, "Writing time (seconds)", "60", false));
+            Reference(fields, "ReviewInput", Input(settings, "Checking time (seconds)", "30", false));
+            Reference(fields, "TickSecondsInput", Input(settings, "Hurry-up time (seconds)", "15", false));
+            Reference(fields, "TickToggle", Toggle(settings, "Hurry-up timer after first finish"));
+            Reference(fields, "EditToggle", Toggle(settings, "Allow changes after finishing"));
+            Reference(fields, "MaskToggle", Toggle(settings, "Hide rude words"));
+            Label(settings, "Categories — one per line (at least 3)", 18, 58);
+            Reference(fields, "CategoriesInput", Input(settings, "Categories", "", true));
+            var settingsDetails = Label(settings, "", 18, 42);
             settingsDetails.name = "SettingsDetails";
             Reference(fields, "SettingsDetails", settingsDetails);
-            Reference(fields, "RoundsInput", Input(room, "Rounds (1–26)", "3", false));
-            Reference(fields, "WritingInput", Input(room, "Normal writing timer (seconds)", "60", false));
-            Reference(fields, "ReviewInput", Input(room, "Review timer (seconds)", "30", false));
-            Reference(fields, "TickSecondsInput", Input(room, "Tick-tick timer (seconds)", "15", false));
-            Reference(fields, "TickToggle", Toggle(room, "Enable tick-tick"));
-            Reference(fields, "EditToggle", Toggle(room, "Allow editing after Done"));
-            Reference(fields, "MaskToggle", Toggle(room, "Mask vulgar words"));
-            Label(room, "Categories: one per line, at least 3. Add/remove lines.\nName | optional description | optional examples", 18, 58);
-            Reference(fields, "CategoriesInput", Input(room, "Categories", "", true));
-            Reference(fields, "ApplyButton", Button(room, "Apply Settings"));
-            var writing = Scroll("Writing", background.transform);
+            Reference(fields, "ApplyButton", Button(settings, "Save Settings"));
+            var writing = Scroll("Writing", livePhase.transform);
             Reference(fields, "WritingPanel", writing.parent.gameObject);
-            Reference(fields, "WritingDetails", Label(writing, "Waiting for round state…", 26, 78));
-            Reference(fields, "WritingClock", Label(writing, "", 24, 42));
+            Reference(fields, "WritingDetails", Label(writing, "", 18, 50));
+            Reference(fields, "WritingClock", Label(writing, "", 18, 32));
             Reference(fields, "WritingFeedback", Label(writing, "", 18, 60));
-            Reference(fields, "DoneButton", Button(writing, "Writing Done"));
-            Reference(fields, "VoteButton", Button(writing, "End vote"));
-            Reference(fields, "RetryDraftsButton", Button(writing, "Retry Draft Saves"));
+            Reference(fields, "DoneButton", Button(writing, "I'm Done!"));
+            Reference(fields, "VoteButton", Button(writing, "Vote to end round"));
+            Reference(fields, "RetryDraftsButton", Button(writing, "Try Again"));
             Reference(fields, "WritingLeaveButton", Button(writing, "Leave Room"));
             Reference(fields, "WritingRoster", Label(writing, "", 18, 60));
             var answers = Group("Answers", writing);
             Reference(fields, "AnswerList", answers);
-            var answer = Input(answers, "Answers — one per line", "", true);
-            answer.name = "AnswerTemplate";
-            answer.GetComponent<LayoutElement>().preferredHeight = 300;
-            answer.textComponent.rectTransform.offsetMin = new Vector2(10, 48);
-            answer.textComponent.rectTransform.offsetMax = new Vector2(-10, -76);
-            var category = Label(answer.transform, "Category", 18, 70);
+            var answer = Group("AnswerTemplate", answers);
+            var category = Label(answer, "Category", 18, 28);
             category.name = "Category";
-            category.color = Color.black;
-            category.rectTransform.anchorMin = new Vector2(0, 1);
-            category.rectTransform.anchorMax = Vector2.one;
-            category.rectTransform.pivot = new Vector2(0.5f, 1);
-            category.rectTransform.sizeDelta = new Vector2(-20, 70);
-            var draftStatus = Label(answer.transform, "", 17, 44);
+            var input = Input(answer, null, "", true);
+            input.GetComponent<LayoutElement>().preferredHeight = 62;
+            input.name = "Answer";
+            var draftStatus = Label(answer, "", 16, 24);
             draftStatus.name = "DraftStatus";
-            draftStatus.color = new Color(0.55f, 0.15f, 0.05f);
-            draftStatus.rectTransform.anchorMin = Vector2.zero;
-            draftStatus.rectTransform.anchorMax = new Vector2(1, 0);
-            draftStatus.rectTransform.pivot = new Vector2(0.5f, 0);
-            draftStatus.rectTransform.sizeDelta = new Vector2(-20, 44);
+            draftStatus.color = new Color(1f, 0.76f, 0.59f);
             answer.gameObject.SetActive(false);
             Reference(fields, "AnswerTemplate", answer);
             writing.parent.gameObject.SetActive(false);
-            var review = Scroll("Review", background.transform);
+            var review = Scroll("Review", livePhase.transform);
             Reference(fields, "ReviewPanel", review.parent.gameObject);
-            Reference(fields, "ReviewDetails", Label(review, "Waiting for review state…", 26, 80));
-            Reference(fields, "ReviewClock", Label(review, "", 24, 42));
+            Reference(fields, "ReviewDetails", Label(review, "", 18, 48));
+            Reference(fields, "ReviewClock", Label(review, "", 18, 32));
             Reference(fields, "ReviewFeedback", Label(review, "", 18, 60));
-            Reference(fields, "ReviewDoneButton", Button(review, "Review Done"));
+            Reference(fields, "ReviewDoneButton", Button(review, "Looks Good!"));
             Reference(fields, "ReviewLeaveButton", Button(review, "Leave Room"));
             var reviewAnswers = Group("ReviewAnswers", review);
             Reference(fields, "ReviewAnswerList", reviewAnswers);
-            var reviewAnswerTemplate = Button(reviewAnswers, "Answer — Invalid vote");
+            var reviewAnswerTemplate = Button(reviewAnswers, "Answer");
             reviewAnswerTemplate.name = "ReviewAnswerTemplate";
-            reviewAnswerTemplate.GetComponent<LayoutElement>().preferredHeight = 92;
-            reviewAnswerTemplate.GetComponentInChildren<Text>().resizeTextForBestFit = true;
             reviewAnswerTemplate.gameObject.SetActive(false);
             Reference(fields, "ReviewAnswerTemplate", reviewAnswerTemplate);
             var completedCategories = Label(review, "", 18, 80);
             completedCategories.alignment = TextAnchor.UpperLeft;
             Reference(fields, "CompletedCategories", completedCategories);
             review.parent.gameObject.SetActive(false);
-            var results = Scroll("Results", background.transform);
+            var results = Scroll("Results", livePhase.transform);
             Reference(fields, "ResultsPanel", results.parent.gameObject);
-            Reference(fields, "ResultsDetails", Label(results, "Waiting for round results…", 26, 80));
-            Reference(fields, "ResultsClock", Label(results, "", 24, 42));
+            Reference(fields, "ResultsDetails", Label(results, "", 18, 48));
+            Reference(fields, "ResultsClock", Label(results, "", 18, 32));
             Reference(fields, "ResultsFeedback", Label(results, "", 18, 60));
-            Reference(fields, "ResultsHistoryButton", Button(results, "View completed round in History"));
-            var standings = Label(results, "", 20, 180);
+            Reference(fields, "ResultsHistoryButton", Button(results, "See Answers"));
+            var standings = Label(results, "", 18, 40);
             standings.alignment = TextAnchor.UpperLeft;
             Reference(fields, "ResultsStandings", standings);
             Reference(fields, "ResultsLeaveButton", Button(results, "Leave Room"));
             results.parent.gameObject.SetActive(false);
-            BuildRoomTools(background.transform, fields);
+            var scoreRows = Group("Score rows", results);
+            var scoreTemplate = Group("Score row template", scoreRows);
+            Reference(fields, "ScoreRowTemplate", scoreTemplate);
+            Label(scoreTemplate, "", 18, 40);
+            scoreTemplate.gameObject.SetActive(false);
+            foreach (var field in new[] { "LeaveButton", "WritingLeaveButton", "ReviewLeaveButton", "ResultsLeaveButton" })
+                ((Button)fields.FindProperty(field).objectReferenceValue).gameObject.SetActive(false);
+            PinActions(room, fields, "WaitingPanel", "ReadyButton", "StartButton");
+            PinActions(writing, fields, "WritingPanel", "DoneButton");
+            PinActions(review, fields, "ReviewPanel", "ReviewDoneButton");
+            PinActions(results, fields, "ResultsPanel", "ResultsHistoryButton");
+            BuildRoomTools(stage.transform, fields);
             fields.ApplyModifiedPropertiesWithoutUndo();
-            room.parent.gameObject.SetActive(false);
+            ((GameObject)fields.FindProperty("WaitingPanel").objectReferenceValue).SetActive(false);
+            answers.SetSiblingIndex(3);
+            reviewAnswers.SetSiblingIndex(3);
+            standings.transform.SetSiblingIndex(2);
+            BootstrapArt.Apply(view);
+            fields.Update();
+            BuildLoadingOverlay(view.transform, fields);
+            fields.ApplyModifiedPropertiesWithoutUndo();
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            AssetDatabase.SaveAssets();
         }
 
-        private static void BuildRoomTools(Transform parent, SerializedObject fields)
+        private static void PinActions(RectTransform content, SerializedObject fields, string panelField, params string[] actionFields)
+        {
+            var viewport = (RectTransform)content.parent;
+            var panel = (RectTransform)new GameObject(viewport.name + " Screen", typeof(RectTransform)).transform;
+            panel.SetParent(viewport.parent, false);
+            Stretch(panel);
+            var active = viewport.gameObject.activeSelf;
+            viewport.SetParent(panel, false);
+            viewport.gameObject.SetActive(true);
+            Stretch(viewport);
+            viewport.offsetMin = new Vector2(0, 64);
+            var actions = new GameObject("Phase actions", typeof(RectTransform), typeof(HorizontalLayoutGroup), typeof(LayoutElement));
+            actions.transform.SetParent(panel, false);
+            var footer = (RectTransform)actions.transform;
+            footer.anchorMin = Vector2.zero;
+            footer.anchorMax = Vector2.right;
+            footer.pivot = new Vector2(.5f, 0);
+            footer.sizeDelta = new Vector2(0, 56);
+            footer.anchoredPosition = Vector2.zero;
+            var layout = actions.GetComponent<HorizontalLayoutGroup>();
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.spacing = 6;
+            var actionSize = actions.GetComponent<LayoutElement>();
+            actionSize.minHeight = actionSize.preferredHeight = 58;
+            actionSize.flexibleHeight = 0;
+            foreach (var field in actionFields)
+            {
+                var button = (Button)fields.FindProperty(field).objectReferenceValue;
+                button.transform.SetParent(actions.transform, false);
+                var size = button.GetComponent<LayoutElement>();
+                size.minWidth = 0;
+                size.preferredWidth = 0;
+                size.flexibleWidth = 1;
+            }
+            Reference(fields, panelField, panel.gameObject);
+            panel.gameObject.SetActive(active);
+        }
+
+        private static void Navigate(Transform parent, string caption, RectTransform target, RectTransform[] pages)
+        {
+            var button = Button(parent, caption);
+            foreach (var page in pages)
+                UnityEditor.Events.UnityEventTools.AddBoolPersistentListener(button.onClick, page.gameObject.SetActive, page == target);
+        }
+
+        private static void BuildLoadingOverlay(Transform viewport, SerializedObject fields)
+        {
+            var overlay = Box("Loading Overlay", viewport, new Color(0.03f, 0.2f, 0.22f, 0.72f));
+            Stretch((RectTransform)overlay.transform);
+            overlay.transform.SetAsLastSibling();
+
+            var card = Box("Loading Card", overlay.transform, Color.white);
+            var cardRect = (RectTransform)card.transform;
+            cardRect.anchorMin = cardRect.anchorMax = new Vector2(.5f, .5f);
+            cardRect.sizeDelta = new Vector2(250, 200);
+
+            var spinner = (RectTransform)new GameObject("Spinner", typeof(RectTransform)).transform;
+            spinner.SetParent(card.transform, false);
+            spinner.anchorMin = spinner.anchorMax = new Vector2(.5f, 1f);
+            spinner.anchoredPosition = new Vector2(0, -72);
+            spinner.sizeDelta = new Vector2(76, 76);
+            BuildSpinnerDots(spinner);
+
+            var caption = Label(card.transform, "Loading…", 20, 0);
+            caption.name = "Caption";
+            var captionRect = caption.rectTransform;
+            captionRect.anchorMin = new Vector2(0, 0);
+            captionRect.anchorMax = new Vector2(1, 0);
+            captionRect.pivot = new Vector2(.5f, 0);
+            captionRect.anchoredPosition = new Vector2(0, 22);
+            captionRect.sizeDelta = new Vector2(-24, 48);
+            caption.alignment = TextAnchor.MiddleCenter;
+            caption.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            BootstrapArt.StyleLoading(card.GetComponent<Image>(), caption);
+            Reference(fields, "LoadingPanel", overlay);
+            Reference(fields, "LoadingSpinner", spinner);
+            Reference(fields, "LoadingCaption", caption);
+            overlay.SetActive(false);
+        }
+
+        private static void BuildSpinnerDots(RectTransform spinner)
+        {
+            const int DOT_COUNT = 10;
+            const float RADIUS = 30f;
+            var knob = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
+            for (int i = 0; i < DOT_COUNT; i++)
+            {
+                float angle = i * Mathf.PI * 2f / DOT_COUNT;
+                float fade = 1f - i / (float)DOT_COUNT;
+                var dotColor = new Color(0.03f, 0.68f, 0.67f, Mathf.Max(0.12f, fade));
+                var dot = Box("Dot " + i, spinner, dotColor);
+                var image = dot.GetComponent<Image>();
+                image.sprite = knob;
+                image.raycastTarget = false;
+                var rect = (RectTransform)dot.transform;
+                float size = Mathf.Lerp(8f, 15f, fade);
+                rect.sizeDelta = new Vector2(size, size);
+                var offset = new Vector2(Mathf.Sin(angle), Mathf.Cos(angle)) * RADIUS;
+                rect.anchoredPosition = new Vector2(-offset.x, offset.y);
+            }
+        }
+
+        private static void BuildRoomToolbar(Transform parent, SerializedObject fields)
         {
             var toolbar = new GameObject("RoomTools", typeof(RectTransform), typeof(HorizontalLayoutGroup));
             toolbar.transform.SetParent(parent, false);
-            var toolbarRect = toolbar.GetComponent<RectTransform>();
-            toolbarRect.anchorMin = toolbarRect.anchorMax = Vector2.one;
-            toolbarRect.pivot = Vector2.one;
-            toolbarRect.anchoredPosition = new Vector2(-16, -8);
-            toolbarRect.sizeDelta = new Vector2(390, 42);
+            var toolbarSize = toolbar.AddComponent<LayoutElement>();
+            toolbarSize.minHeight = toolbarSize.preferredHeight = 48;
+            toolbarSize.flexibleHeight = 0;
             var toolbarLayout = toolbar.GetComponent<HorizontalLayoutGroup>();
             toolbarLayout.spacing = 8;
             toolbarLayout.childControlWidth = true;
             toolbarLayout.childControlHeight = true;
+            toolbarLayout.childForceExpandWidth = true;
             Reference(fields, "RoomTools", toolbar);
-            Reference(fields, "ChatButton", ToolbarButton(toolbarRect, "Chat"));
-            Reference(fields, "HistoryButton", ToolbarButton(toolbarRect, "History"));
-            Reference(fields, "ToolsLeaveButton", ToolbarButton(toolbarRect, "Leave Room"));
+            Reference(fields, "PhaseButton", ToolbarButton(toolbar.transform, "Game"));
+            Reference(fields, "ChatButton", ToolbarButton(toolbar.transform, "Chat"));
+            Reference(fields, "HistoryButton", ToolbarButton(toolbar.transform, "History"));
+            Reference(fields, "ToolsLeaveButton", ToolbarButton(toolbar.transform, "Leave"));
+            toolbar.SetActive(false);
+        }
 
-            var sidebar = Box("RoomSidebar", parent, new Color(0.08f, 0.1f, 0.16f));
-            var sidebarRect = sidebar.GetComponent<RectTransform>();
-            sidebarRect.anchorMin = new Vector2(0.60f, 0);
-            sidebarRect.anchorMax = Vector2.one;
-            sidebarRect.offsetMin = new Vector2(8, 16);
-            sidebarRect.offsetMax = new Vector2(-16, -116);
-            var chat = Box("Chat", sidebarRect, Color.clear);
-            Stretch(chat.GetComponent<RectTransform>());
+        private static void BuildRoomTools(Transform parent, SerializedObject fields)
+        {
+            var tools = new GameObject("RoomToolPanels", typeof(RectTransform));
+            tools.transform.SetParent(parent, false);
+            Stretch((RectTransform)tools.transform);
+            var chat = new GameObject("Chat", typeof(RectTransform), typeof(VerticalLayoutGroup));
+            chat.transform.SetParent(tools.transform, false);
+            Stretch((RectTransform)chat.transform);
+            var chatLayout = chat.GetComponent<VerticalLayoutGroup>();
+            chatLayout.spacing = 8;
+            chatLayout.childControlWidth = true;
+            chatLayout.childControlHeight = true;
+            chatLayout.childForceExpandWidth = true;
+            chatLayout.childForceExpandHeight = false;
             var chatRows = Scroll("Transcript", chat.transform);
             var transcript = chatRows.parent.GetComponent<ScrollRect>();
-            var transcriptRect = transcript.GetComponent<RectTransform>();
-            transcriptRect.offsetMin = new Vector2(0, 160);
-            transcriptRect.offsetMax = new Vector2(0, -8);
+            var transcriptLayout = transcript.gameObject.AddComponent<LayoutElement>();
+            transcriptLayout.preferredHeight = 0;
+            transcriptLayout.flexibleHeight = 1f;
             Reference(fields, "ChatPanel", chat);
             Reference(fields, "ChatScroll", transcript);
-            var messageTemplate = Label(chatRows, "", 18, -1);
-            messageTemplate.name = "ChatMessageTemplate";
+            var messageTemplate = Group("ChatMessageTemplate", chatRows);
+            Label(messageTemplate, "", 17, 44);
             messageTemplate.gameObject.SetActive(false);
             Reference(fields, "ChatMessageTemplate", messageTemplate);
-            Reference(fields, "ChatEmpty", Label(chatRows, "No messages yet.", 18, 36));
-            var earlier = Button(chatRows, "Load earlier messages");
+            Reference(fields, "ChatEmpty", Label(chatRows, "No messages yet — say hi!", 18, 36));
+            var earlier = Button(chatRows, "Show older messages");
             earlier.transform.SetAsFirstSibling();
             Reference(fields, "ChatEarlierButton", earlier);
             var composer = Group("Composer", chat.transform);
-            composer.anchorMin = Vector2.zero;
-            composer.anchorMax = new Vector2(1, 0);
-            composer.pivot = new Vector2(0.5f, 0);
-            composer.sizeDelta = Vector2.zero;
             composer.GetComponent<VerticalLayoutGroup>().spacing = 4;
-            Reference(fields, "ChatError", Label(composer, "", 16, 38));
+            composer.gameObject.AddComponent<LayoutElement>().flexibleHeight = 0;
+            Reference(fields, "ChatError", Label(composer, "", 16, 0));
             var input = Input(composer, null, "", false);
             input.name = "ChatInput";
             var placeholder = Label(input.transform, "Type a message", 20, 44);
@@ -209,15 +368,8 @@ namespace NamePlaceThing.UI
             Reference(fields, "ChatInput", input);
             Reference(fields, "ChatSendButton", Button(composer, "Send"));
 
-            var history = Scroll("History", sidebarRect);
+            var history = Scroll("History", tools.transform);
             var historyScroll = history.parent.GetComponent<ScrollRect>();
-            var historyRect = historyScroll.GetComponent<RectTransform>();
-            historyRect.offsetMin = Vector2.zero;
-            historyRect.offsetMax = new Vector2(-16, 0);
-            var scrollbar = AddVerticalScrollbar(sidebarRect);
-            var track = (RectTransform)scrollbar.transform;
-            track.anchoredPosition = new Vector2(-2, 0);
-            historyScroll.verticalScrollbar = scrollbar;
             Reference(fields, "HistoryScroll", historyScroll);
             var index = Group("RoundIndex", history);
             Reference(fields, "HistoryIndex", index);
@@ -225,8 +377,8 @@ namespace NamePlaceThing.UI
             indexTemplate.name = "HistoryRoundTemplate";
             indexTemplate.gameObject.SetActive(false);
             Reference(fields, "HistoryRoundTemplate", indexTemplate);
-            Reference(fields, "HistoryEmpty", Label(index, "No completed rounds yet.", 18, 40));
-            Reference(fields, "HistoryBackButton", Button(history, "Back to completed rounds"));
+            Reference(fields, "HistoryEmpty", Label(index, "No rounds played yet.", 18, 40));
+            Reference(fields, "HistoryBackButton", Button(history, "Back"));
             var detail = Label(history, "", 18, -1);
             detail.name = "RoundDetails";
             detail.alignment = TextAnchor.UpperLeft;
@@ -239,64 +391,44 @@ namespace NamePlaceThing.UI
             section.gameObject.SetActive(false);
             Reference(fields, "HistorySectionTemplate", section);
 
-            Reference(fields, "RoomSidebar", sidebar);
-            sidebar.SetActive(false);
-            toolbar.SetActive(false);
+            Reference(fields, "RoomToolPanels", tools);
+            tools.SetActive(false);
         }
 
         private static Button ToolbarButton(Transform parent, string caption)
         {
             var button = Button(parent, caption);
+            var layout = button.GetComponent<LayoutElement>();
+            layout.minWidth = 0f;
+            layout.preferredWidth = 0f;
             var label = button.GetComponentInChildren<Text>();
-            label.resizeTextForBestFit = true;
-            label.resizeTextMinSize = 14;
-            label.resizeTextMaxSize = 20;
+            label.fontSize = 16;
             label.alignment = TextAnchor.MiddleCenter;
-            label.rectTransform.offsetMin = new Vector2(4, 0);
-            label.rectTransform.offsetMax = new Vector2(-4, 0);
             return button;
-        }
-
-        private static Scrollbar AddVerticalScrollbar(Transform parent)
-        {
-            var bar = Box("HistoryScrollbar", parent, new Color(0.11f, 0.15f, 0.23f));
-            var rect = (RectTransform)bar.transform;
-            rect.anchorMin = new Vector2(1, 0);
-            rect.anchorMax = Vector2.one;
-            rect.pivot = new Vector2(1, 0.5f);
-            rect.sizeDelta = new Vector2(10, -16);
-            var slidingArea = new GameObject("SlidingArea", typeof(RectTransform));
-            slidingArea.transform.SetParent(rect, false);
-            Stretch((RectTransform)slidingArea.transform);
-            var thumb = Box("Handle", slidingArea.transform, new Color(0.38f, 0.52f, 0.72f));
-            var thumbRect = (RectTransform)thumb.transform;
-            Stretch(thumbRect);
-            var scrollbar = bar.AddComponent<Scrollbar>();
-            scrollbar.direction = Scrollbar.Direction.BottomToTop;
-            scrollbar.targetGraphic = thumb.GetComponent<Image>();
-            scrollbar.handleRect = thumbRect;
-            return scrollbar;
         }
 
         private static RectTransform Scroll(string name, Transform parent)
         {
             var viewport = Box(name, parent, new Color(0.08f, 0.1f, 0.16f));
-            var rect = viewport.GetComponent<RectTransform>(); Stretch(rect); rect.offsetMin = new Vector2(16, 16); rect.offsetMax = new Vector2(-16, -116);
+            var rect = viewport.GetComponent<RectTransform>();
+            Stretch(rect);
             viewport.AddComponent<RectMask2D>();
             var scroll = viewport.AddComponent<ScrollRect>();
             scroll.horizontal = false; scroll.movementType = ScrollRect.MovementType.Clamped; scroll.scrollSensitivity = 32;
             var content = Group("Content", viewport.transform);
             content.anchorMin = new Vector2(0, 1); content.anchorMax = Vector2.one; content.pivot = new Vector2(0.5f, 1); content.sizeDelta = Vector2.zero;
+            var contentLayout = content.GetComponent<VerticalLayoutGroup>();
+            contentLayout.padding = new RectOffset(10, 10, 10, 10);
+            content.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
             scroll.viewport = rect; scroll.content = content;
             return content;
         }
 
         private static RectTransform Group(string name, Transform parent)
         {
-            var item = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup), typeof(ContentSizeFitter));
+            var item = new GameObject(name, typeof(RectTransform), typeof(VerticalLayoutGroup));
             item.transform.SetParent(parent, false);
-            var layout = item.GetComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(14, 14, 10, 10); layout.spacing = 8; layout.childControlHeight = true; layout.childForceExpandHeight = false; layout.childControlWidth = true; layout.childForceExpandWidth = true;
-            item.GetComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+            var layout = item.GetComponent<VerticalLayoutGroup>(); layout.padding = new RectOffset(0, 0, 4, 4); layout.spacing = 8; layout.childControlHeight = true; layout.childForceExpandHeight = false; layout.childControlWidth = true; layout.childForceExpandWidth = true;
             return item.GetComponent<RectTransform>();
         }
 
@@ -309,31 +441,47 @@ namespace NamePlaceThing.UI
         {
             var item = new GameObject("Label", typeof(RectTransform), typeof(Text), typeof(LayoutElement)); item.transform.SetParent(parent, false);
             var text = item.GetComponent<Text>(); text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"); text.text = value; text.fontSize = size; text.color = Color.white; text.alignment = TextAnchor.MiddleLeft; text.raycastTarget = false; text.supportRichText = false;
-            item.GetComponent<LayoutElement>().preferredHeight = height; return text;
+            text.verticalOverflow = VerticalWrapMode.Overflow;
+            item.GetComponent<LayoutElement>().minHeight = height; return text;
         }
 
         private static Button Button(Transform parent, string value)
         {
-            var item = Box(value, parent, new Color(0.16f, 0.33f, 0.55f)); item.AddComponent<LayoutElement>().preferredHeight = 46;
-            var button = item.AddComponent<Button>(); button.targetGraphic = item.GetComponent<Image>();
-            var text = Label(item.transform, value, 20, 46); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(12, 0); return button;
+            var item = Box(value, parent, new Color(0.16f, 0.33f, 0.55f));
+            item.AddComponent<LayoutElement>().minHeight = 52f;
+            var layout = item.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(8, 8, 6, 6);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
+            var button = item.AddComponent<Button>();
+            button.targetGraphic = item.GetComponent<Image>();
+            Label(item.transform, value, 18, -1);
+            return button;
         }
 
         private static InputField Input(Transform parent, string caption, string value, bool multiline)
         {
             if (caption != null) Label(parent, caption, 18, 28);
-            var item = Box(caption ?? "Input", parent, Color.white); item.AddComponent<LayoutElement>().preferredHeight = multiline ? 220 : 44;
+            var item = Box(caption ?? "Input", parent, Color.white); item.AddComponent<LayoutElement>().preferredHeight = multiline ? 176 : 52;
             var input = item.AddComponent<InputField>(); input.targetGraphic = item.GetComponent<Image>();
             var text = Label(item.transform, value, 20, 44); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(10, 6); text.rectTransform.offsetMax = new Vector2(-10, -6); text.color = Color.black; text.alignment = TextAnchor.UpperLeft;
+            text.verticalOverflow = VerticalWrapMode.Truncate;
             input.textComponent = text; input.lineType = multiline ? InputField.LineType.MultiLineNewline : InputField.LineType.SingleLine; input.text = value; return input;
         }
 
         private static Toggle Toggle(Transform parent, string caption)
         {
-            var item = Box(caption, parent, new Color(0.16f, 0.2f, 0.3f)); item.AddComponent<LayoutElement>().preferredHeight = 44;
+            var item = Box(caption, parent, new Color(0.16f, 0.2f, 0.3f)); item.AddComponent<LayoutElement>().minHeight = 52;
+            var layout = item.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(48, 8, 6, 6);
+            layout.childControlWidth = true;
+            layout.childControlHeight = true;
             var toggle = item.AddComponent<Toggle>(); toggle.targetGraphic = item.GetComponent<Image>();
             var check = Box("Checked", item.transform, new Color(0.3f, 0.85f, 0.5f)); var checkRect = check.GetComponent<RectTransform>(); checkRect.anchorMin = checkRect.anchorMax = new Vector2(0, 0.5f); checkRect.anchoredPosition = new Vector2(22, 0); checkRect.sizeDelta = new Vector2(24, 24); toggle.graphic = check.GetComponent<Image>();
-            var text = Label(item.transform, caption, 20, 44); Stretch(text.rectTransform); text.rectTransform.offsetMin = new Vector2(48, 0); return toggle;
+            check.GetComponent<Image>().raycastTarget = false;
+            check.AddComponent<LayoutElement>().ignoreLayout = true;
+            Label(item.transform, caption, 18, -1);
+            return toggle;
         }
 
         private static void Stretch(RectTransform rect) { rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one; rect.offsetMin = rect.offsetMax = Vector2.zero; }

@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -78,5 +80,17 @@ namespace NamePlaceThing.History
             return json;
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery() => RecoveryJson.Capture(new { Records = _records, Index = _index });
+        public static HistorySystem ImportRecovery(JObject state)
+        {
+            var result = new HistorySystem();
+            result._records.AddRange(RecoveryJson.Read<string[]>(state, "Records"));
+            result._index.AddRange(RecoveryJson.Read<HistoryRoundSummary[]>(state, "Index"));
+            if (result._records.Count != result._index.Count) throw new ArgumentException("Incomplete history checkpoint.");
+            return result;
+        }
+        #endregion
+
     }
 }

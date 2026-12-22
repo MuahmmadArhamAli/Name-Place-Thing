@@ -12,5 +12,6 @@ namespace NamePlaceThing.Answers
         public double SentAt;
         public double EditedAt;
         public string Error;
+        public bool NeedsCorrection;
     }
 }

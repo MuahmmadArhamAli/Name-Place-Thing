@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 
@@ -22,6 +24,7 @@ namespace NamePlaceThing.Review
         public bool IsComplete => _index >= _categories.Length;
         public bool IsOpen => _open;
         public double Deadline => _deadline;
+        public string OpenCategoryId => _open ? _categories[_index] : null;
 
         public ReviewSystem(int round, string[] categories, Dictionary<string, Dictionary<string, string[]>> answers,
             Dictionary<ulong, string> eligible, Dictionary<ulong, string> originalParticipants)
@@ -112,6 +115,42 @@ namespace NamePlaceThing.Review
             return true;
         }
 
+        public bool RestoreParticipant(int round, string categoryId, ulong clientId, string identity, double now)
+        {
+            if (!_open || _round != round || OpenCategoryId != categoryId || ShouldLock(now) ||
+                _eligible.ContainsKey(clientId) || _eligible.ContainsValue(identity) ||
+                !_authorClients.ContainsKey(identity)) return false;
+            _eligible.Add(clientId, identity);
+            _authorClients[identity] = clientId;
+            foreach (var answer in _current)
+                if (_answerAuthors[answer.AnswerId] == identity) answer.AuthorClientId = clientId;
+            Recompute();
+            return true;
+        }
+
+        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> active, IReadOnlyDictionary<ulong, ulong> authors)
+        {
+            var eligible = new Dictionary<ulong, string>();
+            foreach (var pair in _eligible)
+                if (active.TryGetValue(pair.Key, out var rebound)) eligible.Add(rebound, pair.Value);
+            RecoveryJson.Replace(_eligible, eligible);
+            RebindVoters(_done, active);
+            foreach (var votes in _votes.Values) RebindVoters(votes, active);
+            foreach (var identity in new List<string>(_authorClients.Keys))
+                if (authors.TryGetValue(_authorClients[identity], out var rebound)) _authorClients[identity] = rebound;
+            foreach (var answer in _current)
+                answer.AuthorClientId = _authorClients[_answerAuthors[answer.AnswerId]];
+            Recompute();
+        }
+
+        private static void RebindVoters(HashSet<ulong> voters, IReadOnlyDictionary<ulong, ulong> bindings)
+        {
+            var previous = new List<ulong>(voters);
+            voters.Clear();
+            foreach (var clientId in previous)
+                if (bindings.TryGetValue(clientId, out var rebound)) voters.Add(rebound);
+        }
+
         public void RemoveParticipant(ulong clientId)
         {
             if (!_eligible.Remove(clientId)) return;
@@ -168,5 +207,35 @@ namespace NamePlaceThing.Review
                 Answers = answers, Participants = participants };
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery(double now)
+        {
+            return RecoveryJson.Capture(new { Round = _round, Categories = _categories, Answers = _answers,
+                Eligible = _eligible, AuthorClients = _authorClients, AnswerAuthors = _answerAuthors,
+                Votes = _votes, Done = _done, Current = _current, Index = _index,
+                Remaining = Math.Max(0, _deadline - now), Open = _open });
+        }
+        public static ReviewSystem ImportRecovery(JObject state, double now)
+        {
+            var authors = RecoveryJson.Read<Dictionary<string, ulong>>(state, "AuthorClients");
+            var original = new Dictionary<ulong, string>();
+            foreach (var pair in authors) original.Add(pair.Value, pair.Key);
+            var result = new ReviewSystem(RecoveryJson.Read<int>(state, "Round"),
+                RecoveryJson.Read<string[]>(state, "Categories"),
+                RecoveryJson.Read<Dictionary<string, Dictionary<string, string[]>>>(state, "Answers"),
+                RecoveryJson.Read<Dictionary<ulong, string>>(state, "Eligible"), original);
+            RecoveryJson.Replace(result._answerAuthors, RecoveryJson.Read<Dictionary<string, string>>(state, "AnswerAuthors"));
+            RecoveryJson.Replace(result._votes, RecoveryJson.Read<Dictionary<string, HashSet<ulong>>>(state, "Votes"));
+            result._done.UnionWith(RecoveryJson.Read<ulong[]>(state, "Done"));
+            result._current = RecoveryJson.Read<ReviewAnswerSnapshot[]>(state, "Current");
+            result._index = RecoveryJson.Read<int>(state, "Index");
+            result._deadline = now + RecoveryJson.Read<double>(state, "Remaining");
+            result._open = RecoveryJson.Read<bool>(state, "Open");
+            result.Recompute();
+            return result;
+        }
+        public void ShiftRecoveryClock(double duration) { _deadline += duration; }
+        #endregion
+
     }
 }

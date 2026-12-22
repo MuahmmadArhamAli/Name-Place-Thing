@@ -7,6 +7,10 @@ namespace NamePlaceThing.Session
         Connected,
         Leaving,
         Disconnected,
-        Error
+        Error,
+        Admitting,
+        Reconnecting,
+        WaitingForHost,
+        TransferringHost
     }
 }

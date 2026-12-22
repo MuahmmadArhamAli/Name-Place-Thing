@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using NamePlaceThing.Answers;
 using NamePlaceThing.Chat;
 using NamePlaceThing.History;
@@ -15,6 +17,13 @@ namespace NamePlaceThing.Match
 {
     public sealed class MatchSystem : NetworkBehaviour
     {
+        private readonly Dictionary<string, long> _joinOrder = new(StringComparer.Ordinal);
+        private bool _recoveryPaused;
+        private double _recoveryPausedAt;
+        private Dictionary<ulong, string> _savedAdmissions;
+        private readonly HashSet<string> _formerHosts = new(StringComparer.Ordinal);
+        private long _minimumEpoch = 1;
+        private double _nextRecoveryIdentityRequest;
         private const int MAX_SETTINGS_JSON_LENGTH = 20000;
         private readonly LobbyRules _rules = new();
         private ChatSystem _chat;
@@ -28,9 +37,14 @@ namespace NamePlaceThing.Match
         private LobbySnapshot _snapshot = new();
         private int _maximumPlayers = 2;
         private readonly HashSet<ulong> _pendingKicks = new();
+        private readonly Dictionary<string, RoundReturnSlot> _roundReturnSlots = new(StringComparer.Ordinal);
+        private const double ROUND_RETURN_SECONDS = 20;
+        private TaskCompletionSource<bool> _leaveConfirmation;
         private readonly Dictionary<ulong, string> _admittedIdentities = new();
         private readonly Dictionary<ulong, string> _identityChallenges = new();
         private readonly HashSet<ulong> _verifyingIdentities = new();
+        private readonly Dictionary<ulong, (string Nonce, TaskCompletionSource<bool> Response)> _connectionProbes = new();
+        private const int CONNECTION_PROBE_MILLISECONDS = 1500;
         private int _networkGeneration;
         private bool _identityVerificationRequested;
         private RoundRules _roundRules;
@@ -53,6 +67,10 @@ namespace NamePlaceThing.Match
             _networkGeneration++;
             if (IsServer)
             {
+                _recoveryPaused = _handler.IsStartingRecoveredAuthority;
+                _savedAdmissions = null;
+                _formerHosts.Clear();
+                _joinOrder.Clear();
                 _chat = new ChatSystem();
                 _history = new HistorySystem();
                 _snapshot = new LobbySnapshot
@@ -61,6 +79,7 @@ namespace NamePlaceThing.Match
                     Settings = _rules.CreateDefaults(_maximumPlayers)
                 };
                 _pendingKicks.Clear();
+                _roundReturnSlots.Clear();
                 _admittedIdentities.Clear();
                 _roundRules = null;
                 _review = null;
@@ -71,6 +90,7 @@ namespace NamePlaceThing.Match
                 _notifiedLockedRound = 0;
                 NetworkManager.OnClientConnectedCallback += OnClientConnected;
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
+                if (_recoveryPaused) return;
                 var host = Unity.Netcode.NetworkManager.ServerClientId;
                 if (AddPlayer(host)) PublishAdmission(host);
                 else PublishState();
@@ -87,13 +107,17 @@ namespace NamePlaceThing.Match
             _identityVerificationRequested = false;
             _identityChallenges.Clear();
             _verifyingIdentities.Clear();
+            _connectionProbes.Clear();
             if (NetworkManager != null)
             {
                 NetworkManager.OnClientConnectedCallback -= OnClientConnected;
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
             }
             _pendingKicks.Clear();
+            _roundReturnSlots.Clear();
+            _leaveConfirmation?.TrySetResult(false);
             _admittedIdentities.Clear();
+            _savedAdmissions = null;
             _chat = null;
             _history = null;
             _historyBuffer = null;
@@ -109,6 +133,7 @@ namespace NamePlaceThing.Match
 
         private void OnClientConnected(ulong clientId)
         {
+            if (_recoveryPaused && clientId == Unity.Netcode.NetworkManager.ServerClientId) return;
             if (clientId == Unity.Netcode.NetworkManager.ServerClientId)
             {
                 if (AddPlayer(clientId)) PublishAdmission(clientId);
@@ -131,24 +156,75 @@ namespace NamePlaceThing.Match
         {
             _identityChallenges.Remove(clientId);
             _verifyingIdentities.Remove(clientId);
-            _pendingKicks.Remove(clientId);
-            // NGO disconnect and successful kick completion can both report the same departure.
-            if (!_admittedIdentities.Remove(clientId)) return;
+            if (_connectionProbes.Remove(clientId, out var probe)) probe.Response.TrySetResult(false);
+            RemovePlayer(clientId, allowReturn: true);
+        }
+
+        private void RemovePlayer(ulong clientId, bool allowReturn)
+        {
+            // Transport, voluntary leave and kick completion can report the same departure.
+            if (_recoveryPaused)
+            {
+                if (_savedAdmissions != null && _admittedIdentities.Remove(clientId))
+                    _snapshot.Players = Array.FindAll(_snapshot.Players, player => player.ClientId != clientId);
+                return;
+            }
+            if (!_admittedIdentities.TryGetValue(clientId, out var identity)) return;
+            var now = ServerTime;
+            if (_snapshot.Phase == MatchPhase.Ongoing && _roundRules.Advance(now)) SynchronizeRound();
+            AdvanceReview(now);
+            if (allowReturn && clientId != Unity.Netcode.NetworkManager.ServerClientId)
+                RememberRoundSlot(clientId, identity, now);
+            else
+                _roundReturnSlots.Remove(identity);
+
+            _admittedIdentities.Remove(clientId);
+            _handler?.OnPlayerDeparted(identity);
             _chat?.Remove(clientId);
             var players = new List<LobbyPlayer>(_snapshot.Players);
             players.RemoveAll(player => player.ClientId == clientId);
             _snapshot.Players = players.ToArray();
-            _roundRules?.RemoveParticipant(clientId, ServerTime);
+            _roundRules?.RemoveParticipant(clientId, now);
             _review?.RemoveParticipant(clientId);
             SynchronizeRound();
-            AdvanceReview(ServerTime);
+            AdvanceReview(now);
             if (_snapshot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
             PublishState();
         }
 
+        private void RememberRoundSlot(ulong clientId, string identity, double now)
+        {
+            if (_snapshot.Phase == MatchPhase.Ongoing && _roundRules.HasParticipant(clientId))
+            {
+                _roundReturnSlots[identity] = new RoundReturnSlot(clientId, _snapshot.CurrentRound,
+                    _snapshot.Phase, null, now + ROUND_RETURN_SECONDS, _roundRules.HasWritingLock(clientId));
+            }
+            else if (_snapshot.Phase == MatchPhase.Review && _review.HasParticipant(clientId))
+            {
+                _roundReturnSlots[identity] = new RoundReturnSlot(clientId, _snapshot.CurrentRound,
+                    _snapshot.Phase, _review.OpenCategoryId, now + ROUND_RETURN_SECONDS, false);
+            }
+        }
+
+        private void RestoreRoundSlot(ulong clientId, string identity, double now)
+        {
+            if (!_roundReturnSlots.Remove(identity, out var slot) || now >= slot.Deadline ||
+                slot.Round != _snapshot.CurrentRound || slot.Phase != _snapshot.Phase ||
+                !_roundParticipantIdentities.TryGetValue(slot.ClientId, out var original) || identity != original) return;
+
+            var restored = slot.Phase == MatchPhase.Ongoing
+                ? _roundRules.RestoreParticipant(slot.Round, slot.ClientId, clientId, identity, slot.WritingLocked, now)
+                : _review.RestoreParticipant(slot.Round, slot.CategoryId, clientId, identity, now);
+            if (!restored) return;
+            _roundParticipantIdentities.Remove(slot.ClientId);
+            _roundParticipantIdentities.Add(clientId, identity);
+            SynchronizeRound();
+            if (slot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
+        }
+
         public void AdmitHost()
         {
-            if (!IsSpawned || !IsServer) return;
+            if (!IsSpawned || !IsServer || _recoveryPaused) return;
             var host = Unity.Netcode.NetworkManager.ServerClientId;
             if (AddPlayer(host)) PublishAdmission(host);
         }
@@ -158,6 +234,7 @@ namespace NamePlaceThing.Match
             if (_admittedIdentities.ContainsKey(clientId) || _pendingKicks.Contains(clientId) ||
                 _snapshot.Players.Length >= _maximumPlayers || _handler == null ||
                 !_handler.TryGetPlayerIdentity(clientId, out var identity) || string.IsNullOrEmpty(identity)) return false;
+            identity = GameplayIdentity(identity);
             foreach (var admitted in _admittedIdentities.Values)
                 if (string.Equals(admitted, identity, StringComparison.Ordinal)) return false;
 
@@ -172,17 +249,22 @@ namespace NamePlaceThing.Match
             players.Add(new LobbyPlayer { ClientId = clientId, IsHost = isHost, PlayerKey = playerKey,
                 DisplayName = _publicScorerLabels[identity] });
             _admittedIdentities.Add(clientId, identity);
+            if (!_joinOrder.ContainsKey(identity)) _joinOrder.Add(identity, _joinOrder.Count + 1);
             _snapshot.Players = players.ToArray();
-            ClearReady();
+            if (!_recoveryPaused)
+            {
+                RestoreRoundSlot(clientId, identity, ServerTime);
+                ClearReady();
+            }
             return true;
         }
 
         public bool TryGetAdmittedIdentity(ulong clientId, out string identity)
         {
             identity = null;
-            if (!IsSpawned || !IsServer || _pendingKicks.Contains(clientId) ||
+            if (!IsSpawned || !IsServer || _recoveryPaused || _pendingKicks.Contains(clientId) ||
                 !_admittedIdentities.TryGetValue(clientId, out var admitted) ||
-                !_handler.TryGetPlayerIdentity(clientId, out var verified) || admitted != verified) return false;
+                !_handler.TryGetPlayerIdentity(clientId, out var verified) || admitted != GameplayIdentity(verified)) return false;
             identity = admitted;
             return true;
         }
@@ -199,6 +281,12 @@ namespace NamePlaceThing.Match
         private void RequestIdentityRpc(RpcParams rpcParams = default)
         {
             var clientId = rpcParams.Receive.SenderClientId;
+            if (_recoveryPaused && _savedAdmissions == null) return;
+            if (_snapshot.AuthorityEpoch > 1 && !_recoveryPaused && TryGetAdmittedIdentity(clientId, out _))
+            {
+                SendPublicSnapshot(clientId);
+                return;
+            }
             if (clientId == Unity.Netcode.NetworkManager.ServerClientId || FindPlayer(clientId) != null ||
                 _identityChallenges.ContainsKey(clientId)) return;
             var bytes = new byte[32];
@@ -245,12 +333,55 @@ namespace NamePlaceThing.Match
                 _identityChallenges.TryGetValue(clientId, out var pending) && pending == challenge;
         }
 
-        public void CompleteIdentityVerification(ulong clientId, string challenge, bool accepted, string error)
+        public async Task<bool> IsConnectionResponsiveAsync(ulong clientId)
+        {
+            if (!IsSpawned || !IsServer || !NetworkManager.ConnectedClients.ContainsKey(clientId)) return false;
+            // Deny a concurrent duplicate while the first claim checks the old client's liveness.
+            if (_connectionProbes.ContainsKey(clientId)) return true;
+            var nonce = Guid.NewGuid().ToString("N");
+            var response = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            _connectionProbes.Add(clientId, (nonce, response));
+            var generation = _networkGeneration;
+            try
+            {
+                ProbeConnectionRpc(nonce, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+                var completed = await Task.WhenAny(response.Task, Task.Delay(CONNECTION_PROBE_MILLISECONDS));
+                return completed == response.Task && await response.Task;
+            }
+            finally
+            {
+                if (generation == _networkGeneration && _connectionProbes.TryGetValue(clientId, out var probe) &&
+                    probe.Nonce == nonce) _connectionProbes.Remove(clientId);
+            }
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ProbeConnectionRpc(string nonce, RpcParams rpcParams = default)
+        {
+            if (IsSpawned && IsClient && !IsServer) RespondToConnectionProbeRpc(nonce);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void RespondToConnectionProbeRpc(string nonce, RpcParams rpcParams = default)
+        {
+            if (_connectionProbes.TryGetValue(rpcParams.Receive.SenderClientId, out var probe) && probe.Nonce == nonce)
+                probe.Response.TrySetResult(true);
+        }
+
+        public void CompleteIdentityVerification(ulong clientId, string challenge, bool accepted, string error,
+            ulong? previousClientId = null)
         {
             if (!IsIdentityChallengeCurrent(clientId, challenge)) return;
             _identityChallenges.Remove(clientId);
             _verifyingIdentities.Remove(clientId);
-            if (accepted) AdvanceMatch(ServerTime);
+            if (accepted && previousClientId.HasValue)
+            {
+                var previous = previousClientId.Value;
+                OnClientDisconnected(previous);
+                if (NetworkManager.ConnectedClients.ContainsKey(previous))
+                    NetworkManager.DisconnectClient(previous, "This verified account connected again.");
+            }
+            if (accepted && !_recoveryPaused) AdvanceMatch(ServerTime);
             if (!accepted || !AddPlayer(clientId))
             {
                 _handler?.OnPeerAdmission(clientId, false);
@@ -258,7 +389,7 @@ namespace NamePlaceThing.Match
                 NetworkManager.DisconnectClient(clientId, error);
                 return;
             }
-            PublishAdmission(clientId);
+            if (!_recoveryPaused) PublishAdmission(clientId);
             _handler?.OnPeerAdmission(clientId, true);
         }
 
@@ -268,6 +399,31 @@ namespace NamePlaceThing.Match
             var end = _chat.Count;
             PublishState();
             SendChatRange(start, end, new List<ulong> { clientId });
+        }
+
+        public async Task NotifyVoluntaryLeaveAsync()
+        {
+            if (!IsSpawned || IsServer || _leaveConfirmation != null) return;
+            var confirmation = new TaskCompletionSource<bool>();
+            _leaveConfirmation = confirmation;
+            LeaveRoomRpc();
+            await Task.WhenAny(confirmation.Task, Task.Delay(1000));
+            if (_leaveConfirmation == confirmation) _leaveConfirmation = null;
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void LeaveRoomRpc(RpcParams rpcParams = default)
+        {
+            var sender = rpcParams.Receive.SenderClientId;
+            if (_recoveryPaused || !TryGetAdmittedIdentity(sender, out _) || sender == Unity.Netcode.NetworkManager.ServerClientId) return;
+            RemovePlayer(sender, allowReturn: false);
+            ConfirmLeaveRpc(RpcTarget.Single(sender, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ConfirmLeaveRpc(RpcParams rpcParams = default)
+        {
+            _leaveConfirmation?.TrySetResult(true);
         }
 
         public void SendRemovalReason(ulong clientId, string reason)
@@ -362,13 +518,14 @@ namespace NamePlaceThing.Match
             _handler.OnKickRequested(clientId, identity, "You were removed by the host and cannot rejoin this room.");
         }
 
-        public void CompleteKick(ulong clientId, bool removed)
+        public void CompleteKick(ulong clientId, string identity, bool removed)
         {
-            if (!IsServer) return;
+            if (!IsSpawned || !IsServer) return;
             _pendingKicks.Remove(clientId);
             if (removed)
             {
-                OnClientDisconnected(clientId);
+                _roundReturnSlots.Remove(identity);
+                RemovePlayer(clientId, allowReturn: false);
                 return;
             }
             PublishState();
@@ -393,15 +550,19 @@ namespace NamePlaceThing.Match
         #endregion
 
         #region Chat
-        public void SendChat(string text)
+        public void SendChat(string text, uint request)
         {
-            if (!IsSpawned) return;
-            if (!ChatSystem.TryValidate(text, out var trimmed, out var error))
+            if (!IsSpawned)
             {
-                _handler?.OnChatError(error);
+                _handler?.OnChatSendCompleted(request, "Chat is unavailable. Reopen Chat after reconnecting.");
                 return;
             }
-            SendChatRpc(trimmed);
+            if (!ChatSystem.TryValidate(text, out var trimmed, out var error))
+            {
+                _handler?.OnChatSendCompleted(request, error);
+                return;
+            }
+            SendChatRpc(trimmed, request);
         }
 
         public void LoadEarlierChat(long beforeSequence)
@@ -410,18 +571,18 @@ namespace NamePlaceThing.Match
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
-        private void SendChatRpc(string text, RpcParams rpcParams = default)
+        private void SendChatRpc(string text, uint request, RpcParams rpcParams = default)
         {
             var sender = rpcParams.Receive.SenderClientId;
             var author = FindPlayer(sender);
             if (author == null || !TryGetAdmittedIdentity(sender, out var identity))
             {
-                RejectChat(sender, "Chat requires a verified room identity.");
+                ReplyToChatSend(sender, request, "Chat requires a verified room identity. Rejoin if this continues.");
                 return;
             }
             if (!_chat.TryAccept(identity, author.DisplayName, text, ServerTime, out var error))
             {
-                RejectChat(sender, error);
+                ReplyToChatSend(sender, request, error);
                 return;
             }
 
@@ -429,6 +590,21 @@ namespace NamePlaceThing.Match
             foreach (var player in _snapshot.Players)
                 if (TryGetAdmittedIdentity(player.ClientId, out _)) recipients.Add(player.ClientId);
             SendChatRange(_chat.Count - 1, _chat.Count, recipients);
+            ReplyToChatSend(sender, request, string.Empty);
+        }
+
+        private void ReplyToChatSend(ulong clientId, uint request, string error)
+        {
+            if (clientId == Unity.Netcode.NetworkManager.ServerClientId)
+                _handler?.OnChatSendCompleted(request, error);
+            else if (NetworkManager.ConnectedClients.ContainsKey(clientId))
+                ReceiveChatSendResultRpc(request, error, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ReceiveChatSendResultRpc(uint request, string error, RpcParams rpcParams = default)
+        {
+            if (IsSpawned && !IsServer) _handler?.OnChatSendCompleted(request, error);
         }
 
         [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
@@ -589,7 +765,13 @@ namespace NamePlaceThing.Match
         #region Authoritative writing
         private void Update()
         {
-            if (IsSpawned && IsServer) AdvanceMatch(ServerTime);
+            if (IsSpawned && IsServer && !_recoveryPaused) AdvanceMatch(ServerTime);
+            if (IsSpawned && !IsServer && _identityVerificationRequested && _minimumEpoch > _snapshot.AuthorityEpoch &&
+                Time.realtimeSinceStartupAsDouble >= _nextRecoveryIdentityRequest)
+            {
+                _nextRecoveryIdentityRequest = Time.realtimeSinceStartupAsDouble + 1;
+                RequestIdentityRpc();
+            }
             if (_historyBuffer != null && Time.unscaledTimeAsDouble >= _historyDeadline)
                 FinishHistoryRequest(null, "Round history timed out. Try again.");
         }
@@ -759,6 +941,7 @@ namespace NamePlaceThing.Match
             var participants = AuthenticatedParticipants();
             if (!_roundRules.BeginNextRound(participants, ServerTime)) return false;
             _roundParticipantIdentities = participants;
+            _roundReturnSlots.Clear();
             _review = null;
             _roundResultPublished = false;
             _snapshot.Review = null;
@@ -826,7 +1009,8 @@ namespace NamePlaceThing.Match
             for (var i = 0; i < categoryIds.Length; i++) categoryIds[i] = _snapshot.Settings.Categories[i].Id;
             var eligible = new Dictionary<ulong, string>();
             foreach (var pair in _roundParticipantIdentities)
-                if (TryGetAdmittedIdentity(pair.Key, out var identity) && identity == pair.Value)
+                if (_roundRules.HasParticipant(pair.Key) &&
+                    _admittedIdentities.TryGetValue(pair.Key, out var identity) && identity == pair.Value)
                     eligible.Add(pair.Key, identity);
             _review = new ReviewSystem(round, categoryIds, lockedAnswers, eligible, _roundParticipantIdentities);
             _review.OpenNext(ServerTime, _snapshot.Settings.ReviewSeconds);
@@ -846,12 +1030,15 @@ namespace NamePlaceThing.Match
         private void SetInvalidVoteRpc(int round, string categoryId, string answerId, bool invalid, RpcParams rpcParams = default)
         {
             var sender = rpcParams.Receive.SenderClientId;
-            if (!ValidateReviewer(sender)) return;
+            if (!ValidateReviewer(sender, round, categoryId)) return;
             AdvanceReview(ServerTime);
             string error = null;
             if (_snapshot.Phase != MatchPhase.Review ||
                 !_review.SetVote(sender, round, categoryId, answerId, invalid, ServerTime, out error))
-            { Reject(sender, _snapshot.Phase == MatchPhase.Review ? error ?? "Only verified participants can review." : "This review category is closed."); return; }
+            {
+                RejectReview(sender, round, categoryId, error);
+                return;
+            }
             _snapshot.Review = SnapshotReview();
             PublishState();
         }
@@ -860,12 +1047,15 @@ namespace NamePlaceThing.Match
         private void SetReviewDoneRpc(int round, string categoryId, bool done, RpcParams rpcParams = default)
         {
             var sender = rpcParams.Receive.SenderClientId;
-            if (!ValidateReviewer(sender)) return;
+            if (!ValidateReviewer(sender, round, categoryId)) return;
             AdvanceReview(ServerTime);
             string error = null;
             if (_snapshot.Phase != MatchPhase.Review ||
                 !_review.SetDone(sender, round, categoryId, done, ServerTime, out error))
-            { Reject(sender, _snapshot.Phase == MatchPhase.Review ? error ?? "Only verified participants can review." : "This review category is closed."); return; }
+            {
+                RejectReview(sender, round, categoryId, error);
+                return;
+            }
             AdvanceReview(ServerTime);
             if (_snapshot.Phase == MatchPhase.Review) { _snapshot.Review = SnapshotReview(); PublishState(); }
         }
@@ -891,17 +1081,31 @@ namespace NamePlaceThing.Match
             }
         }
 
-        private bool ValidateReviewer(ulong clientId)
+        private bool ValidateReviewer(ulong clientId, int round, string categoryId)
         {
             if (_snapshot.Phase != MatchPhase.Review)
             {
-                Reject(clientId, "This review category is closed.");
+                RejectReview(clientId, round, categoryId, null);
                 return false;
             }
             if (_review.HasParticipant(clientId) && TryGetAdmittedIdentity(clientId, out var identity) &&
                 _roundParticipantIdentities.TryGetValue(clientId, out var original) && identity == original) return true;
-            Reject(clientId, "Only verified active round participants can review.");
+            RejectReview(clientId, round, categoryId, "Only verified active round participants can review.");
             return false;
+        }
+
+        private void RejectReview(ulong clientId, int round, string categoryId, string error)
+        {
+            string message = _snapshot.Phase == MatchPhase.Review
+                ? error ?? "Wait for the current category, then use its available controls."
+                : "This review category closed. Continue with the current screen.";
+            ReceiveReviewErrorRpc(round, categoryId, message, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ReceiveReviewErrorRpc(int round, string categoryId, string message, RpcParams rpcParams = default)
+        {
+            _handler?.OnReviewRejected(round, categoryId, message);
         }
 
         private ReviewSnapshot SnapshotReview()
@@ -941,6 +1145,17 @@ namespace NamePlaceThing.Match
             }
         }
 
+        private void SendPublicSnapshot(ulong clientId)
+        {
+            var snapshot = CreatePublicSnapshot();
+            if (snapshot.Settings.MaskVulgarWords)
+            {
+                snapshot = JsonUtility.FromJson<LobbySnapshot>(JsonUtility.ToJson(snapshot));
+                LobbyDisplayProjection.ApplyMask(snapshot);
+            }
+            ReceiveSnapshotRpc(JsonUtility.ToJson(snapshot), RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
         private LobbySnapshot CreatePublicSnapshot()
         {
             // Only presentation DTOs cross this boundary. Round and review rule systems retain private inputs.
@@ -948,6 +1163,7 @@ namespace NamePlaceThing.Match
             {
                 RoomLifetime = _snapshot.RoomLifetime,
                 Revision = _snapshot.Revision,
+                AuthorityEpoch = _snapshot.AuthorityEpoch,
                 ChatProjectionRevision = _snapshot.ChatProjectionRevision,
                 Settings = _snapshot.Settings,
                 Players = _snapshot.Players,
@@ -969,7 +1185,9 @@ namespace NamePlaceThing.Match
         {
             if (!IsSpawned || IsServer) return;
             var snapshot = JsonUtility.FromJson<LobbySnapshot>(json);
-            if (snapshot == null || string.IsNullOrEmpty(snapshot.RoomLifetime) || snapshot.Revision <= _snapshot.Revision ||
+            if (snapshot == null || string.IsNullOrEmpty(snapshot.RoomLifetime) || snapshot.AuthorityEpoch < _minimumEpoch ||
+                snapshot.AuthorityEpoch < _snapshot.AuthorityEpoch ||
+                snapshot.AuthorityEpoch == _snapshot.AuthorityEpoch && snapshot.Revision <= _snapshot.Revision ||
                 !string.IsNullOrEmpty(_snapshot.RoomLifetime) && _snapshot.RoomLifetime != snapshot.RoomLifetime) return;
             if (!Array.Exists(snapshot.Players, player => player.ClientId == NetworkManager.LocalClientId)) return;
             _snapshot = snapshot;
@@ -998,6 +1216,226 @@ namespace NamePlaceThing.Match
         {
             if (settingsValidation) _handler?.OnSettingsRejected(message);
             else _handler?.OnMatchError(message);
+        }
+        #endregion
+        #region Private recovery
+        public void SetMinimumAuthorityEpoch(long epoch)
+        {
+            _minimumEpoch = epoch;
+            if (!IsServer && epoch > _snapshot.AuthorityEpoch) _snapshot = new LobbySnapshot();
+        }
+
+        public string FindTransferSuccessor()
+        {
+            string successor = null;
+            var order = long.MaxValue;
+            foreach (var pair in _admittedIdentities)
+            {
+                if (pair.Key == Unity.Netcode.NetworkManager.ServerClientId || !NetworkManager.ConnectedClients.ContainsKey(pair.Key) ||
+                    !TryGetAdmittedIdentity(pair.Key, out var identity) || !_joinOrder.TryGetValue(identity, out var joined)) continue;
+                if (joined > order || joined == order && string.CompareOrdinal(identity, successor) >= 0) continue;
+                order = joined;
+                _handler.TryGetPlayerIdentity(pair.Key, out successor);
+            }
+            return successor;
+        }
+
+        public void PauseForHostTransfer()
+        {
+            _recoveryPausedAt = ServerTime;
+            _recoveryPaused = true;
+            NotifyHostTransferRpc();
+        }
+
+        public void CancelHostTransfer()
+        {
+            ShiftRecoveryClock();
+            _recoveryPaused = false;
+            foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))
+                if (!NetworkManager.ConnectedClients.ContainsKey(clientId)) RemovePlayer(clientId, allowReturn: true);
+            NotifyHostTransferCancelledRpc();
+            PublishState();
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void NotifyHostTransferCancelledRpc()
+        {
+            _handler?.OnHostTransferCancelled();
+        }
+
+        [Rpc(SendTo.NotServer, InvokePermission = RpcInvokePermission.Server)]
+        private void NotifyHostTransferRpc()
+        {
+            _handler?.OnHostTransferStarting();
+        }
+
+        public void RequestTransferReceipt()
+        {
+            if (IsSpawned && IsClient && !IsServer) RequestTransferReceiptRpc();
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void RequestTransferReceiptRpc(RpcParams rpcParams = default)
+        {
+            if (_recoveryPaused || _snapshot.AuthorityEpoch <= 1) return;
+            var client = rpcParams.Receive.SenderClientId;
+            ReceiveTransferReceiptRpc(_snapshot.AuthorityEpoch, RpcTarget.Single(client, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ReceiveTransferReceiptRpc(long epoch, RpcParams rpcParams = default)
+        {
+            _handler?.OnTransferReceipt(epoch);
+        }
+
+        private string GameplayIdentity(string identity)
+        {
+            return _formerHosts.Contains(identity) ? identity + ":after-host" : identity;
+        }
+
+        public JObject ExportRecovery()
+        {
+            if (!IsSpawned || !IsServer) throw new InvalidOperationException("Only the authoritative server captures recovery state.");
+            var now = _recoveryPaused ? _recoveryPausedAt : ServerTime;
+            var snapshot = JsonUtility.FromJson<LobbySnapshot>(JsonUtility.ToJson(_snapshot));
+            snapshot.ScoreboardDeadline = Math.Max(0, snapshot.ScoreboardDeadline - now);
+            if (snapshot.Round != null && snapshot.Round.HasDeadline)
+                snapshot.Round.Deadline = Math.Max(0, snapshot.Round.Deadline - now);
+            if (snapshot.Review != null) snapshot.Review.Deadline = Math.Max(0, snapshot.Review.Deadline - now);
+            var slots = new Dictionary<string, RoundReturnSlot>();
+            foreach (var pair in _roundReturnSlots)
+            {
+                var slot = pair.Value;
+                slots.Add(pair.Key, new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
+                    slot.CategoryId, Math.Max(0, slot.Deadline - now), slot.WritingLocked));
+            }
+            return RecoveryJson.Capture(new { Snapshot = snapshot, MaximumPlayers = _maximumPlayers,
+                Admitted = _admittedIdentities, Participants = _roundParticipantIdentities,
+                ScorerKeys = _publicScorerKeys, ScorerLabels = _publicScorerLabels, JoinOrder = _joinOrder, FormerHosts = _formerHosts,
+                ReturnSlots = slots, NotifiedLockedRound = _notifiedLockedRound, ResultPublished = _roundResultPublished,
+                Round = _roundRules?.ExportRecovery(now), Review = _review?.ExportRecovery(now),
+                Chat = _chat.ExportRecovery(), History = _history.ExportRecovery() });
+        }
+
+        // Restores frozen source connection IDs. The transfer owner must rebind verified identities
+        // before calling ResumeRecovery; no public snapshot or phase event is replayed during import.
+        public void ImportRecovery(JObject state, string previousHost, long epoch)
+        {
+            if (!IsSpawned || !IsServer) throw new InvalidOperationException("Recovery import requires a new NGO server.");
+            var now = ServerTime;
+            var snapshot = RecoveryJson.Read<LobbySnapshot>(state, "Snapshot");
+            if (snapshot?.Settings == null || string.IsNullOrEmpty(snapshot.RoomLifetime))
+                throw new ArgumentException("Incomplete match checkpoint.");
+            var round = state["Round"] is JObject roundState
+                ? RoundRules.ImportRecovery(roundState, snapshot.Settings, count => UnityEngine.Random.Range(0, count), now) : null;
+            var review = state["Review"] is JObject reviewState ? ReviewSystem.ImportRecovery(reviewState, now) : null;
+            var chat = ChatSystem.ImportRecovery(RecoveryJson.Read<JObject>(state, "Chat"));
+            var history = HistorySystem.ImportRecovery(RecoveryJson.Read<JObject>(state, "History"));
+            var admitted = RecoveryJson.Read<Dictionary<ulong, string>>(state, "Admitted");
+            var participants = RecoveryJson.Read<Dictionary<ulong, string>>(state, "Participants");
+            var keys = RecoveryJson.Read<Dictionary<string, string>>(state, "ScorerKeys");
+            var labels = RecoveryJson.Read<Dictionary<string, string>>(state, "ScorerLabels");
+            var slots = RecoveryJson.Read<Dictionary<string, RoundReturnSlot>>(state, "ReturnSlots");
+            snapshot.ScoreboardDeadline += now;
+            if (snapshot.Round != null && snapshot.Round.HasDeadline) snapshot.Round.Deadline += now;
+            if (snapshot.Review != null) snapshot.Review.Deadline += now;
+            _maximumPlayers = RecoveryJson.Read<int>(state, "MaximumPlayers");
+            _notifiedLockedRound = RecoveryJson.Read<int>(state, "NotifiedLockedRound");
+            _roundResultPublished = RecoveryJson.Read<bool>(state, "ResultPublished");
+            RecoveryJson.Replace(_joinOrder, RecoveryJson.Read<Dictionary<string, long>>(state, "JoinOrder"));
+            _savedAdmissions = admitted;
+            _admittedIdentities.Clear();
+            _formerHosts.Clear();
+            if (state["FormerHosts"] != null)
+                _formerHosts.UnionWith(RecoveryJson.Read<string[]>(state, "FormerHosts"));
+            _formerHosts.Add(previousHost);
+            snapshot.Players = Array.Empty<LobbyPlayer>();
+            snapshot.AuthorityEpoch = epoch;
+            chat.ClearRecipients();
+            RecoveryJson.Replace(_roundParticipantIdentities, participants);
+            RecoveryJson.Replace(_publicScorerKeys, keys);
+            RecoveryJson.Replace(_publicScorerLabels, labels);
+            _roundReturnSlots.Clear();
+            foreach (var pair in slots)
+            {
+                var slot = pair.Value;
+                _roundReturnSlots.Add(pair.Key, new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
+                    slot.CategoryId, now + slot.Deadline, slot.WritingLocked));
+            }
+            _snapshot = snapshot;
+            _roundRules = round;
+            _review = review;
+            _chat = chat;
+            _history = history;
+            _pendingKicks.Clear();
+            _recoveryPaused = true;
+            _recoveryPausedAt = now;
+            AddPlayer(Unity.Netcode.NetworkManager.ServerClientId);
+        }
+
+        public bool ResumeRecovery(string previousHost, Func<string, bool> isMember, bool allowMissingPlayers)
+        {
+            if (!IsSpawned || !IsServer || !_recoveryPaused || _savedAdmissions == null) return false;
+            var active = new Dictionary<ulong, ulong>();
+            foreach (var pair in _savedAdmissions)
+            {
+                if (pair.Value == previousHost) continue;
+                var found = false;
+                foreach (var rebound in _admittedIdentities)
+                {
+                    if (rebound.Value != pair.Value) continue;
+                    active.Add(pair.Key, rebound.Key);
+                    found = true;
+                    break;
+                }
+                if (!found && !allowMissingPlayers && isMember(pair.Value)) return false;
+            }
+
+            var historical = new Dictionary<ulong, ulong>(active);
+            var nextHistoricalId = ulong.MaxValue;
+            var participants = new Dictionary<ulong, string>();
+            foreach (var pair in _roundParticipantIdentities)
+            {
+                if (!historical.TryGetValue(pair.Key, out var rebound))
+                {
+                    rebound = nextHistoricalId--;
+                    historical.Add(pair.Key, rebound);
+                }
+                participants.Add(rebound, pair.Value);
+            }
+            foreach (var key in new List<string>(_roundReturnSlots.Keys))
+            {
+                var slot = _roundReturnSlots[key];
+                if (historical.TryGetValue(slot.ClientId, out var rebound))
+                    _roundReturnSlots[key] = new RoundReturnSlot(rebound, slot.Round, slot.Phase,
+                        slot.CategoryId, slot.Deadline, slot.WritingLocked);
+            }
+            _roundParticipantIdentities = participants;
+            _roundRules?.RebindRecovery(active);
+            _review?.RebindRecovery(active, historical);
+            _savedAdmissions = null;
+            ShiftRecoveryClock();
+            _recoveryPaused = false;
+            SynchronizeRound();
+            foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))
+                PublishAdmission(clientId);
+            return true;
+        }
+
+        private void ShiftRecoveryClock()
+        {
+            var duration = ServerTime - _recoveryPausedAt;
+            _roundRules?.ShiftRecoveryClock(duration);
+            _review?.ShiftRecoveryClock(duration);
+            _snapshot.ScoreboardDeadline += duration;
+            foreach (var key in new List<string>(_roundReturnSlots.Keys))
+            {
+                var slot = _roundReturnSlots[key];
+                _roundReturnSlots[key] = new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
+                    slot.CategoryId, slot.Deadline + duration, slot.WritingLocked);
+            }
+            if (_roundRules != null) _snapshot.Round = _roundRules.Snapshot();
+            if (_review != null && _review.IsOpen) _snapshot.Review = SnapshotReview();
         }
         #endregion
     }

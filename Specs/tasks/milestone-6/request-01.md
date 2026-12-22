@@ -1,0 +1,5 @@
+# Request 01: simple host recovery
+
+The user chose the simple path after the three-peer architecture proof. Voluntary host transfer is required. For unexpected host loss, use the installed Sessions/Relay/NGO automatic election and checkpoint path on a best-effort basis. Show a paused host-wait state for up to 20 seconds from loss detection. If Sessions elects and a fresh authoritative host restores a recent checkpoint within that window, resume gameplay; otherwise show a clear failure and entry action. Do not invent a second room/election service or promise takeover within 20 seconds when the service still recognizes the old host.
+
+This supersedes the strict 20-second automatic takeover guarantee in the master plan for Milestone 6 only. It does not change the 20-second client reconnect grace, stable identity/points, privacy, kick ban, answer retention, or the requirement to prevent stale-host commands. Validate one voluntary Writing transfer, one best-effort unexpected loss outcome, and a Review transfer if the supported service path permits. Use basic Unity UI and light Unity MCP Multiplayer Play Mode checks, without desktop control or a build.

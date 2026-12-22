@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 
@@ -82,7 +84,8 @@ namespace NamePlaceThing.Match
             for (var index = 0; index < players.Length; index++)
             {
                 var player = _participants[index];
-                players[index] = new RoundParticipant { ClientId = player.ClientId, Done = player.Done, EndVote = player.EndVote };
+                players[index] = new RoundParticipant { ClientId = player.ClientId, Done = player.Done,
+                    IsWritingLocked = IsWritingLocked(player), EndVote = player.EndVote };
                 if (player.EndVote) votes++;
             }
             return new RoundSnapshot { Number = _state.Number, Letter = _state.Letter, Stage = _state.Stage,
@@ -95,11 +98,33 @@ namespace NamePlaceThing.Match
         #region Participant commands
         public bool HasParticipant(ulong clientId) => _identities.ContainsKey(clientId);
 
+        public bool HasWritingLock(ulong clientId)
+        {
+            var player = Find(clientId);
+            return player != null && IsWritingLocked(player);
+        }
+
+        public bool RestoreParticipant(int round, ulong previousClientId, ulong clientId, string identity,
+            bool writingLocked, double now)
+        {
+            Advance(now);
+            if (_state.Number != round || _state.Stage == WritingStage.Locked ||
+                _identities.ContainsKey(clientId) || _identities.ContainsValue(identity)) return false;
+            _identities.Add(clientId, identity);
+            _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked });
+            if (_state.HasTrigger && _state.TriggerClientId == previousClientId) _state.TriggerClientId = clientId;
+            return true;
+        }
+
+        private bool IsWritingLocked(RoundParticipant player) =>
+            player.IsWritingLocked || player.Done && (!_editAfterDone ||
+                _state.HasTrigger && _state.TriggerClientId == player.ClientId);
+
         public bool CanEdit(ulong clientId, double now)
         {
             Advance(now);
             var player = Find(clientId);
-            return _state.Number > 0 && _state.Stage != WritingStage.Locked && player != null && !player.Done;
+            return _state.Number > 0 && _state.Stage != WritingStage.Locked && player != null && !player.Done && !IsWritingLocked(player);
         }
 
         public bool SetDone(ulong clientId, bool done, double now, out string error)
@@ -108,9 +133,9 @@ namespace NamePlaceThing.Match
             var player = Find(clientId);
             error = "Only active participants can change Writing Done while writing is open.";
             if (_state.Number == 0 || _state.Stage == WritingStage.Locked || player == null) return false;
-            if (!done && player.Done && (!_editAfterDone || _state.HasTrigger && _state.TriggerClientId == clientId))
+            if (IsWritingLocked(player) && !done)
             { error = "Writing Done cannot be cleared for this participant."; return false; }
-            if (player.Done == done) return true;
+            if (player.Done == done || player.IsWritingLocked) return true;
             player.Done = done;
             if (done) _doneTimes[clientId] = now;
             else _doneTimes.Remove(clientId);
@@ -129,6 +154,25 @@ namespace NamePlaceThing.Match
             EvaluateVotes();
             error = "";
             return true;
+        }
+
+        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> bindings)
+        {
+            var identities = new Dictionary<ulong, string>();
+            var doneTimes = new Dictionary<ulong, double>();
+            _participants.RemoveAll(player => !bindings.ContainsKey(player.ClientId));
+            foreach (var player in _participants)
+            {
+                var previous = player.ClientId;
+                player.ClientId = bindings[previous];
+                identities.Add(player.ClientId, _identities[previous]);
+                if (_doneTimes.TryGetValue(previous, out var doneAt)) doneTimes.Add(player.ClientId, doneAt);
+            }
+            RecoveryJson.Replace(_identities, identities);
+            RecoveryJson.Replace(_doneTimes, doneTimes);
+            if (_state.HasTrigger && bindings.TryGetValue(_state.TriggerClientId, out var trigger))
+                _state.TriggerClientId = trigger;
+            EvaluateVotes();
         }
 
         public void RemoveParticipant(ulong clientId, double now)
@@ -165,5 +209,36 @@ namespace NamePlaceThing.Match
             _state.LockReason = reason;
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery(double now)
+        {
+            var state = Snapshot();
+            if (state.HasDeadline) state.Deadline = Math.Max(0, state.Deadline - now);
+            var doneAges = new Dictionary<ulong, double>();
+            foreach (var pair in _doneTimes) doneAges.Add(pair.Key, pair.Value - now);
+            return RecoveryJson.Capture(new { State = state, UnusedLetters = _unusedLetters,
+                Identities = _identities, DoneTimes = doneAges });
+        }
+        public static RoundRules ImportRecovery(JObject state, LobbySettings settings, Func<int, int> drawIndex, double now)
+        {
+            var result = new RoundRules(settings, drawIndex);
+            result._state = RecoveryJson.Read<RoundSnapshot>(state, "State");
+            if (result._state.HasDeadline) result._state.Deadline += now;
+            result._unusedLetters.Clear();
+            result._unusedLetters.AddRange(RecoveryJson.Read<char[]>(state, "UnusedLetters"));
+            RecoveryJson.Replace(result._identities, RecoveryJson.Read<Dictionary<ulong, string>>(state, "Identities"));
+            result._participants.AddRange(result._state.Participants);
+            foreach (var pair in RecoveryJson.Read<Dictionary<ulong, double>>(state, "DoneTimes"))
+                result._doneTimes.Add(pair.Key, now + pair.Value);
+            return result;
+        }
+        public void ShiftRecoveryClock(double duration)
+        {
+            if (_state.HasDeadline) _state.Deadline += duration;
+            var ids = new List<ulong>(_doneTimes.Keys);
+            foreach (var id in ids) _doneTimes[id] += duration;
+        }
+        #endregion
+
     }
 }

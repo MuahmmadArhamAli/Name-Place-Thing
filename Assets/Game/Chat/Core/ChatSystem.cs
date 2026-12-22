@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -71,6 +73,8 @@ namespace NamePlaceThing.Chat
             return start;
         }
 
+        public void ClearRecipients() { _starts.Clear(); }
+
         public void Remove(ulong clientId) { _starts.Remove(clientId); }
 
         public bool TryGetStart(ulong clientId, out int start) { return _starts.TryGetValue(clientId, out start); }
@@ -121,5 +125,16 @@ namespace NamePlaceThing.Chat
                 Encoding.UTF8.GetByteCount(json) <= MAX_CHUNK_BYTES;
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery() => RecoveryJson.Capture(new { Messages = _messages, Starts = _starts });
+        public static ChatSystem ImportRecovery(JObject state)
+        {
+            var result = new ChatSystem();
+            result._messages.AddRange(RecoveryJson.Read<ChatMessage[]>(state, "Messages"));
+            RecoveryJson.Replace(result._starts, RecoveryJson.Read<Dictionary<ulong, int>>(state, "Starts"));
+            return result;
+        }
+        #endregion
+
     }
 }

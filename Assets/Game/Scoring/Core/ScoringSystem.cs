@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -257,5 +259,20 @@ namespace NamePlaceThing.Scoring
             }
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery()
+        {
+            return RecoveryJson.Capture(new { Completed = _completed, Totals = _totals, RoundTotals = _roundTotals });
+        }
+        public static ScoringSystem ImportRecovery(JObject state)
+        {
+            var result = new ScoringSystem();
+            RecoveryJson.Replace(result._completed, RecoveryJson.Read<Dictionary<string, CategoryScoreResult>>(state, "Completed"));
+            RecoveryJson.Replace(result._totals, RecoveryJson.Read<Dictionary<string, int>>(state, "Totals"));
+            RecoveryJson.Replace(result._roundTotals, RecoveryJson.Read<Dictionary<int, Dictionary<string, int>>>(state, "RoundTotals"));
+            return result;
+        }
+        #endregion
+
     }
 }

@@ -6,6 +6,11 @@ namespace NamePlaceThing.Match
 {
     public interface IMatchHandler
     {
+        bool IsStartingRecoveredAuthority { get; }
+        void OnHostTransferStarting();
+        void OnHostTransferCancelled();
+        void OnTransferReceipt(long epoch);
+        void OnPlayerDeparted(string identity);
         void OnDraftReceived(ulong sender, DraftChunk chunk);
         void OnDraftAcknowledged(DraftAcknowledgement acknowledgement);
         void OnWritingLocked(int round);
@@ -15,6 +20,8 @@ namespace NamePlaceThing.Match
         void OnLobbySnapshotReceived();
         void OnChatReceived(ChatMessage[] messages);
         void OnChatError(string message);
+        void OnChatSendCompleted(uint request, string error);
+        void OnReviewRejected(int round, string categoryId, string message);
         void OnHistoryRoundReceived(int round, HistoryRound detail, string error);
         void OnMatchError(string message);
         void OnSettingsRejected(string message);

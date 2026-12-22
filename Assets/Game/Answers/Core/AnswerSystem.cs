@@ -1,3 +1,5 @@
+using NamePlaceThing.Recovery;
+using Newtonsoft.Json.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -62,6 +64,12 @@ namespace NamePlaceThing.Answers
         private static DraftAcknowledgement Reject(DraftAcknowledgement ack, string error) { ack.Error = error; return ack; }
         #endregion
         #region Review handoff
+        public void ClearPendingDrafts(string identity)
+        {
+            if (_staging.TryGetValue(identity, out var staging)) staging.Clear();
+            _requests.Remove(identity);
+        }
+
         public void Lock() { _locked = true; _staging.Clear(); }
         public Dictionary<string, Dictionary<string, string[]>> CopyLockedAnswers()
         {
@@ -76,5 +84,23 @@ namespace NamePlaceThing.Answers
             return copy;
         }
         #endregion
+        #region Private recovery
+        public JObject ExportRecovery()
+        {
+            return RecoveryJson.Capture(new { Round = _round, Letter = _letter, Locked = _locked,
+                Categories = _categories, Accepted = _accepted, Versions = _versions, Staging = _staging });
+        }
+        public static AnswerSystem ImportRecovery(JObject state)
+        {
+            var result = new AnswerSystem(RecoveryJson.Read<int>(state, "Round"),
+                RecoveryJson.Read<string>(state, "Letter"), RecoveryJson.Read<string[]>(state, "Categories"));
+            result._locked = RecoveryJson.Read<bool>(state, "Locked");
+            RecoveryJson.Replace(result._accepted, RecoveryJson.Read<Dictionary<string, Dictionary<string, string[]>>>(state, "Accepted"));
+            RecoveryJson.Replace(result._versions, RecoveryJson.Read<Dictionary<string, Dictionary<string, long>>>(state, "Versions"));
+            RecoveryJson.Replace(result._staging, RecoveryJson.Read<Dictionary<string, Dictionary<string, DraftChunk>>>(state, "Staging"));
+            return result;
+        }
+        #endregion
+
     }
 }
