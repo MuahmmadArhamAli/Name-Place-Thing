@@ -21,6 +21,12 @@ namespace NamePlaceThing.UI
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
         private const float TAB_ICON_LIFT = 12f;
         private const float TAB_ICON_SELECTED_SCALE = 1.18f;
+        private const float CAPACITY_POP_SCALE = 1.15f;
+        private const float DONE_STAMP_SCALE = 1.1f;
+        private const float CLOCK_POP_SCALE = 1.15f;
+        private const float VOTE_POP_SCALE = 1.25f;
+        private const float READY_POP_SCALE = 1.6f;
+        private const int CLOCK_URGENT_SECONDS = 10;
         private const int PAGE_GAME = 0;
         private const int PAGE_CHAT = 1;
         private const int PAGE_HISTORY = 2;
@@ -130,7 +136,29 @@ namespace NamePlaceThing.UI
         private readonly Dictionary<string, Button> _reviewRows = new();
         private string _answerKey;
         private string _reviewCategoryKey;
-        private readonly BootstrapUiMotion _motion = new();
+        private readonly TweenRegistry _tweens = new();
+        private readonly MainMenuIntro _menuIntro = new();
+        private readonly StatusBannerMotion _banner = new();
+        private readonly RoundIntroMotion _roundIntro = new();
+        private readonly ScoreRevealMotion _scoreReveal = new();
+        private double _serverTime;
+        private double _presentationTime;
+        private bool _writingHeld;
+        private BootstrapUiMotion _motion;
+        private ElementMotion _feedback;
+        private readonly Dictionary<Button, bool> _tabSelections = new();
+        private readonly Dictionary<string, bool> _reviewVotes = new();
+        private readonly HashSet<ulong> _knownPlayers = new();
+        private readonly HashSet<ulong> _readyPlayers = new();
+        private readonly List<Transform> _waitingIcons = new();
+        private GameObject _shownSubpage;
+        private Color _clockColor;
+        private int _clockSecond;
+        private int _shownCapacity;
+        private string _roomListKey;
+        private long _lastSeenChatSequence;
+        private bool _pageSwiped;
+        private bool _awaitingJoinResult;
         private readonly LoadingOverlay _loading = new();
         private BootstrapPresentation _lastConnectedPresentation;
         private IBootstrapHandler _handler;
@@ -160,6 +188,7 @@ namespace NamePlaceThing.UI
         {
             _handler = handler;
             SafeArea.Initialize();
+            InitializeMotion();
             _loading.Initialize(LoadingPanel, LoadingSpinner, LoadingCaption);
             Pager.Initialize(this);
             InitializeCapacitySlider();
@@ -207,6 +236,7 @@ namespace NamePlaceThing.UI
             JoinButton.onClick.AddListener(() =>
             {
                 _entryValidation = null;
+                _awaitingJoinResult = true;
                 _handler.Join(JoinCodeInput.text.Trim());
             });
             RefreshButton.onClick.AddListener(() =>
@@ -246,12 +276,19 @@ namespace NamePlaceThing.UI
                     _handler.LoadEarlierChat(_presentation.ChatMessages[0].Sequence);
             });
             HistoryBackButton.onClick.AddListener(ShowHistoryIndex);
+            // Added last so the scene's own navigation has already switched pages when this runs.
+            foreach (var button in EntryPanel.GetComponentsInChildren<Button>(true))
+                button.onClick.AddListener(AnimateSubpageEntrance);
         }
 
         private void OnDisable()
         {
-            _motion.Reset();
-            _loading.Hide();
+            _roundIntro.Reset();
+            _scoreReveal.Reset();
+            _tweens.Reset();
+            _motion?.Reset();
+            _loading.Reset();
+            RestoreClockColor();
         }
 
         #region Presentation
@@ -260,6 +297,9 @@ namespace NamePlaceThing.UI
             if (presentation.Phase != MatchPhase.Waiting || !_wasConnected)
                 _settingsValidation = null;
             _presentation = presentation;
+            // The view also re-renders its stored presentation, whose time is older than the last clock tick.
+            if (presentation.ServerTime != _presentationTime)
+                _serverTime = _presentationTime = presentation.ServerTime;
             bool connected = presentation.ConnectionStatus == ConnectionStatus.Connected;
             bool busy = presentation.ConnectionStatus == ConnectionStatus.Connecting ||
                 presentation.ConnectionStatus == ConnectionStatus.Admitting ||
@@ -273,7 +313,7 @@ namespace NamePlaceThing.UI
             SetInputPanel(EntryPanel, !connected);
             SetInputPanel(WaitingPanel, connected && !writing && !reviewing && !results);
             SetInputPanel(WritingPanel, writing);
-            if (!writing) _writingDonePending = false;
+            if (!writing) _writingDonePending = _writingHeld = false;
             if (ReviewPanel != null) ReviewPanel.SetActive(reviewing);
             if (ResultsPanel != null) ResultsPanel.SetActive(results);
             RenderRoomTools(connected);
@@ -286,15 +326,15 @@ namespace NamePlaceThing.UI
             if (connected && presentation.IsHost && presentation.PublicationFailed)
                 message = "Your room couldn't be listed publicly. Tap Try Again to list it.";
             RenderLoading(presentation, busy);
-            Status.text = message;
+            // Keep the old text while the banner slides away.
             bool routineEntry = presentation.ConnectionStatus == ConnectionStatus.Entry && _entryValidation == null &&
                 (string.IsNullOrEmpty(message) || message == "Create or join a room." || message == "Host or enter a join code." ||
                  message == "Create a room, browse public rooms, or enter a private code.");
             bool routineConnected = connected && presentation.ConnectionStatus == ConnectionStatus.Connected &&
                 !(presentation.IsHost && presentation.PublicationFailed) && !IsProblemMessage(message);
             bool showStatus = !busy && !routineEntry && !routineConnected && !string.IsNullOrEmpty(message);
-            Status.gameObject.SetActive(showStatus);
-            if (StatusBanner != null) StatusBanner.SetActive(showStatus);
+            if (showStatus) Status.text = message;
+            _banner.SetVisible(showStatus);
             Status.color = presentation.ConnectionStatus == ConnectionStatus.Error || presentation.ConnectionStatus == ConnectionStatus.Disconnected
                 ? new Color32(105, 22, 33, 255) : new Color32(23, 43, 66, 255);
             HostButton.interactable = PrivateHostButton.interactable = JoinButton.interactable = !busy;
@@ -359,11 +399,20 @@ namespace NamePlaceThing.UI
                 CategoriesInput.SetTextWithoutNotify(string.Empty);
                 SessionDetails.text = PhaseDetails.text = string.Empty;
                 ClearRows(Roster, PlayerTemplate);
+                _knownPlayers.Clear();
+                _readyPlayers.Clear();
+                _waitingIcons.Clear();
+                _reviewVotes.Clear();
+                _menuIntro.Request();
             }
             _wasConnected = connected;
             LeaveButton.interactable = !busy;
             RetryButton.gameObject.SetActive(connected && presentation.IsHost && presentation.PublicationFailed);
+            RenderReveals(connected, writing, results);
             RenderMotion(connected, writing, reviewing, results);
+            RenderLoops();
+            RenderJoinResult(connected, busy);
+            _menuIntro.Present(connected, busy);
         }
 
         private void RenderLoading(BootstrapPresentation presentation, bool busy)
@@ -419,6 +468,7 @@ namespace NamePlaceThing.UI
             if (MainMenu == null) return;
             foreach (var page in EntrySubpages) SetInputPanel(page, false);
             MainMenu.SetActive(true);
+            _shownSubpage = null;
             var scroll = EntryPanel.GetComponent<ScrollRect>();
             scroll.StopMovement();
             scroll.verticalNormalizedPosition = 1f;
@@ -436,7 +486,9 @@ namespace NamePlaceThing.UI
                 else if (reviewing) screen = ReviewPanel;
                 else if (results) screen = ResultsPanel;
             }
-            _motion.ShowScreen(screen);
+            bool swiped = _pageSwiped;
+            _pageSwiped = false;
+            if (_motion.ChangeScreen(screen)) PlayScreenEntrance(screen, swiped);
 
             if (!connected)
             {
@@ -459,18 +511,21 @@ namespace NamePlaceThing.UI
                 var round = lobby.Round;
                 var previousRound = previousLobby?.Round;
                 bool newRound = previousRound?.Number != round.Number;
-                if (newRound)
+                if (newRound && !_roundIntro.IsPlaying)
                 {
                     if (RoundLetterTile != null && RoundLetterTile.gameObject.activeInHierarchy)
-                        _motion.Accent(RoundLetterTile);
+                        _feedback.Accent(RoundLetterTile);
                     else
-                        _motion.Accent(WritingDetails);
+                        _feedback.Accent(WritingDetails);
                 }
                 if (round.Stage == WritingStage.TickTick && (newRound || previousRound.Stage != WritingStage.TickTick))
-                    _motion.Accent(WritingClock);
+                    _feedback.Accent(WritingClock);
                 var previousParticipant = previousRound?.Participants.FirstOrDefault(player => player.ClientId == previous.LocalClientId);
                 if (!newRound && previousParticipant?.Done == false && LocalParticipant()?.Done == true)
-                    _motion.Accent(DoneButton.GetComponentInChildren<TMP_Text>());
+                {
+                    _feedback.Accent(DoneButton.GetComponentInChildren<TMP_Text>());
+                    _feedback.Pop(DoneButton, DONE_STAMP_SCALE);
+                }
             }
 
             if (reviewing && lobby.Review != null)
@@ -478,25 +533,24 @@ namespace NamePlaceThing.UI
                 var review = lobby.Review;
                 var previousReview = previousLobby?.Review;
                 bool newCategory = previousReview?.Round != review.Round || previousReview.CategoryId != review.CategoryId;
-                if (newCategory)
-                    _motion.Accent(ReviewDetails);
-                else
+                if (!newCategory)
                 {
                     var before = previousReview.Participants.FirstOrDefault(player => player.ClientId == previous.LocalClientId);
                     var after = review.Participants.FirstOrDefault(player => player.ClientId == _presentation.LocalClientId);
                     if (before?.Done == false && after?.Done == true)
-                        _motion.Accent(ReviewDoneButton.GetComponentInChildren<TMP_Text>());
+                        _feedback.Accent(ReviewDoneButton.GetComponentInChildren<TMP_Text>());
                 }
             }
 
             if (results && lobby.StandingsRound > 0 && lobby.Standings.Length > 0 &&
                 (previousLobby?.StandingsRound != lobby.StandingsRound || previousLobby.Standings.Length == 0 ||
-                    previousLobby.Phase != lobby.Phase))
-                _motion.Accent(ResultsDetails);
+                    previousLobby.Phase != lobby.Phase) && !_scoreReveal.IsPlaying)
+                _feedback.Accent(ResultsDetails);
         }
 
         public override void RenderClock(double serverTime)
         {
+            _serverTime = serverTime;
             if (ReviewPanel != null && ReviewPanel.activeSelf)
             {
                 var review = _presentation.Lobby?.Review;
@@ -518,14 +572,31 @@ namespace NamePlaceThing.UI
             }
             var round = _presentation.Lobby?.Round;
             if (round == null || !WritingPanel.activeSelf) return;
+            // No new state arrives when writing opens, so the clock is what unlocks the inputs.
+            if (_writingHeld && serverTime >= round.WritingStartsAt)
+            {
+                _writingHeld = false;
+                RenderWriting();
+                _feedback.Pop(WritingClock, CLOCK_POP_SCALE);
+                return;
+            }
+            bool held = serverTime < round.WritingStartsAt;
+            // The countdown starts when writing does, so the intro is not counted.
+            double remaining = Math.Max(0, Math.Ceiling(round.Deadline - Math.Max(serverTime, round.WritingStartsAt)));
+            int secondsLeft = -1;
+            if (!held && round.Stage != WritingStage.Locked && round.HasDeadline)
+                secondsLeft = (int)remaining;
+            RenderClockUrgency(secondsLeft);
             if (round.Stage == WritingStage.Locked)
                 WritingClock.text = "Pens down! Time to check answers.";
             else if (!round.HasDeadline)
                 WritingClock.text = "No time limit until someone finishes";
+            else if (held)
+                WritingClock.text = "Get ready…";
             else
             {
                 string caption = round.Stage == WritingStage.TickTick ? "Hurry up!" : "Time left";
-                WritingClock.text = caption + (round.Stage == WritingStage.TickTick ? " " : ": ") + Math.Max(0, Math.Ceiling(round.Deadline - serverTime)) + "s";
+                WritingClock.text = caption + (round.Stage == WritingStage.TickTick ? " " : ": ") + remaining + "s";
             }
         }
 
@@ -550,6 +621,7 @@ namespace NamePlaceThing.UI
             }
             var local = LocalParticipant();
             bool open = round.Stage != WritingStage.Locked && lobby.Phase == MatchPhase.Ongoing;
+            _writingHeld = _serverTime < round.WritingStartsAt;
             WritingDetails.text = "Round " + round.Number + " of " + lobby.Settings.Rounds +
                 "\n" + (local == null ? "You'll join in next round" : local.Done ? "All done — nice work!" : "Everything starts with " + round.Letter);
             WritingRoster.text = string.Join("\n", lobby.Players.Select(player =>
@@ -615,7 +687,7 @@ namespace NamePlaceThing.UI
             {
                 var draft = _presentation.Drafts.FirstOrDefault(d => d.CategoryId == pair.Key);
                 var input = pair.Value;
-                bool editable = open && local != null && !local.Done && draft.CanEdit;
+                bool editable = open && !_writingHeld && local != null && !local.Done && draft.CanEdit;
                 SetInputAvailable(input, editable);
                 string draftText = draft.Text ?? string.Empty;
                 // Reconcile inactive fields while the focused field owns its caret, selection and IME.
@@ -630,7 +702,7 @@ namespace NamePlaceThing.UI
             var writingLocked = local != null && local.IsWritingLocked;
             DoneButton.GetComponentInChildren<TMP_Text>(true).text = writingLocked ? "Finished" :
                 local != null && local.Done ? "Keep Writing" : "I'm Done!";
-            DoneButton.interactable = open && local != null && !writingLocked;
+            DoneButton.interactable = open && !_writingHeld && local != null && !writingLocked;
             bool voting = open && local != null && (round.Stage == WritingStage.WaitingForDone || round.Stage == WritingStage.TickTick);
             VoteButton.gameObject.SetActive(voting);
             VoteButton.interactable = voting;
@@ -660,17 +732,22 @@ namespace NamePlaceThing.UI
                     feedback = "Saving your answers…";
             }
             UpdateFeedback(WritingFeedback, feedback);
-            RenderClock(_presentation.ServerTime);
+            RenderClock(_serverTime);
         }
 
         private void RenderRoundLetter(string letter)
         {
             if (RoundLetterTile == null || RoundLetter == null || RoundLetters == null) return;
 
-            var index = string.IsNullOrEmpty(letter) ? -1 : char.ToUpperInvariant(letter[0]) - 'A';
-            var sprite = index >= 0 && index < RoundLetters.Length ? RoundLetters[index] : null;
+            var sprite = LetterSprite(letter);
             RoundLetter.sprite = sprite;
             RoundLetterTile.gameObject.SetActive(sprite != null);
+        }
+
+        private Sprite LetterSprite(string letter)
+        {
+            var index = string.IsNullOrEmpty(letter) ? -1 : char.ToUpperInvariant(letter[0]) - 'A';
+            return RoundLetters != null && index >= 0 && index < RoundLetters.Length ? RoundLetters[index] : null;
         }
 
         private void RenderReview()
@@ -709,8 +786,10 @@ namespace NamePlaceThing.UI
                 local.Done ? "Not Done Yet" : "Looks Good!";
             ReviewDoneButton.GetComponentInChildren<TMP_Text>(true).text += " (" + doneCount + " / " + review.Participants.Length + ")";
             string categoryKey = review.Round + ":" + review.CategoryId;
-            if (_reviewCategoryKey != categoryKey)
+            bool newCategory = _reviewCategoryKey != categoryKey;
+            if (newCategory)
             {
+                _reviewVotes.Clear();
                 _reviewCategoryKey = categoryKey;
                 ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
                 _reviewRows.Clear();
@@ -738,7 +817,8 @@ namespace NamePlaceThing.UI
                     SetRowPart(header, "Votes Pill", false);
                     SetRowPart(header, "Author Icon", true);
                 }
-                if (!_reviewRows.TryGetValue(answer.AnswerId, out var row))
+                bool newRow = !_reviewRows.TryGetValue(answer.AnswerId, out var row);
+                if (newRow)
                 {
                     row = Instantiate(ReviewAnswerTemplate, ReviewAnswerList);
                     row.name = "ReviewAnswer_" + answer.AnswerId;
@@ -767,7 +847,13 @@ namespace NamePlaceThing.UI
                 SetRowPart(row, "Votes Pill", true);
                 SetRowPart(row, "Author Icon", false);
                 var rowCard = row.targetGraphic as Image;
-                if (rowCard != null) rowCard.color = answer.IsValid ? Color.white : new Color32(255, 214, 214, 255);
+                Color cardColor = answer.IsValid ? Color.white : new Color32(255, 214, 214, 255);
+                if (rowCard != null)
+                {
+                    if (newRow) rowCard.color = cardColor;
+                    else _feedback.FadeColor(rowCard, cardColor);
+                }
+                AnimateVoteToggle(row, answer.AnswerId, votedInvalid);
             }
             if (lobby.Round?.Participants != null)
                 foreach (var participant in lobby.Round.Participants)
@@ -789,6 +875,7 @@ namespace NamePlaceThing.UI
                     SetRowPart(row, "Author Icon", true);
                 }
             CompletedCategories.text += FormatCompletedCategories(lobby);
+            if (newCategory) AnimateReviewCategory();
             RenderClock(_presentation.ServerTime);
         }
 
@@ -817,7 +904,7 @@ namespace NamePlaceThing.UI
             {
                 ResultsStandings.text = "Adding up the scores…";
                 ResultsHistoryButton.gameObject.SetActive(false);
-                RenderClock(_presentation.ServerTime);
+                RenderClock(_serverTime);
                 return;
             }
             var lines = new StringBuilder();
@@ -834,8 +921,14 @@ namespace NamePlaceThing.UI
                 if (_scoreRowsKey != scores)
                 {
                     _scoreRowsKey = scores;
+                    // A running reveal holds the old rows.
+                    _scoreReveal.Complete();
                     foreach (Transform child in ScoreRowTemplate.parent)
-                        if (child != ScoreRowTemplate) Destroy(child.gameObject);
+                    {
+                        if (child == ScoreRowTemplate) continue;
+                        child.gameObject.SetActive(false);
+                        Destroy(child.gameObject);
+                    }
                     foreach (var scorer in lobby.Standings)
                     {
                         var row = Instantiate(ScoreRowTemplate, ScoreRowTemplate.parent);
@@ -851,7 +944,7 @@ namespace NamePlaceThing.UI
                     }
                 }
             }
-            RenderClock(_presentation.ServerTime);
+            RenderClock(_serverTime);
         }
 
         private string FormatCompletedCategories(LobbySnapshot lobby)
@@ -913,9 +1006,11 @@ namespace NamePlaceThing.UI
             if (key == _roomsJson) return;
             _roomsJson = key;
             ClearRows(RoomList, RoomTemplate);
+            var rows = new List<RectTransform>();
             foreach (var room in presentation.Rooms)
             {
                 var row = Instantiate(RoomTemplate, RoomList);
+                rows.Add((RectTransform)row.transform);
                 row.gameObject.SetActive(true);
                 string state = room.IsOngoing ? "Round " + room.CurrentRound : "Open";
                 if (!room.IsJoinable) state = room.PlayerCount >= room.MaximumPlayers ? "Full" : "Closed";
@@ -930,6 +1025,7 @@ namespace NamePlaceThing.UI
                     _handler.JoinRoom(id);
                 });
             }
+            AnimateRoomList(presentation, rows);
         }
 
         private void RenderRoster(BootstrapPresentation presentation)
@@ -939,6 +1035,9 @@ namespace NamePlaceThing.UI
             if (key == _rosterJson) return;
             _rosterJson = key;
             ClearRows(Roster, PlayerTemplate);
+            _waitingIcons.Clear();
+            bool firstRoster = _knownPlayers.Count == 0;
+            var joinedRows = new List<RectTransform>();
             foreach (var player in lobby.Players)
             {
                 var row = Instantiate(PlayerTemplate, Roster);
@@ -954,14 +1053,29 @@ namespace NamePlaceThing.UI
                 row.interactable = canKick;
                 ulong id = player.ClientId;
                 row.onClick.AddListener(() => _handler.Kick(id));
+
+                bool joined = !_knownPlayers.Contains(id);
+                if (joined && !firstRoster) joinedRows.Add((RectTransform)row.transform);
+                var waitingIcon = FindPart(row.transform, "Waiting Icon");
+                if (!player.IsReady && waitingIcon != null) _waitingIcons.Add(waitingIcon);
+                bool turnedReady = player.IsReady && !joined && !_readyPlayers.Contains(id);
+                if (turnedReady) _feedback.Pop(FindPart(row.transform, "Ready Icon"), READY_POP_SCALE);
             }
+            _knownPlayers.Clear();
+            _knownPlayers.UnionWith(lobby.Players.Select(player => player.ClientId));
+            _readyPlayers.Clear();
+            _readyPlayers.UnionWith(lobby.Players.Where(player => player.IsReady).Select(player => player.ClientId));
+            if (Roster.gameObject.activeInHierarchy) _motion.PopIn(joinedRows);
         }
 
         private void ClearRows(Transform parent, Button template)
         {
             foreach (Transform child in parent)
             {
-                if (child != template.transform) Destroy(child.gameObject);
+                if (child == template.transform) continue;
+                // Destroy waits for the end of the frame, so hide the row from this frame's layout and motion.
+                child.gameObject.SetActive(false);
+                Destroy(child.gameObject);
             }
         }
         #endregion
@@ -969,6 +1083,7 @@ namespace NamePlaceThing.UI
         #region Chat and History
         public void OnPageSwiped(int page)
         {
+            _pageSwiped = true;
             ShowRoomTool(page == PAGE_CHAT, page == PAGE_HISTORY);
         }
 
@@ -993,6 +1108,7 @@ namespace NamePlaceThing.UI
                 RenderHistoryDetail(null);
                 _displayedMessages = null;
                 _chatAnchorSequence = null;
+                _lastSeenChatSequence = 0;
                 _followLatestChat = true;
                 _chatSendRequested = false;
                 _chatEditedSinceSend = false;
@@ -1025,8 +1141,12 @@ namespace NamePlaceThing.UI
             RenderHistory();
         }
 
-        private static void RenderTab(Button tab, bool selected)
+        private void RenderTab(Button tab, bool selected)
         {
+            bool known = _tabSelections.TryGetValue(tab, out bool wasSelected);
+            if (known && wasSelected == selected) return;
+            _tabSelections[tab] = selected;
+
             var background = tab.targetGraphic;
             if (background != null) background.color = selected ? Color.white : Color.clear;
 
@@ -1038,8 +1158,7 @@ namespace NamePlaceThing.UI
 
             float lift = selected ? TAB_ICON_LIFT : 0f;
             float scale = selected ? TAB_ICON_SELECTED_SCALE : 1f;
-            icon.anchoredPosition = new Vector2(0f, lift);
-            icon.localScale = new Vector3(scale, scale, 1f);
+            _feedback.SelectTab(icon, label, lift, scale, known);
         }
 
         private void RenderChat()
@@ -1066,6 +1185,8 @@ namespace NamePlaceThing.UI
                 Destroy(row.gameObject);
                 _chatRows.Remove(sequence);
             }
+            bool hadTranscript = _displayedMessages != null;
+            var arrivedRows = new List<RectTransform>();
             _displayedMessages = messages;
             ChatEmpty.gameObject.SetActive(messages.Length == 0);
             ChatEarlierButton.gameObject.SetActive(messages.Length > 0 && messages[0].Sequence > 1);
@@ -1077,6 +1198,7 @@ namespace NamePlaceThing.UI
                     row = Instantiate(ChatMessageTemplate, ChatScroll.content);
                     row.gameObject.SetActive(true);
                     _chatRows.Add(message.Sequence, row);
+                    if (message.Sequence > _lastSeenChatSequence) arrivedRows.Add(row);
                 }
                 row.transform.SetSiblingIndex(i + 3);
                 SetRowLabel(row, "Author", message.Author);
@@ -1092,6 +1214,8 @@ namespace NamePlaceThing.UI
                 float overflow = ChatScroll.content.rect.height - ChatScroll.viewport.rect.height;
                 ChatScroll.verticalNormalizedPosition = overflow > 0f ? 1f - Mathf.Clamp01(offset / overflow) : 1f;
             }
+            if (messages.Length > 0) _lastSeenChatSequence = messages[messages.Length - 1].Sequence;
+            if (hadTranscript && _showChat) _motion.SlideIn(arrivedRows);
         }
 
         private void CaptureChatAnchor()
@@ -1353,6 +1477,166 @@ namespace NamePlaceThing.UI
         }
         #endregion
 
+        #region Motion
+        private void InitializeMotion()
+        {
+            _motion = new BootstrapUiMotion(_tweens);
+            _feedback = new ElementMotion(_tweens);
+            _banner.Initialize(StatusBanner, Status.gameObject, _tweens);
+            _menuIntro.Initialize(MainMenu, transform, _tweens);
+            _menuIntro.Request();
+            _roundIntro.Initialize(transform, LoadingPanel == null ? null : LoadingPanel.transform, RoundLetterTile,
+                RoundLetter, RoundLetters, AnswerList, AnswerTemplate, _tweens);
+            var trophy = ResultsPanel == null ? null : FindPart(ResultsPanel.transform, "Score Trophy") as RectTransform;
+            _scoreReveal.Initialize(ResultsPanel, trophy, ResultsDetails, ScoreRowTemplate, _tweens);
+            _clockColor = WritingClock.color;
+            // Row templates are included, so the rows cloned from them squash too.
+            foreach (var button in GetComponentsInChildren<Button>(true))
+            {
+                var squash = button.gameObject.AddComponent<ButtonSquash>();
+                squash.Initialize();
+            }
+        }
+
+        private void RenderReveals(bool connected, bool writing, bool results)
+        {
+            var status = _presentation.ConnectionStatus;
+            bool leftRoom = status == ConnectionStatus.Entry || status == ConnectionStatus.Leaving ||
+                status == ConnectionStatus.Disconnected || status == ConnectionStatus.Error;
+            // A new match counts rounds from one again. A reconnect keeps what was already shown.
+            bool betweenMatches = connected && _presentation.Phase == MatchPhase.Waiting;
+            if (leftRoom || betweenMatches)
+            {
+                _roundIntro.Reset();
+                _scoreReveal.Reset();
+                return;
+            }
+
+            bool onGamePage = !_showChat && !_showHistory;
+            var lobby = _presentation.Lobby;
+            var round = writing ? lobby?.Round : null;
+            if (round == null) _roundIntro.Complete();
+            else
+                _roundIntro.Present(round.Number, LetterSprite(round.Letter), round.WritingStartsAt - _serverTime,
+                    onGamePage && round.Stage != WritingStage.Locked);
+
+            bool scoresAvailable = results && lobby?.Settings != null && lobby.StandingsRound > 0 &&
+                lobby.Standings.Length > 0;
+            if (scoresAvailable && onGamePage) _scoreReveal.Present(lobby.StandingsRound, lobby.Standings);
+            else _scoreReveal.Complete();
+        }
+
+        private void PlayScreenEntrance(GameObject screen, bool swiped)
+        {
+            // The entry panel has the menu intro. Writing and results are left for their own reveals.
+            if (screen == EntryPanel || screen == WritingPanel || screen == ResultsPanel) return;
+
+            if (screen == HistoryScroll.gameObject)
+            {
+                _motion.PopIn(HistoryEntranceItems());
+                return;
+            }
+
+            // A swiped page is already on screen, so fading it in again would make it blink.
+            if (swiped) return;
+
+            var items = BootstrapUiMotion.ContentOf(screen);
+            _motion.SlideIn(items);
+        }
+
+        private List<RectTransform> HistoryEntranceItems()
+        {
+            var items = new List<RectTransform>();
+            foreach (var item in BootstrapUiMotion.ContentOf(HistoryScroll.gameObject))
+            {
+                if (item == HistoryIndex) BootstrapUiMotion.AddActiveChildren(items, HistoryIndex, null);
+                else items.Add(item);
+            }
+            return items;
+        }
+
+        private void AnimateSubpageEntrance()
+        {
+            var subpage = EntrySubpages.FirstOrDefault(page => page.activeInHierarchy);
+            if (subpage == _shownSubpage) return;
+
+            _shownSubpage = subpage;
+            if (subpage == null) return;
+
+            var items = BootstrapUiMotion.ContentOf(subpage);
+            _motion.SlideIn(items);
+        }
+
+        private void AnimateRoomList(BootstrapPresentation presentation, List<RectTransform> rows)
+        {
+            string listKey = string.Join(";", presentation.Rooms.Select(room => room.Id));
+            if (listKey == _roomListKey) return;
+
+            _roomListKey = listKey;
+            if (RoomList.gameObject.activeInHierarchy) _motion.PopIn(rows);
+        }
+
+        private void AnimateReviewCategory()
+        {
+            if (!ReviewPanel.activeInHierarchy) return;
+
+            var items = new List<RectTransform> { (RectTransform)ReviewDetails.transform.parent };
+            BootstrapUiMotion.AddActiveChildren(items, ReviewAnswerList, ReviewAnswerTemplate.transform);
+            _motion.PopIn(items);
+        }
+
+        private void AnimateVoteToggle(Button row, string answerId, bool votedInvalid)
+        {
+            bool known = _reviewVotes.TryGetValue(answerId, out bool previousVote);
+            _reviewVotes[answerId] = votedInvalid;
+            if (known && previousVote != votedInvalid)
+                _feedback.Pop(FindPart(row.transform, "Votes Pill"), VOTE_POP_SCALE);
+        }
+
+        private void RenderLoops()
+        {
+            if (StartButton.gameObject.activeInHierarchy && StartButton.interactable)
+                _feedback.StartPulse(StartButton);
+            else
+                _feedback.StopScale(StartButton);
+
+            for (int i = 0; i < _waitingIcons.Count; i++)
+            {
+                var icon = _waitingIcons[i];
+                if (icon == null) continue;
+                if (icon.gameObject.activeInHierarchy) _feedback.StartBounce(icon, i, _waitingIcons.Count);
+                else _feedback.StopScale(icon);
+            }
+        }
+
+        private void RenderClockUrgency(int secondsLeft)
+        {
+            bool urgent = secondsLeft >= 0 && secondsLeft <= CLOCK_URGENT_SECONDS;
+            WritingClock.color = urgent ? new Color32(255, 82, 72, 255) : _clockColor;
+            if (secondsLeft == _clockSecond) return;
+
+            _clockSecond = secondsLeft;
+            if (urgent && secondsLeft > 0) _feedback.Pop(WritingClock, CLOCK_POP_SCALE);
+        }
+
+        private void RestoreClockColor()
+        {
+            _clockSecond = -1;
+            if (_motion != null) WritingClock.color = _clockColor;
+        }
+
+        private void RenderJoinResult(bool connected, bool busy)
+        {
+            if (!_awaitingJoinResult || busy) return;
+
+            bool failed = _presentation.ConnectionStatus == ConnectionStatus.Error || _entryValidation != null;
+            if (!connected && !failed) return;
+
+            _awaitingJoinResult = false;
+            if (failed) _feedback.Shake((RectTransform)JoinCodeInput.transform);
+        }
+        #endregion
+
         #region Player Intent
         private void Host(bool isPrivate)
         {
@@ -1380,6 +1664,9 @@ namespace NamePlaceThing.UI
         {
             int capacity = Mathf.RoundToInt(value);
             CapacityValue.text = capacity.ToString();
+            if (capacity == _shownCapacity) return;
+            _shownCapacity = capacity;
+            _feedback.Pop(CapacityValue.transform.parent, CAPACITY_POP_SCALE);
         }
 
         private void ToggleReady()

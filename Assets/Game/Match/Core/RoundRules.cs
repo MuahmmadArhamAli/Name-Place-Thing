@@ -8,6 +8,8 @@ namespace NamePlaceThing.Match
     // Server-owned deterministic decisions. The owner supplies authenticated identities and time.
     public sealed class RoundRules
     {
+        public const double ROUND_INTRO_SECONDS = 3.5;
+
         private readonly List<char> _unusedLetters = new();
         private readonly Dictionary<ulong, string> _identities = new();
         private readonly Dictionary<ulong, double> _doneTimes = new();
@@ -48,8 +50,10 @@ namespace NamePlaceThing.Match
                 _identities.Add(pair.Key, pair.Value);
                 _participants.Add(new RoundParticipant { ClientId = pair.Key });
             }
+            var writingStartsAt = now + ROUND_INTRO_SECONDS;
             _state = new RoundSnapshot { Number = _state.Number + 1, Letter = letter.ToString(),
-                Stage = WritingStage.Protected, HasDeadline = true, Deadline = now + _writingSeconds };
+                Stage = WritingStage.Protected, HasDeadline = true, WritingStartsAt = writingStartsAt,
+                Deadline = writingStartsAt + _writingSeconds };
             return true;
         }
 
@@ -89,7 +93,8 @@ namespace NamePlaceThing.Match
                 if (player.EndVote) votes++;
             }
             return new RoundSnapshot { Number = _state.Number, Letter = _state.Letter, Stage = _state.Stage,
-                HasDeadline = _state.HasDeadline, Deadline = _state.Deadline, Participants = players,
+                HasDeadline = _state.HasDeadline, Deadline = _state.Deadline, WritingStartsAt = _state.WritingStartsAt,
+                Participants = players,
                 HasTrigger = _state.HasTrigger, TriggerClientId = _state.TriggerClientId,
                 YesVotes = votes, VoteThreshold = Threshold(players.Length), LockReason = _state.LockReason };
         }
@@ -124,8 +129,11 @@ namespace NamePlaceThing.Match
         {
             Advance(now);
             var player = Find(clientId);
-            return _state.Number > 0 && _state.Stage != WritingStage.Locked && player != null && !player.Done && !IsWritingLocked(player);
+            return _state.Number > 0 && _state.Stage != WritingStage.Locked && HasWritingStarted(now) &&
+                player != null && !player.Done && !IsWritingLocked(player);
         }
+
+        public bool HasWritingStarted(double now) => now >= _state.WritingStartsAt;
 
         public bool SetDone(ulong clientId, bool done, double now, out string error)
         {
@@ -133,6 +141,7 @@ namespace NamePlaceThing.Match
             var player = Find(clientId);
             error = "Only active participants can change Writing Done while writing is open.";
             if (_state.Number == 0 || _state.Stage == WritingStage.Locked || player == null) return false;
+            if (!HasWritingStarted(now)) { error = "Writing hasn't started yet."; return false; }
             if (IsWritingLocked(player) && !done)
             { error = "Writing Done cannot be cleared for this participant."; return false; }
             if (player.Done == done || player.IsWritingLocked) return true;
@@ -214,6 +223,8 @@ namespace NamePlaceThing.Match
         {
             var state = Snapshot();
             if (state.HasDeadline) state.Deadline = Math.Max(0, state.Deadline - now);
+            // Not clamped: a negative offset keeps how long ago writing opened.
+            state.WritingStartsAt -= now;
             var doneAges = new Dictionary<ulong, double>();
             foreach (var pair in _doneTimes) doneAges.Add(pair.Key, pair.Value - now);
             return RecoveryJson.Capture(new { State = state, UnusedLetters = _unusedLetters,
@@ -224,6 +235,7 @@ namespace NamePlaceThing.Match
             var result = new RoundRules(settings, drawIndex);
             result._state = RecoveryJson.Read<RoundSnapshot>(state, "State");
             if (result._state.HasDeadline) result._state.Deadline += now;
+            result._state.WritingStartsAt += now;
             result._unusedLetters.Clear();
             result._unusedLetters.AddRange(RecoveryJson.Read<char[]>(state, "UnusedLetters"));
             RecoveryJson.Replace(result._identities, RecoveryJson.Read<Dictionary<ulong, string>>(state, "Identities"));
@@ -235,6 +247,7 @@ namespace NamePlaceThing.Match
         public void ShiftRecoveryClock(double duration)
         {
             if (_state.HasDeadline) _state.Deadline += duration;
+            _state.WritingStartsAt += duration;
             var ids = new List<ulong>(_doneTimes.Keys);
             foreach (var id in ids) _doneTimes[id] += duration;
         }

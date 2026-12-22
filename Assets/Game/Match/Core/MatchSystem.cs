@@ -818,6 +818,8 @@ namespace NamePlaceThing.Match
             if (!accepted) Reject(sender, error);
         }
 
+        public bool IsWritingPending => _roundRules != null && !_roundRules.HasWritingStarted(ServerTime);
+
         public bool TryGetEditingIdentity(ulong clientId, out string identity)
         {
             identity = null;
@@ -1301,6 +1303,7 @@ namespace NamePlaceThing.Match
             snapshot.ScoreboardDeadline = Math.Max(0, snapshot.ScoreboardDeadline - now);
             if (snapshot.Round != null && snapshot.Round.HasDeadline)
                 snapshot.Round.Deadline = Math.Max(0, snapshot.Round.Deadline - now);
+            if (snapshot.Round != null && snapshot.Round.Number > 0) snapshot.Round.WritingStartsAt -= now;
             if (snapshot.Review != null) snapshot.Review.Deadline = Math.Max(0, snapshot.Review.Deadline - now);
             var slots = new Dictionary<string, RoundReturnSlot>();
             foreach (var pair in _roundReturnSlots)
@@ -1338,6 +1341,7 @@ namespace NamePlaceThing.Match
             var slots = RecoveryJson.Read<Dictionary<string, RoundReturnSlot>>(state, "ReturnSlots");
             snapshot.ScoreboardDeadline += now;
             if (snapshot.Round != null && snapshot.Round.HasDeadline) snapshot.Round.Deadline += now;
+            if (snapshot.Round != null && snapshot.Round.Number > 0) snapshot.Round.WritingStartsAt += now;
             if (snapshot.Review != null) snapshot.Review.Deadline += now;
             _maximumPlayers = RecoveryJson.Read<int>(state, "MaximumPlayers");
             _notifiedLockedRound = RecoveryJson.Read<int>(state, "NotifiedLockedRound");

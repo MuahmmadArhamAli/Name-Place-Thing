@@ -9,6 +9,7 @@ namespace NamePlaceThing.Match
         public WritingStage Stage;
         public bool HasDeadline;
         public double Deadline;
+        public double WritingStartsAt; // Server time when writing opens, after the round intro.
         public RoundParticipant[] Participants = Array.Empty<RoundParticipant>();
         public bool HasTrigger;
         public ulong TriggerClientId;

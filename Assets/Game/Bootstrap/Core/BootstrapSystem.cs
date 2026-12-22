@@ -357,6 +357,7 @@ namespace NamePlaceThing.Bootstrap
             var ack = _answers == null
                 ? new DraftAcknowledgement { Round = chunk.Round, CategoryId = chunk.CategoryId, Version = chunk.Version, Error = "No writing round is open." }
                 : _answers.Receive(identity, chunk, canEdit, Match.ServerTime);
+            if (!canEdit && _answers != null && Match.IsWritingPending) ack.Error = "Writing hasn't started yet.";
             Match.AcknowledgeDraft(sender, ack);
         }
 
