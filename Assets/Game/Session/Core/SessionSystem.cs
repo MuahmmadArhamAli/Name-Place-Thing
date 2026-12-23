@@ -27,6 +27,7 @@ namespace NamePlaceThing.Session
         // The SDK uploads one checkpoint at a time; one interval plus a second lets an upload from before the pause finish.
         private const double TRANSFER_UPLOAD_SETTLE_SECONDS = RECOVERY_UPLOAD_SECONDS + 1;
         private const int TRANSFER_UPLOAD_FIRST_RETRY_MS = 1000;
+        private const int TRANSFER_SDK_HEAD_START_MS = 1500;
         private const double RATE_LIMIT_BACKOFF_SECONDS = 30;
         private const double MAX_READBACK_BACKOFF_SECONDS = 120;
         // Identity admission must finish inside the host's 20-second challenge: 1 s, 2 s and 4 s waits plus up to 50% jitter.
@@ -89,11 +90,17 @@ namespace NamePlaceThing.Session
         // A client's own outage: the host keeps the room, so the client keeps trying to return for this long.
         private const int CLIENT_RETURN_SECONDS = 60;
         private const int CLIENT_RETURN_RETRY_MS = 2000;
-        // A crashed host stays the Lobby host until the service's "Disconnect Host Migration Time" has passed,
-        // so clients whose host went silent stay in the room and wait for the election this long.
-        private const double HOST_LOSS_WAIT_SECONDS = 45;
+        // A crashed host stays the Lobby host until the service's "Disconnect Host Migration Time" (Unity Dashboard,
+        // default 120 s) has passed, so clients whose host went silent stay in the room and wait for the election.
+        // Measured with the default: the election came 167 s after the host went silent, 139 s after this
+        // client's 30 s transport timeout. Lower this together with the dashboard setting.
+        private const double HOST_LOSS_WAIT_SECONDS = 170;
         private const double HOST_LOSS_PROBE_SECONDS = 6;
         private double _hostLossWaitSeconds = HOST_LOSS_WAIT_SECONDS;
+        // Set while a client waits for an election after its host went silent. If no host change comes,
+        // the silence may have been this client's own fault, so it tries to return instead of giving up.
+        private bool _hostLossWait;
+        private bool _probingHostLoss;
         private const string RECOVERY_FAILED_MESSAGE = "Couldn't get you back into the room. Try joining again.";
         private const string IDENTITY_PROOF_KEY = "nptIdentityProof";
         private const string GAME_KEY = "nptGame";
@@ -479,6 +486,10 @@ namespace NamePlaceThing.Session
                     {
                         // Not listed there: nothing to clean.
                     }
+                    catch (Exception exception)
+                    {
+                        attempt?.Record("stale_membership", "cleanup_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                    }
                 }
             }
             catch (Exception exception)
@@ -790,6 +801,9 @@ namespace NamePlaceThing.Session
             while (IsTransferCurrent(session) && Time.realtimeSinceStartupAsDouble < settleUntil &&
                 (_manualRecoveryUpload ? _uploadingRecovery : _handler.RecoveryGenerateCalls == callsAtPause))
                 await Task.Yield();
+            // That new SDK upload already carries the paused match. Let it go first so the two don't share a rate-limit window.
+            if (!_manualRecoveryUpload && _handler.RecoveryGenerateCalls != callsAtPause)
+                await Task.Delay(TRANSFER_SDK_HEAD_START_MS);
             var retryDelayMs = TRANSFER_UPLOAD_FIRST_RETRY_MS;
             var uploads = 0;
             while (IsTransferCurrent(session) && _handler.ConfirmedRecoveryRevision <= pausedRevision)
@@ -1046,6 +1060,9 @@ namespace NamePlaceThing.Session
             }
             if (_hostWaitDeadline > 0) FailHostWait("The room ended before a host could restore the match.");
             else if (_connected) HandleDisconnect("session_removed");
+            // HandleDisconnect is probing the room; make sure it ends with the removal, not a wait or a rejoin.
+            else if (_probingHostLoss && string.IsNullOrEmpty(_removalReason))
+                _removalReason = "The host removed you from the room.";
         }
 
         private void BeginHostWait(string message, double seconds = RECOVERY_SECONDS)
@@ -1072,6 +1089,21 @@ namespace NamePlaceThing.Session
             _nextTransferReceipt = 0;
             _steppingDown = false;
             _recoveryKeyMissing = false;
+            _hostLossWait = false;
+        }
+
+        // No election followed the host's silence, so the host may be fine and this client the one that lost the link.
+        private async void ReturnAfterUnansweredHostLoss()
+        {
+            var session = _session;
+            var allocationId = _clientAllocation.Value;
+            var originalHost = _roomAuthority;
+            var attempt = CurrentAttempt;
+            ClearHostWait();
+            _busy = true;
+            attempt?.Record("host_loss", "no_election_returning");
+            await RecoverRelayAsync(session.Id, allocationId, originalHost, attempt, "host_loss_unanswered",
+                Time.realtimeSinceStartupAsDouble);
         }
 
         private async void FailHostWait(string message)
@@ -1102,6 +1134,11 @@ namespace NamePlaceThing.Session
             var now = Time.realtimeSinceStartupAsDouble;
             if (now >= _hostWaitDeadline)
             {
+                if (_hostLossWait && _pendingHost == null && _session != null && !_session.IsHost && _clientAllocation.HasValue)
+                {
+                    ReturnAfterUnansweredHostLoss();
+                    return;
+                }
                 FailHostWait(_steppingDown ? "Connection lost, and the room couldn't be handed to another player in time." :
                     _recoveryKeyMissing ? "The new host couldn't read the match's recovery key." :
                     "No host restored the match in time.");
@@ -1200,15 +1237,20 @@ namespace NamePlaceThing.Session
                 !serverReason)
             {
                 _connected = false;
+                var probeGeneration = _roomGeneration;
                 attempt?.Record("host_loss", "probe_started");
-                var reachable = await IsRoomReachableAsync(session);
+                _probingHostLoss = true;
+                bool reachable;
+                try { reachable = await IsRoomReachableAsync(session); }
+                finally { _probingHostLoss = false; }
                 if (_disposed || _session != session) return;
                 attempt?.Record("host_loss", reachable ? "room_reachable" : "room_unreachable");
-                // A host change seen during the probe already started the wait for the new host.
-                if (_hostWaitDeadline > 0) return;
-                if (reachable)
+                // A host change seen during the probe already started the wait for the new host (and may have finished it).
+                if (_hostWaitDeadline > 0 || probeGeneration != _roomGeneration || _networkManager.IsConnectedClient) return;
+                if (reachable && string.IsNullOrEmpty(_removalReason))
                 {
                     BeginHostWait("The host stopped responding. Waiting for another player to take over…", _hostLossWaitSeconds);
+                    _hostLossWait = _hostWaitDeadline > 0;
                     return;
                 }
             }
@@ -1696,7 +1738,9 @@ namespace NamePlaceThing.Session
                     RECOVERY_UPLOAD_STALL_SECONDS.ToString(CultureInfo.InvariantCulture) + " s). The game uploads checkpoints itself now.", this);
                 CurrentAttempt?.Record("recovery_upload", "manual_mode");
             }
-            if (!eligible || _uploadingRecovery || now < _nextManualRecoveryUpload || now < _recoveryUploadBackoffUntil) return;
+            // A transfer uploads its own final checkpoint.
+            if (!eligible || _uploadingRecovery || _voluntaryTransfer || now < _nextManualRecoveryUpload ||
+                now < _recoveryUploadBackoffUntil) return;
             UploadRecoveryDataAsync(_session, _roomGeneration);
         }
 
