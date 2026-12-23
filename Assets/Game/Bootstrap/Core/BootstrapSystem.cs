@@ -769,6 +769,7 @@ namespace NamePlaceThing.Bootstrap
         public string RecoveryRoomId => Session.RecoveryRoomId;
         public double RecoveryServerTime => Match.ServerTime;
         public long RecoveryGenerateCalls => _recovery.GenerateCalls;
+        public bool RecoveryKeyUnavailable => _recovery.SealingKeyUnavailable;
         public bool IsRecoveryPlaceholder(byte[] bytes) => RecoverySystem.IsPlaceholder(bytes);
         public void OnRecoveryKeyReady(byte[] key) { _recovery.SetKey(key); }
         public byte[] RestoredRecoveryKey => _recovery.OpenedKey;

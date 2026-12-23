@@ -1158,6 +1158,8 @@ namespace NamePlaceThing.Session
             if (!_migrationReady || !CanRestoreAuthority) return;
             if (!_authorityImported)
             {
+                // Retry a missing or mismatched key only after a refresh of the room has finished.
+                if (_recoveryKeyMissing && (_refreshingRecoveryKey || now < _nextRecoveryKeyRefresh)) return;
                 // The previous host's private key may become visible only after a refresh as the new host.
                 if (!TryReadRecoveryKey(_session, RECOVERY_KEY, out var previousKey))
                 {
@@ -1170,6 +1172,15 @@ namespace NamePlaceThing.Session
                 if (TryReadRecoveryKey(_session, RECOVERY_SEALING_KEY, out var sealingKey)) recoveryKeys.Add(sealingKey);
                 if (!_handler.OnRestoreAuthority(_roomAuthority, recoveryKeys))
                 {
+                    // This client's copy of the room's private keys can be stale (for example a key it wrote itself
+                    // while it was host earlier). Read them again and retry until the wait ends.
+                    if (_handler.RecoveryKeyUnavailable)
+                    {
+                        if (!_recoveryKeyMissing) CurrentAttempt?.Record("host_migration", "recovery_key_mismatch_refresh");
+                        _recoveryKeyMissing = true;
+                        RefreshForRecoveryKey(_session, _roomGeneration);
+                        return;
+                    }
                     FailHostWait("The new host could not restore a recent complete checkpoint.");
                     return;
                 }

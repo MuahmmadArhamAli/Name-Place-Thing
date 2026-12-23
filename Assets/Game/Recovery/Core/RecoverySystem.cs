@@ -158,6 +158,8 @@ namespace NamePlaceThing.Recovery
 
         // The key that opened the last accepted checkpoint. Storage stays sealed with it until this authority captures.
         public byte[] OpenedKey { get; private set; }
+        // The last restore failed only because no candidate key matched; a fresher read of the room's keys may fix it.
+        public bool SealingKeyUnavailable { get; private set; }
 
         // Opens the staged checkpoint with whichever stored key sealed it, then checks freshness on that host's timeline.
         // Candidates are the current authority key and the key it restored with, since storage may still hold that one.
@@ -167,6 +169,7 @@ namespace NamePlaceThing.Recovery
             checkpoint = null;
             LastWarning = null;
             OpenedKey = null;
+            SealingKeyUnavailable = false;
             if (_staged == null)
             {
                 LastError = "No complete recovery checkpoint was downloaded.";
@@ -175,7 +178,11 @@ namespace NamePlaceThing.Recovery
             var previousKey = FindSealingKey(candidateKeys, _staged.KeyId);
             if (previousKey == null)
             {
-                LastError = "The recovery key that sealed this checkpoint is unavailable.";
+                SealingKeyUnavailable = true;
+                LastError = "The recovery key that sealed this checkpoint is unavailable (checkpoint epoch " +
+                    _staged.AuthorityEpoch.ToString(CultureInfo.InvariantCulture) + " revision " +
+                    _staged.Revision.ToString(CultureInfo.InvariantCulture) + " key " + _staged.KeyId +
+                    "; candidate keys " + DescribeKeys(candidateKeys) + ").";
                 return false;
             }
             if (!new RecoveryCipher(previousKey).TryOpen(_staged, out var plaintext, out var error))
@@ -203,6 +210,18 @@ namespace NamePlaceThing.Recovery
                 CapturedServerTime = _staged.CapturedServerTime, State = state };
             OpenedKey = (byte[])previousKey.Clone();
             return true;
+        }
+
+        private static string DescribeKeys(IReadOnlyList<byte[]> candidateKeys)
+        {
+            if (candidateKeys == null || candidateKeys.Count == 0) return "none";
+            var ids = new List<string>();
+            foreach (var key in candidateKeys)
+            {
+                if (key == null || key.Length != RecoveryCipher.KEY_BYTES) ids.Add("invalid");
+                else ids.Add(RecoveryCipher.ComputeKeyId(key));
+            }
+            return string.Join(",", ids);
         }
 
         private static byte[] FindSealingKey(IReadOnlyList<byte[]> candidateKeys, string keyId)
