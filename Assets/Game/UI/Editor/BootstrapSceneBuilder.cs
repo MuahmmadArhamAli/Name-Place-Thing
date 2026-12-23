@@ -195,6 +195,7 @@ namespace NamePlaceThing.UI
             fields.Update();
             BuildLoadingOverlay(view.transform, fields);
             fields.ApplyModifiedPropertiesWithoutUndo();
+            UiCanvasSplitter.Split(view);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
         }

@@ -21,6 +21,7 @@ namespace NamePlaceThing.Bootstrap
         [SerializeField] private MatchSystem Match;
         [SerializeField] private BootstrapView View;
         [SerializeField] private NetworkManager NetworkManager;
+        [SerializeField] private FrameRateSettings FrameRate;
         private ConnectionStatus _status = ConnectionStatus.Entry;
         private string _message = "Create a room, browse public rooms, or enter a private code.";
         private string _settingsValidationMessage;
@@ -64,6 +65,8 @@ namespace NamePlaceThing.Bootstrap
 
         private void Awake()
         {
+            if (FrameRate != null) FrameRate.Apply();
+            else Debug.LogWarning("BootstrapSystem has no FrameRateSettings; platform frame-rate defaults apply.", this);
             if (Session == null || Match == null || View == null || NetworkManager == null)
             {
                 Debug.LogError("BootstrapSystem requires Session, Match, View and NetworkManager references.", this);
