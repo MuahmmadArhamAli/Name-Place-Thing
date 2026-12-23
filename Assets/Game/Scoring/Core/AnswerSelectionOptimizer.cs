@@ -18,12 +18,25 @@ namespace NamePlaceThing.Scoring
     // 3. In a core component, choose the "shared" words F; every other word T keeps exactly one
     //    player. A choice is feasible when players with no answer in F can all be matched into T.
     //    The component scores |words| - |F| unique answers, so we need the smallest feasible F.
-    //    Feasibility is downward closed, and when it fails the failed alternating tree Y has
-    //    |N(Y)| < |Y| and N(Y) disjoint from F, so every feasible superset of F must add a word of N(Y).
+    //    Every word in T ends with exactly one holder: the matching starts as the core maximum
+    //    matching restricted to T, which covers every T word, and each alternating-path flip keeps
+    //    every T word covered (it only moves a word between players or releases a non-required player).
+    //    Feasibility is upward closed (adding shared words keeps F feasible). When F is infeasible the
+    //    failed alternating tree Y has |N(Y)| < |Y| and N(Y) disjoint from F (the players in Y have no
+    //    answer in F), so every feasible superset of F must add a word of N(Y).
     //    A breadth-first search over F that branches only on those words therefore reaches a
     //    smallest feasible F first. A core component has fewer words than players (at most 19).
     // The general problem is NP-hard (set cover reduces to it), so the search is exponential only
     // in the core size; the core is small because the game allows at most 20 players.
+    //
+    // Tie order: among maximum-total outcomes that give every player with a choice a selection, the
+    // result is the lexicographically smallest vector of word indices, compared player 0 first.
+    // Players are fixed one at a time on the smallest word for which the solver above still reaches
+    // the maximum number of unique answers.
+    //
+    // Compression: words chosen by exactly the same player set are interchangeable. Swapping a used
+    // word for an unused lower-index word of its group changes no counts and makes the vector
+    // smaller, so the smallest optimum uses only the first |set| words of each group.
     internal static class AnswerSelectionOptimizer
     {
         private const int NO_MATCH = -1;
@@ -34,6 +47,91 @@ namespace NamePlaceThing.Scoring
         public static int[] Select(IReadOnlyList<int[]> choices, int wordCount)
         {
             if (choices == null) throw new ArgumentNullException(nameof(choices));
+            int[][] compressed = CompressInterchangeableWords(choices, wordCount);
+            return SelectSmallestMaximum(compressed, wordCount);
+        }
+
+        #region Tie order
+        // Keeps only the first |set| words of each group of words that share the same player set.
+        private static int[][] CompressInterchangeableWords(IReadOnlyList<int[]> choices, int wordCount)
+        {
+            var wordPlayers = new List<int>[wordCount];
+            for (int word = 0; word < wordCount; word++) wordPlayers[word] = new List<int>();
+            for (int player = 0; player < choices.Count; player++)
+            {
+                foreach (int word in choices[player]) wordPlayers[word].Add(player);
+            }
+
+            var keptWords = new bool[wordCount];
+            var keptPerPlayerSet = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int word = 0; word < wordCount; word++)
+            {
+                int setSize = wordPlayers[word].Count;
+                string playerSet = string.Join(",", wordPlayers[word]);
+                keptPerPlayerSet.TryGetValue(playerSet, out int kept);
+                if (kept >= setSize) continue;
+                keptWords[word] = true;
+                keptPerPlayerSet[playerSet] = kept + 1;
+            }
+
+            var compressed = new int[choices.Count][];
+            for (int player = 0; player < choices.Count; player++)
+            {
+                var playerWords = new List<int>();
+                foreach (int word in choices[player])
+                {
+                    if (keptWords[word]) playerWords.Add(word);
+                }
+                compressed[player] = playerWords.ToArray();
+            }
+            return compressed;
+        }
+
+        // Fixes players in order, each on the smallest word that still allows a maximum total.
+        private static int[] SelectSmallestMaximum(int[][] choices, int wordCount)
+        {
+            int[] best = SolveMaximum(choices, wordCount);
+            int targetUniqueCount = CountUniqueWords(best, wordCount);
+            var restricted = (int[][])choices.Clone();
+            for (int player = 0; player < choices.Length; player++)
+            {
+                if (choices[player].Length == 0) continue;
+                int chosenWord = best[player];
+                foreach (int word in choices[player])
+                {
+                    if (word >= chosenWord) break;
+                    restricted[player] = new[] { word };
+                    int[] candidate = SolveMaximum(restricted, wordCount);
+                    if (CountUniqueWords(candidate, wordCount) != targetUniqueCount) continue;
+                    best = candidate;
+                    chosenWord = word;
+                    break;
+                }
+                restricted[player] = new[] { chosenWord };
+            }
+            return best;
+        }
+
+        private static int CountUniqueWords(int[] selected, int wordCount)
+        {
+            var holders = new int[wordCount];
+            foreach (int word in selected)
+            {
+                if (word != NO_MATCH) holders[word]++;
+            }
+            int uniqueCount = 0;
+            foreach (int count in holders)
+            {
+                if (count == 1) uniqueCount++;
+            }
+            return uniqueCount;
+        }
+        #endregion
+
+        #region Maximum total
+        // Returns one selection with the highest total in which every player with a choice is assigned.
+        private static int[] SolveMaximum(IReadOnlyList<int[]> choices, int wordCount)
+        {
             int playerCount = choices.Count;
             var playerMate = new int[playerCount];
             var wordMate = new int[wordCount];
@@ -62,6 +160,7 @@ namespace NamePlaceThing.Scoring
             }
             return selected;
         }
+        #endregion
 
         #region Maximum matching and deficient core
         private static void FindMaximumMatching(IReadOnlyList<int[]> choices, int[] playerMate, int[] wordMate)
