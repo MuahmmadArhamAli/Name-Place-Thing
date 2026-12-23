@@ -39,6 +39,8 @@ namespace NamePlaceThing.Bootstrap
         private LobbySnapshot _lobby = new();
         private long _lastAuthorityEpoch = 1;
         private long _transferSourceEpoch;
+        // Newest authoritative host state this client received, on that host's server-time timeline (H4).
+        private RecoveryAnchor _recoveryAnchor;
         private LobbySettings _editableSettings;
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
         private RecoverySystem _recovery;
@@ -50,6 +52,7 @@ namespace NamePlaceThing.Bootstrap
         private readonly Dictionary<int, Dictionary<string, Dictionary<string, string[]>>> _lockedAnswers = new();
         private readonly List<LockedCategoryResult> _lockedReviewResults = new();
         private ScoringSystem _scoring = new();
+        private int _reportedPublishFailureRound;
         [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
         private int _shownRecoverySeconds;
@@ -278,6 +281,7 @@ namespace NamePlaceThing.Bootstrap
                 {
                     _transferSourceEpoch = 0;
                     _lastAuthorityEpoch = 1;
+                    _recoveryAnchor = default;
                     Match.SetMinimumAuthorityEpoch(1);
                 }
                 _lobby = new LobbySnapshot();
@@ -325,18 +329,42 @@ namespace NamePlaceThing.Bootstrap
         public void OnCategoryReviewLocked(LockedCategoryResult result)
         {
             if (!NetworkManager.IsServer || result == null) return;
-            var participants = Match.GetRoundParticipantIdentities();
-            var award = _scoring.AwardLockedCategory(result, participants.Values);
-            if (!Match.PublishCategoryScore(award, result))
-            { Debug.LogError("Locked category score could not be published.", this); return; }
-            _lockedReviewResults.Add(result);
+            // Retained before publishing so a retry, also by a successor host, still has the locked input.
+            if (!_lockedReviewResults.Exists(retained => retained.Round == result.Round && retained.CategoryId == result.CategoryId))
+                _lockedReviewResults.Add(result);
+            _reportedPublishFailureRound = 0;
+            TryPublishLockedCategory(result);
         }
 
         public void OnReviewComplete(int round)
         {
             if (!NetworkManager.IsServer) return;
+            foreach (var locked in _lockedReviewResults)
+                if (locked.Round == round && !_scoring.IsCategoryCommitted(round, locked.CategoryId))
+                    TryPublishLockedCategory(locked);
             if (!Match.MarkRoundResultPublished(round, _scoring.GetStandings(round)))
-                Debug.LogError("Round standings could not be published.", this);
+                ReportPublishFailure(round, "Round standings could not be published.");
+        }
+
+        private bool TryPublishLockedCategory(LockedCategoryResult locked)
+        {
+            var participants = Match.GetRoundParticipantIdentities();
+            var score = _scoring.ScoreLockedCategory(locked, participants.Values);
+            if (!Match.HasPublishedCategory(locked.Round, locked.CategoryId) && !Match.PublishCategoryScore(score, locked))
+            {
+                ReportPublishFailure(locked.Round, "Locked category score could not be published.");
+                return false;
+            }
+            _scoring.CommitCategory(score);
+            return true;
+        }
+
+        // Publication is retried every second; report a failing round only once.
+        private void ReportPublishFailure(int round, string message)
+        {
+            if (_reportedPublishFailureRound == round) return;
+            _reportedPublishFailureRound = round;
+            Debug.LogWarning(message, this);
         }
 
         // Server-only handoff returns a copy and is never part of a public/owner RPC.
@@ -366,7 +394,11 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnPlayerDeparted(string identity) { _answers?.ClearPendingDrafts(identity); }
 
-        public void OnDraftAcknowledged(DraftAcknowledgement acknowledgement) { _drafts?.Acknowledge(acknowledgement); }
+        public void OnDraftAcknowledged(DraftAcknowledgement acknowledgement)
+        {
+            if (_status == ConnectionStatus.Connected) RecordRecoveryAnchor(_lastAuthorityEpoch);
+            _drafts?.Acknowledge(acknowledgement);
+        }
 
         private void ResetLocalDrafts()
         {
@@ -403,7 +435,11 @@ namespace NamePlaceThing.Bootstrap
         {
             if (string.IsNullOrEmpty(snapshot.RoomLifetime) &&
                 (_status == ConnectionStatus.WaitingForHost || _status == ConnectionStatus.TransferringHost)) return;
-            if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) _lastAuthorityEpoch = snapshot.AuthorityEpoch;
+            if (!string.IsNullOrEmpty(snapshot.RoomLifetime))
+            {
+                _lastAuthorityEpoch = snapshot.AuthorityEpoch;
+                RecordRecoveryAnchor(snapshot.AuthorityEpoch);
+            }
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
                 _chat.Clear();
@@ -680,6 +716,19 @@ namespace NamePlaceThing.Bootstrap
         public long ConfirmedRecoveryRevision => _recovery.ConfirmedRevision;
         public string RecoverySourceIdentity => Session.LocalPlayerIdentity;
         public string RecoveryRoomId => Session.RecoveryRoomId;
+        public double RecoveryServerTime => Match.ServerTime;
+        public long RecoveryGenerateCalls => _recovery.GenerateCalls;
+        public bool IsRecoveryPlaceholder(byte[] bytes) => RecoverySystem.IsPlaceholder(bytes);
+        public void OnRecoveryKeyReady(byte[] key) { _recovery.SetKey(key); }
+        public byte[] RestoredRecoveryKey => _recovery.OpenedKey;
+
+        // Clients only: the host's server-time estimate when its state arrived. Never moves to an older authority.
+        private void RecordRecoveryAnchor(long authorityEpoch)
+        {
+            if (NetworkManager.IsServer || !NetworkManager.IsConnectedClient || authorityEpoch < 1 ||
+                authorityEpoch < _recoveryAnchor.AuthorityEpoch) return;
+            _recoveryAnchor = new RecoveryAnchor(authorityEpoch, Match.ServerTime);
+        }
         public RecoverySystem Recovery => _recovery;
 
         public JObject CaptureRecoveryState()
@@ -694,10 +743,10 @@ namespace NamePlaceThing.Bootstrap
         public void OnRecoveryStorageLimit(int maximumBytes) { _recovery.MaximumPayloadBytes = maximumBytes; }
         public void OnRecoveryStorageReadback(byte[] bytes) { _recovery.ConfirmStored(bytes); }
 
-        public bool OnRestoreAuthority(string previousHost, long hostLossDetectedUnixMilliseconds)
+        public bool OnRestoreAuthority(string previousHost, IReadOnlyList<byte[]> recoveryKeys)
         {
             if (!Match.IsSpawned || !Session.CanRestoreAuthority) return false;
-            try { return ImportStagedRecovery(previousHost, hostLossDetectedUnixMilliseconds); }
+            try { return ImportStagedRecovery(previousHost, recoveryKeys); }
             catch (Exception exception)
             {
                 Debug.LogWarning("Could not import host checkpoint: " + exception.Message);
@@ -710,10 +759,15 @@ namespace NamePlaceThing.Bootstrap
             return Match.ResumeRecovery(previousHost, Session.IsSessionMember, allowMissingPlayers);
         }
 
-        private bool ImportStagedRecovery(string previousHost, long hostLossDetectedUnixMilliseconds)
+        private bool ImportStagedRecovery(string previousHost, IReadOnlyList<byte[]> recoveryKeys)
         {
-            if (!_recovery.TryCopyFreshStagedCheckpoint(hostLossDetectedUnixMilliseconds, out var checkpoint) ||
-                checkpoint.SourceHostIdentity != previousHost || checkpoint.AuthorityEpoch < _lastAuthorityEpoch) return false;
+            if (!_recovery.TryCopyFreshStagedCheckpoint(recoveryKeys, _recoveryAnchor, out var checkpoint))
+            {
+                Debug.LogWarning("Host checkpoint rejected: " + _recovery.LastError, this);
+                return false;
+            }
+            if (!string.IsNullOrEmpty(_recovery.LastWarning)) Debug.LogWarning(_recovery.LastWarning, this);
+            if (checkpoint.SourceHostIdentity != previousHost || checkpoint.AuthorityEpoch < _lastAuthorityEpoch) return false;
             var newAuthorityEpoch = checkpoint.AuthorityEpoch + 1;
             var state = checkpoint.State;
             var answers = state["Answers"] is JObject answerState ? AnswerSystem.ImportRecovery(answerState) : null;

@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundRules.cs" Link="RoundRules.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundSnapshot.cs" Link="RoundSnapshot.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundParticipant.cs" Link="RoundParticipant.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/WritingStage.cs" Link="WritingStage.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/WritingLockReason.cs" Link="WritingLockReason.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/LobbySettings.cs" Link="LobbySettings.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/CategorySettings.cs" Link="CategorySettings.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryJson.cs" Link="RecoveryJson.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoverySystem.cs" Link="RecoverySystem.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryCheckpoint.cs" Link="RecoveryCheckpoint.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryEnvelope.cs" Link="RecoveryEnvelope.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryCipher.cs" Link="RecoveryCipher.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryAnchor.cs" Link="RecoveryAnchor.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Interfaces/IRecoveryHandler.cs" Link="IRecoveryHandler.cs" />
+    <Compile Include="../../../../Assets/Game/Review/Core/LockedCategoryResult.cs" Link="LockedCategoryResult.cs" />
+    <Compile Include="../../../../Assets/Game/Review/Core/LockedReviewAnswer.cs" Link="LockedReviewAnswer.cs" />
+    <Compile Include="../../../../Assets/Game/Scoring/Core/ScoringSystem.cs" Link="ScoringSystem.cs" />
+    <Compile Include="../../../../Assets/Game/Scoring/Core/CategoryScoreResult.cs" Link="CategoryScoreResult.cs" />
+    <Compile Include="../../../../Assets/Game/Scoring/Core/CategoryAward.cs" Link="CategoryAward.cs" />
+    <Compile Include="../../../../Assets/Game/Scoring/Core/ScoreRow.cs" Link="ScoreRow.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <Reference Include="Newtonsoft.Json"><HintPath>D:/Projects/Name_Place_Thing/Library/PackageCache/com.unity.nuget.newtonsoft-json@4dfd81071c64/Runtime/Newtonsoft.Json.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

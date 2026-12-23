@@ -27,35 +27,41 @@ static class Program
         foreach (string word in choices[player]) { selected[player] = word; best = Math.Max(best, Oracle(choices, player + 1, selected)); }
         return best;
     }
+    static CategoryScoreResult Award(ScoringSystem scoring, LockedCategoryResult locked, IEnumerable<string> identities)
+    {
+        var result = scoring.ScoreLockedCategory(locked, identities);
+        scoring.CommitCategory(result);
+        return result;
+    }
     static void Main()
     {
         var scoring = new ScoringSystem();
         var first = Input(1, "c", ("a", " Apple ", true), ("a", "apple", true), ("a", "Apple  Pie", false), ("b", "APPLE", true));
-        var award = scoring.AwardLockedCategory(first, new[] { "b", "a" });
+        var award = Award(scoring, first, new[] { "b", "a" });
         Check(Score(award) == 10, "shared case/trim");
         Check(award.Awards[0].SelectedAnswer == "APPLE", "canonical deterministic");
-        Check(ReferenceEquals(award, scoring.AwardLockedCategory(first, new[] { "a", "b" })), "exactly once");
+        Check(ReferenceEquals(award, Award(scoring, first, new[] { "a", "b" })), "exactly once");
         Check(scoring.GetStandings(1).Sum(x => x.TotalPoints) == 10, "no duplicate points");
         var second = Input(2, "c", ("a", "Apple Pie", true), ("b", "Apple  Pie", true), ("late", "Apple Pie", true));
-        var next = scoring.AwardLockedCategory(second, new[] { "a", "b" });
+        var next = Award(scoring, second, new[] { "a", "b" });
         Check(Score(next) == 20, "internal spaces and late exclusion");
         Check(scoring.GetStandings(2).Sum(x => x.TotalPoints) == 30, "cumulative");
         Check(scoring.GetStandings(2).All(x => x.RoundPoints == 10), "round points");
-        var departed = new ScoringSystem().AwardLockedCategory(Input(1, "c", ("away", "A", true), ("home", "A", true)), new[] { "away", "home" });
+        var departed = Award(new ScoringSystem(), Input(1, "c", ("away", "A", true), ("home", "A", true)), new[] { "away", "home" });
         Check(Score(departed) == 10, "departed retained");
         var tie = Input(1, "c", ("b", "B", true), ("a", "B", true), ("a", "A", true), ("b", "A", true));
-        var tied = new ScoringSystem().AwardLockedCategory(tie, new[] { "b", "a" });
+        var tied = Award(new ScoringSystem(), tie, new[] { "b", "a" });
         Check(tied.Awards[0].SelectedAnswer == "A" && tied.Awards[1].SelectedAnswer == "B", "lex tie");
         Check(tied.Awards.All(x => x.Points == 10), "tie scores");
-        Check(new ScoringSystem().AwardLockedCategory(Input(1, "c", ("a", "A", true), ("b", "A", true), ("b", "B", true), ("a", "B", true)), new[] { "a", "b" }).Awards[0].SelectedAnswer == "A", "arrival independence");
+        Check(Award(new ScoringSystem(), Input(1, "c", ("a", "A", true), ("b", "A", true), ("b", "B", true), ("a", "B", true)), new[] { "a", "b" }).Awards[0].SelectedAnswer == "A", "arrival independence");
         var tiedRows = new ScoringSystem();
-        tiedRows.AwardLockedCategory(Input(1, "c", ("b", "B", true), ("a", "A", true)), new[] { "b", "a" });
+        Award(tiedRows, Input(1, "c", ("b", "B", true), ("a", "A", true)), new[] { "b", "a" });
         Check(tiedRows.GetStandings(1)[0].Identity == "a" && tiedRows.GetStandings(1)[1].Rank == 1, "standings tie order and equal rank");
         var reviewLock = new LockedCategoryResult(1, "name", new [] {
             new LockedReviewAnswer("answer-1", "secret-a", "Alice", true),
             new LockedReviewAnswer("answer-2", "secret-a", "Amy", true),
             new LockedReviewAnswer("answer-3", "secret-b", "Alex", false) });
-        var reviewScore = new ScoringSystem().AwardLockedCategory(reviewLock, new[] { "secret-a", "secret-b" });
+        var reviewScore = Award(new ScoringSystem(), reviewLock, new[] { "secret-a", "secret-b" });
         var keys = new Dictionary<string, string> { ["secret-a"] = "scorer-1", ["secret-b"] = "scorer-2" };
         var labels = new Dictionary<string, string> { ["secret-a"] = "Player 1", ["secret-b"] = "Player 2" };
         var published = CategoryScoreSnapshot.Create(reviewScore, reviewLock, keys, labels);
@@ -81,7 +87,7 @@ static class Program
                 choices[i] = Enumerable.Range(0, random.Next(0, 4)).Select(_ => ((char)('A' + random.Next(5))).ToString()).Distinct().ToArray();
                 foreach (string word in choices[i]) lines.Add((i.ToString(), word, true));
             }
-            var actual = new ScoringSystem().AwardLockedCategory(Input(1, "c", lines.ToArray()), Enumerable.Range(0, players).Select(x => x.ToString()));
+            var actual = Award(new ScoringSystem(), Input(1, "c", lines.ToArray()), Enumerable.Range(0, players).Select(x => x.ToString()));
             Check(Score(actual) == Oracle(choices, 0, new string[players]), "oracle run " + run);
         }
         foreach (int distinct in new[] { 20, 200, 2000 })
@@ -89,7 +95,7 @@ static class Program
             var lines = new List<(string, string, bool)>();
             for (int p = 0; p < 20; p++) for (int w = 0; w < distinct; w++) lines.Add((p.ToString("D2"), "Answer" + w.ToString("D5"), true));
             var watch = Stopwatch.StartNew();
-            var result = new ScoringSystem().AwardLockedCategory(Input(1, "c", lines.ToArray()), Enumerable.Range(0, 20).Select(x => x.ToString("D2")));
+            var result = Award(new ScoringSystem(), Input(1, "c", lines.ToArray()), Enumerable.Range(0, 20).Select(x => x.ToString("D2")));
             watch.Stop();
             Check(Score(result) == 200, "20-player exact heavy overlap");
             Console.WriteLine($"20 players x {distinct} answers: {watch.ElapsedMilliseconds} ms");
@@ -97,7 +103,7 @@ static class Program
         var manyUnique = new List<(string, string, bool)>();
         for (int p = 0; p < 20; p++) for (int w = 0; w < 500; w++) manyUnique.Add((p.ToString("D2"), "A" + p.ToString("D2") + "_" + w.ToString("D4"), true));
         var uniqueWatch = Stopwatch.StartNew();
-        var uniqueResult = new ScoringSystem().AwardLockedCategory(Input(1, "unique", manyUnique.ToArray()), Enumerable.Range(0, 20).Select(x => x.ToString("D2")));
+        var uniqueResult = Award(new ScoringSystem(), Input(1, "unique", manyUnique.ToArray()), Enumerable.Range(0, 20).Select(x => x.ToString("D2")));
         uniqueWatch.Stop();
         Check(Score(uniqueResult) == 200, "20-player unique choices");
         Console.WriteLine($"20 players x 500 unique answers: {uniqueWatch.ElapsedMilliseconds} ms");

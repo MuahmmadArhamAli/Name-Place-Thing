@@ -15,12 +15,12 @@ namespace NamePlaceThing.Scoring
         private readonly Dictionary<int, Dictionary<string, int>> _roundTotals = new Dictionary<int, Dictionary<string, int>>();
 
         #region Awards and standings
-        public CategoryScoreResult AwardLockedCategory(LockedCategoryResult locked, IEnumerable<string> originalParticipantIdentities)
+        public CategoryScoreResult ScoreLockedCategory(LockedCategoryResult locked, IEnumerable<string> originalParticipantIdentities)
         {
             if (locked == null) throw new ArgumentNullException(nameof(locked));
             if (originalParticipantIdentities == null) throw new ArgumentNullException(nameof(originalParticipantIdentities));
             if (locked.Round <= 0 || string.IsNullOrEmpty(locked.CategoryId)) throw new ArgumentException("Invalid locked category.");
-            string key = locked.Round.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + locked.CategoryId;
+            string key = CategoryKey(locked.Round, locked.CategoryId);
             if (_completed.TryGetValue(key, out var existing)) return existing;
 
             var identities = new List<string>();
@@ -76,19 +76,32 @@ namespace NamePlaceThing.Scoring
                 int points = word < 0 ? 0 : counts[word] == 1 ? 10 : 5;
                 awards[i] = new CategoryAward(identities[i], word < 0 ? string.Empty : words[word], points);
             }
-            var result = new CategoryScoreResult(locked.Round, locked.CategoryId, awards);
+            return new CategoryScoreResult(locked.Round, locked.CategoryId, awards);
+        }
+
+        // Points count only once the owner has published the category result.
+        public bool CommitCategory(CategoryScoreResult result)
+        {
+            if (result == null) throw new ArgumentNullException(nameof(result));
+            string key = CategoryKey(result.Round, result.CategoryId);
+            if (_completed.ContainsKey(key)) return false;
             _completed.Add(key, result);
-            if (!_roundTotals.TryGetValue(locked.Round, out var round))
-            { round = new Dictionary<string, int>(StringComparer.Ordinal); _roundTotals.Add(locked.Round, round); }
-            foreach (CategoryAward award in awards)
+            if (!_roundTotals.TryGetValue(result.Round, out var round))
+            { round = new Dictionary<string, int>(StringComparer.Ordinal); _roundTotals.Add(result.Round, round); }
+            foreach (CategoryAward award in result.Awards)
             {
                 round.TryGetValue(award.Identity, out int oldRound);
                 round[award.Identity] = oldRound + award.Points;
                 _totals.TryGetValue(award.Identity, out int oldTotal);
                 _totals[award.Identity] = oldTotal + award.Points;
             }
-            return result;
+            return true;
         }
+
+        public bool IsCategoryCommitted(int round, string categoryId) => _completed.ContainsKey(CategoryKey(round, categoryId));
+
+        private static string CategoryKey(int round, string categoryId) =>
+            round.ToString(System.Globalization.CultureInfo.InvariantCulture) + ":" + categoryId;
 
         public ScoreRow[] GetStandings(int round)
         {
