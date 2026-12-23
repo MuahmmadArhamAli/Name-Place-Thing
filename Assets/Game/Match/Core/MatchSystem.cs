@@ -22,6 +22,7 @@ namespace NamePlaceThing.Match
         private double _recoveryPausedAt;
         private Dictionary<ulong, string> _savedAdmissions;
         private readonly HashSet<string> _formerHosts = new(StringComparer.Ordinal);
+        private const string FORMER_HOST_SUFFIX = ":after-host";
         private long _minimumEpoch = 1;
         private double _nextRecoveryIdentityRequest;
         private const int MAX_SETTINGS_JSON_LENGTH = 20000;
@@ -1415,7 +1416,15 @@ namespace NamePlaceThing.Match
 
         private string GameplayIdentity(string identity)
         {
-            return _formerHosts.Contains(identity) ? identity + ":after-host" : identity;
+            return _formerHosts.Contains(identity) ? identity + FORMER_HOST_SUFFIX : identity;
+        }
+
+        // The room service knows players only by their service identity, without the former-host suffix.
+        private static string ServiceIdentity(string gameplayIdentity)
+        {
+            if (gameplayIdentity == null || !gameplayIdentity.EndsWith(FORMER_HOST_SUFFIX, StringComparison.Ordinal))
+                return gameplayIdentity;
+            return gameplayIdentity.Substring(0, gameplayIdentity.Length - FORMER_HOST_SUFFIX.Length);
         }
 
         public JObject ExportRecovery()
@@ -1515,7 +1524,8 @@ namespace NamePlaceThing.Match
             var active = new Dictionary<ulong, ulong>();
             foreach (var pair in _savedAdmissions)
             {
-                if (pair.Value == previousHost) continue;
+                var serviceIdentity = ServiceIdentity(pair.Value);
+                if (serviceIdentity == previousHost) continue;
                 var found = false;
                 foreach (var rebound in _admittedIdentities)
                 {
@@ -1524,7 +1534,7 @@ namespace NamePlaceThing.Match
                     found = true;
                     break;
                 }
-                if (!found && !allowMissingPlayers && isMember(pair.Value)) return false;
+                if (!found && !allowMissingPlayers && isMember(serviceIdentity)) return false;
             }
 
             var historical = new Dictionary<ulong, ulong>(active);
