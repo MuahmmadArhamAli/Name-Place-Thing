@@ -95,7 +95,12 @@ namespace NamePlaceThing.Session
         // Measured with the default: the election came 167 s after the host went silent, 139 s after this
         // client's 30 s transport timeout. Lower this together with the dashboard setting.
         private const double HOST_LOSS_WAIT_SECONDS = 170;
-        private const double HOST_LOSS_PROBE_SECONDS = 6;
+        // Clients that lose the same host time out within about a second of each other; a lone report after this
+        // long means the outage was this client's own.
+        private const double HOST_LOSS_CONFIRM_SECONDS = 12;
+        private const int HOST_LOSS_POLL_MS = 2000;
+        private const long HOST_LOSS_REPORT_MAX_AGE_SECONDS = 60;
+        private const string HOST_LOSS_REPORT_KEY = "nptHostLost";
         private double _hostLossWaitSeconds = HOST_LOSS_WAIT_SECONDS;
         // Set while a client waits for an election after its host went silent. If no host change comes,
         // the silence may have been this client's own fault, so it tries to return instead of giving up.
@@ -1229,25 +1234,26 @@ namespace NamePlaceThing.Session
                 BeginHostWait("The host connection was lost.");
                 return;
             }
-            // Only the host went quiet (this client's own Relay link never failed). If the room still answers, the host
-            // is gone rather than this client: stay a member so the Lobby can elect a successor. Leaving here would
-            // empty the room before any election.
+            // The host went quiet while this client's own Relay link reported no failure. That is either a host crash
+            // or this client's own outage; only other members can tell them apart. If one of them lost the same host,
+            // stay a member so the Lobby can elect a successor: leaving here would empty the room before any election.
             var hostSilent = networkStopped && transportTimeout && !relayAllocationInvalid && !_transportFailed;
             if (hostSilent && _admitted && session != null && !session.IsHost && string.IsNullOrEmpty(_removalReason) &&
                 !serverReason)
             {
                 _connected = false;
                 var probeGeneration = _roomGeneration;
-                attempt?.Record("host_loss", "probe_started");
+                attempt?.Record("host_loss", "check_started");
+                Publish(ConnectionStatus.Reconnecting, "Connection lost. Checking whether the host is still there…");
                 _probingHostLoss = true;
-                bool reachable;
-                try { reachable = await IsRoomReachableAsync(session); }
+                bool confirmed;
+                try { confirmed = await ConfirmHostLossWithPeersAsync(session, session.Host); }
                 finally { _probingHostLoss = false; }
                 if (_disposed || _session != session) return;
-                attempt?.Record("host_loss", reachable ? "room_reachable" : "room_unreachable");
-                // A host change seen during the probe already started the wait for the new host (and may have finished it).
+                attempt?.Record("host_loss", confirmed ? "confirmed_by_peer" : "not_confirmed");
+                // A host change seen during the check already started the wait for the new host (and may have finished it).
                 if (_hostWaitDeadline > 0 || probeGeneration != _roomGeneration || _networkManager.IsConnectedClient) return;
-                if (reachable && string.IsNullOrEmpty(_removalReason))
+                if (confirmed && string.IsNullOrEmpty(_removalReason))
                 {
                     BeginHostWait("The host stopped responding. Waiting for another player to take over…", _hostLossWaitSeconds);
                     _hostLossWait = _hostWaitDeadline > 0;
@@ -1307,27 +1313,60 @@ namespace NamePlaceThing.Session
             _busy = false;
         }
 
-        // True when the room service answers this client, which means its own connection works.
-        private async Task<bool> IsRoomReachableAsync(ISession session)
+        // Every client that loses its host reports it in its own player data. The host counts as gone only when another
+        // member reported the same host recently, or the Lobby already elected someone else. A lone report means this
+        // client lost its own link; so does failing to write the report.
+        private async Task<bool> ConfirmHostLossWithPeersAsync(ISession session, string host)
         {
-            var refresh = session.RefreshAsync();
-            var timeout = Task.Delay(TimeSpan.FromSeconds(HOST_LOSS_PROBE_SECONDS));
-            if (await Task.WhenAny(refresh, timeout) != refresh)
-            {
-                _ = refresh.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
-                return false;
-            }
+            if (!HasOtherMembers(session, host)) return false;
+            var stamp = host + "|" + DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString(CultureInfo.InvariantCulture);
+            session.CurrentPlayer.SetProperty(HOST_LOSS_REPORT_KEY, new PlayerProperty(stamp, VisibilityPropertyOptions.Member));
             try
             {
-                await refresh;
-                return true;
+                await RetryWhenRateLimitedAsync(session.SaveCurrentPlayerDataAsync, "host_loss_report", () => _session == session);
             }
             catch (Exception exception)
             {
-                CurrentAttempt?.Record("host_loss", "probe_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
-                // A rate-limit answer still came from the service.
-                return IsRateLimited(exception);
+                CurrentAttempt?.Record("host_loss", "report_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                return false;
             }
+            var until = Time.realtimeSinceStartupAsDouble + HOST_LOSS_CONFIRM_SECONDS;
+            while (!_disposed && _session == session && _hostWaitDeadline == 0)
+            {
+                if (session.Host != host || PeerReportedHostLoss(session, host)) return true;
+                if (Time.realtimeSinceStartupAsDouble >= until) return false;
+                await Task.Delay(HOST_LOSS_POLL_MS);
+                if (_disposed || _session != session) return false;
+                try { await session.RefreshAsync(); }
+                catch (Exception exception)
+                {
+                    CurrentAttempt?.Record("host_loss", "refresh_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                }
+            }
+            return false;
+        }
+
+        private bool HasOtherMembers(ISession session, string host)
+        {
+            foreach (var player in session.Players)
+                if (player.Id != host && player.Id != LocalPlayerIdentity) return true;
+            return false;
+        }
+
+        private bool PeerReportedHostLoss(ISession session, string host)
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+            foreach (var player in session.Players)
+            {
+                if (player.Id == host || player.Id == LocalPlayerIdentity) continue;
+                if (!player.Properties.TryGetValue(HOST_LOSS_REPORT_KEY, out var report) || string.IsNullOrEmpty(report?.Value))
+                    continue;
+                var parts = report.Value.Split('|');
+                if (parts.Length != 2 || parts[0] != host) continue;
+                if (!long.TryParse(parts[1], NumberStyles.Integer, CultureInfo.InvariantCulture, out var reportedAt)) continue;
+                if (Math.Abs(now - reportedAt) <= HOST_LOSS_REPORT_MAX_AGE_SECONDS) return true;
+            }
+            return false;
         }
 
         private bool HasInvalidRelayAllocation()
