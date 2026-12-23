@@ -120,6 +120,10 @@ namespace NamePlaceThing.Session
         private const double RECOVERY_KEY_RETRY_SECONDS = 2;
         private const double RECOVERY_KEY_REFRESH_SECONDS = 1;
         private bool _refreshingRecoveryKey;
+        private readonly SemaphoreSlim _propertySave = new SemaphoreSlim(1, 1);
+        private ISession _keySession;
+        private string _keyText;
+        private string _sealingKeyText;
         private double _nextRecoveryKeyRefresh;
         private bool _recoveryKeyMissing;
         // The SDK upload loop stops for good after one failed upload; see TickRecoveryUploadWatchdog.
@@ -269,10 +273,12 @@ namespace NamePlaceThing.Session
             _publishing = true;
             try
             {
-                var host = _session.AsHost();
-                host.SetProperty(STATUS_KEY, new SessionProperty(ongoing ? "Ongoing" : "Waiting", VisibilityPropertyOptions.Public));
-                host.SetProperty(ROUND_KEY, new SessionProperty(currentRound.ToString(CultureInfo.InvariantCulture), VisibilityPropertyOptions.Public));
-                await host.SavePropertiesAsync();
+                await SaveHostPropertiesAsync(_session, host =>
+                {
+                    host.SetProperty(STATUS_KEY, new SessionProperty(ongoing ? "Ongoing" : "Waiting", VisibilityPropertyOptions.Public));
+                    host.SetProperty(ROUND_KEY, new SessionProperty(currentRound.ToString(CultureInfo.InvariantCulture),
+                        VisibilityPropertyOptions.Public));
+                });
                 if (!_disposed) _handler?.OnRoomStatusPublished(string.Empty);
                 return true;
             }
@@ -776,9 +782,7 @@ namespace NamePlaceThing.Session
                     !IsVerifiedConnected(successor))
                     throw new InvalidOperationException("Could not confirm a final checkpoint or the next host disconnected.");
 
-                var host = session.AsHost();
-                host.Host = successor;
-                await host.SavePropertiesAsync();
+                await SaveHostPropertiesAsync(session, host => host.Host = successor);
                 _transferConfirmed = true;
                 _hostWaitDeadline = Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS;
                 return true;
@@ -1686,18 +1690,17 @@ namespace NamePlaceThing.Session
         {
             var key = new byte[RECOVERY_KEY_BYTES];
             using (var random = RandomNumberGenerator.Create()) random.GetBytes(key);
+            // From now on every property save of this host carries this pair (see SaveHostPropertiesAsync).
+            _keySession = session;
+            _keyText = Convert.ToBase64String(key);
+            _sealingKeyText = sealingKey != null && sealingKey.Length == RECOVERY_KEY_BYTES ? Convert.ToBase64String(sealingKey) : null;
             var rateLimits = 0;
             while (IsRecoveryKeyOwner(session, generation))
             {
                 var delay = RECOVERY_KEY_RETRY_SECONDS;
                 try
                 {
-                    var host = session.AsHost();
-                    host.SetProperty(RECOVERY_KEY, new SessionProperty(Convert.ToBase64String(key), VisibilityPropertyOptions.Private));
-                    if (sealingKey != null && sealingKey.Length == RECOVERY_KEY_BYTES)
-                        host.SetProperty(RECOVERY_SEALING_KEY,
-                            new SessionProperty(Convert.ToBase64String(sealingKey), VisibilityPropertyOptions.Private));
-                    await host.SavePropertiesAsync();
+                    await SaveHostPropertiesAsync(session, null);
                     if (!IsRecoveryKeyOwner(session, generation)) return;
                     _handler?.OnRecoveryKeyReady(key);
                     CurrentAttempt?.Record("recovery_key", "stored");
@@ -1717,6 +1720,28 @@ namespace NamePlaceThing.Session
                 }
                 await Task.Delay(TimeSpan.FromSeconds(delay));
             }
+        }
+
+        // SavePropertiesAsync sends every cached property, not only changed ones. Two concurrent saves (for example the
+        // new key and the room status right after a takeover) can therefore land in either order and put the previous
+        // host's keys back, while this host seals checkpoints with its new key. The game's saves run one at a time, and
+        // each one carries the key pair this host chose.
+        private async Task SaveHostPropertiesAsync(ISession session, Action<IHostSession> change)
+        {
+            await _propertySave.WaitAsync();
+            try
+            {
+                var host = session.AsHost();
+                change?.Invoke(host);
+                if (ReferenceEquals(_keySession, session) && _keyText != null)
+                {
+                    host.SetProperty(RECOVERY_KEY, new SessionProperty(_keyText, VisibilityPropertyOptions.Private));
+                    if (_sealingKeyText != null)
+                        host.SetProperty(RECOVERY_SEALING_KEY, new SessionProperty(_sealingKeyText, VisibilityPropertyOptions.Private));
+                }
+                await host.SavePropertiesAsync();
+            }
+            finally { _propertySave.Release(); }
         }
 
         private bool IsRecoveryKeyOwner(ISession session, int generation) =>
