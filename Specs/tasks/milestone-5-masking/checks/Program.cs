@@ -8,6 +8,13 @@ using NamePlaceThing.Review;
 using NamePlaceThing.Scoring;
 using UnityEngine;
 
+static CategoryScoreResult Award(ScoringSystem scoring, LockedCategoryResult locked, IEnumerable<string> identities)
+{
+    var result = scoring.ScoreLockedCategory(locked, identities);
+    scoring.CommitCategory(result);
+    return result;
+}
+
 static void Check(bool condition, string description)
 {
     if (!condition) throw new Exception(description);
@@ -41,7 +48,7 @@ var locked = new LockedCategoryResult(1, accepted.Categories[0].Id, answers);
 var identities = new[] { "one", "two" };
 var keys = new Dictionary<string, string> { ["one"] = "p1", ["two"] = "p2" };
 var labels = new Dictionary<string, string> { ["one"] = "Fuck", ["two"] = "Fucking" };
-var score = new ScoringSystem().AwardLockedCategory(locked, identities);
+var score = Award(new ScoringSystem(), locked, identities);
 var category = CategoryScoreSnapshot.Create(score, locked, keys, labels);
 var rows = new[] { new ScoreRowSnapshot { PlayerKey = "p1", DisplayName = "Fuck", RoundPoints = 10 } };
 var snapshot = new LobbySnapshot

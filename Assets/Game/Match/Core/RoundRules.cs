@@ -59,7 +59,10 @@ namespace NamePlaceThing.Match
 
         public bool Advance(double now)
         {
-            if (_state.Number == 0 || _state.Stage == WritingStage.Locked || !_state.HasDeadline || now < _state.Deadline) return false;
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked) return false;
+            // WaitingForDone has no deadline, so an empty round (also an imported one) must be closed first.
+            if (LockIfNoParticipants()) return true;
+            if (!_state.HasDeadline || now < _state.Deadline) return false;
             if (_state.Stage == WritingStage.TickTick) Lock(WritingLockReason.TickTickDeadline);
             else if (!_tickTickEnabled) Lock(WritingLockReason.NormalDeadline);
             else
@@ -77,6 +80,7 @@ namespace NamePlaceThing.Match
                 }
                 if (trigger != null) StartTickTick(trigger.ClientId, normalDeadline);
                 if (_state.HasDeadline && now >= _state.Deadline) Lock(WritingLockReason.TickTickDeadline);
+                LockIfNoParticipants();
             }
             return true;
         }
@@ -181,6 +185,7 @@ namespace NamePlaceThing.Match
             RecoveryJson.Replace(_doneTimes, doneTimes);
             if (_state.HasTrigger && bindings.TryGetValue(_state.TriggerClientId, out var trigger))
                 _state.TriggerClientId = trigger;
+            LockIfNoParticipants();
             EvaluateVotes();
         }
 
@@ -190,6 +195,7 @@ namespace NamePlaceThing.Match
             _participants.RemoveAll(player => player.ClientId == clientId);
             _identities.Remove(clientId);
             _doneTimes.Remove(clientId);
+            LockIfNoParticipants();
             EvaluateVotes();
         }
 
@@ -209,6 +215,13 @@ namespace NamePlaceThing.Match
             var votes = 0;
             foreach (var player in _participants) if (player.EndVote) votes++;
             if (_participants.Count > 0 && votes >= Threshold(_participants.Count)) Lock(WritingLockReason.EndVote);
+        }
+        // Without a deadline, only a participant can end writing through Done or an end vote.
+        private bool LockIfNoParticipants()
+        {
+            if (_state.Stage != WritingStage.WaitingForDone || _participants.Count > 0) return false;
+            Lock(WritingLockReason.NoParticipants);
+            return true;
         }
         private void Lock(WritingLockReason reason)
         {

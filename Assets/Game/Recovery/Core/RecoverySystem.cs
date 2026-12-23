@@ -1,30 +1,37 @@
 using System.Collections.Generic;
+using System.Globalization;
 using System.Security.Cryptography;
 using System;
 using System.Text;
 using Newtonsoft.Json;
+using Newtonsoft.Json.Linq;
 using Unity.Services.Multiplayer;
 
 namespace NamePlaceThing.Recovery
 {
-    // Bootstrap owns this private checkpoint codec. Session owns storage and recipient authorization.
+    // Bootstrap owns this private checkpoint codec. Session owns storage, the recovery key property and recipient authorization.
     public sealed class RecoverySystem : IMigrationDataHandler
     {
-        public const int SCHEMA_VERSION = 1;
-        // Freshness is checked when host loss is detected, independently of host readback timing.
-        // The SDK may stop periodic uploads after a service error; this is a bounded recovery policy.
+        public const int SCHEMA_VERSION = 2;
+        // Host-local diagnostics only: both times come from the capturing host's own clock.
         public const long MAX_CHECKPOINT_AGE_MILLISECONDS = 15000;
+        // Takeover freshness, compared on the old host's server-time timeline.
+        public const double MAX_CHECKPOINT_AGE_SECONDS = 15;
+        private static readonly byte[] PLACEHOLDER = Encoding.UTF8.GetBytes(
+            "{\"SchemaVersion\":" + SCHEMA_VERSION.ToString(CultureInfo.InvariantCulture) + ",\"Placeholder\":true}");
         private readonly IRecoveryHandler _handler;
         private long _revision;
-        private RecoveryCheckpoint _staged;
+        private RecoveryEnvelope _staged;
+        private RecoveryCipher _cipher;
         private const int RECENT_CHECKPOINT_DIGESTS = 8;
         private readonly Dictionary<long, byte[]> _generatedDigests = new();
         private readonly Queue<long> _generatedDigestOrder = new();
         private byte[] _lastComplete;
         private byte[] _stagedBytes;
         private long _maximumObservedConfirmedAge;
+        // DateParseHandling.None keeps date-like answer text as plain strings through the round trip.
         private static readonly JsonSerializerSettings _settings = new JsonSerializerSettings
-        { TypeNameHandling = TypeNameHandling.None, MaxDepth = 128 };
+        { TypeNameHandling = TypeNameHandling.None, MaxDepth = 128, DateParseHandling = DateParseHandling.None };
 
         public long AuthorityEpoch { get; private set; } = 1;
         public long GeneratedRevision => _revision;
@@ -45,21 +52,53 @@ namespace NamePlaceThing.Recovery
         public int LastPayloadBytes { get; private set; }
         public int MaximumPayloadBytes { get; set; }
         public string LastError { get; private set; }
+        // Set when a checkpoint was accepted without a freshness comparison.
+        public string LastWarning { get; private set; }
         public bool HasStagedCheckpoint => _staged != null;
+        // Every Generate call, including fallbacks. Session watches it to detect a dead SDK upload loop.
+        public long GenerateCalls { get; private set; }
+        public bool HasKey => _cipher != null;
 
         public RecoverySystem(IRecoveryHandler handler) { _handler = handler; }
 
+        #region Recovery key
+        // Only the current authority's key seals new checkpoints. No capture happens before a key is stored.
+        public void SetKey(byte[] key) { _cipher = new RecoveryCipher(key); }
+
+        public static bool IsPlaceholder(byte[] bytes) => bytes != null && EqualBytes(PLACEHOLDER, bytes);
+        #endregion
+
         #region Capture and storage receipt
+        // The SDK upload loop stops for good if this throws or returns empty data, so it never does either.
         public byte[] Generate()
+        {
+            GenerateCalls++;
+            try { return Capture(); }
+            catch (Exception exception)
+            {
+                LastError = "Recovery capture failed; the last complete checkpoint stays stored: " + exception.Message;
+                return CopyLastComplete();
+            }
+        }
+
+        private byte[] Capture()
         {
             var observedAge = ConfirmedAgeMilliseconds;
             if (!_handler.CanCaptureRecovery) return CopyLastComplete();
-            var checkpoint = new RecoveryCheckpoint { SchemaVersion = SCHEMA_VERSION,
+            if (_cipher == null)
+            {
+                LastError = "No recovery key is stored yet; the last complete checkpoint stays stored.";
+                return CopyLastComplete();
+            }
+            var envelope = new RecoveryEnvelope { SchemaVersion = SCHEMA_VERSION,
                 AuthorityEpoch = AuthorityEpoch, Revision = ++_revision,
                 SourceHostIdentity = _handler.RecoverySourceIdentity, RoomId = _handler.RecoveryRoomId,
                 CapturedUnixMilliseconds = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-                State = _handler.CaptureRecoveryState() };
-            var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(checkpoint, _settings));
+                CapturedServerTime = _handler.RecoveryServerTime };
+            var state = _handler.CaptureRecoveryState();
+            if (state == null) throw new InvalidOperationException("The captured recovery state was empty.");
+            _cipher.Seal(envelope, Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(state, _settings)));
+            var bytes = Encoding.UTF8.GetBytes(JsonConvert.SerializeObject(envelope, _settings));
             LastPayloadBytes = bytes.Length;
             if (MaximumPayloadBytes <= 0 || bytes.Length > MaximumPayloadBytes)
             {
@@ -68,8 +107,8 @@ namespace NamePlaceThing.Recovery
             }
             LastError = null;
             _lastComplete = bytes;
-            using (var sha256 = SHA256.Create()) _generatedDigests.Add(checkpoint.Revision, sha256.ComputeHash(bytes));
-            _generatedDigestOrder.Enqueue(checkpoint.Revision);
+            using (var sha256 = SHA256.Create()) _generatedDigests.Add(envelope.Revision, sha256.ComputeHash(bytes));
+            _generatedDigestOrder.Enqueue(envelope.Revision);
             while (_generatedDigestOrder.Count > RECENT_CHECKPOINT_DIGESTS)
                 _generatedDigests.Remove(_generatedDigestOrder.Dequeue());
             return (byte[])bytes.Clone();
@@ -83,7 +122,8 @@ namespace NamePlaceThing.Recovery
             return true;
         }
 
-        private byte[] CopyLastComplete() => _lastComplete == null ? Array.Empty<byte>() : (byte[])_lastComplete.Clone();
+        // Storage never holds anything valuable while _lastComplete is null: successors keep the staged bytes.
+        private byte[] CopyLastComplete() => (byte[])(_lastComplete ?? PLACEHOLDER).Clone();
 
         // Readback proves storage receipt. Generate alone is never an acknowledgement.
         public bool ConfirmStored(byte[] bytes)
@@ -104,6 +144,7 @@ namespace NamePlaceThing.Recovery
         #endregion
 
         #region Successor staging
+        // Staging needs no key: the SDK applies storage before the previous key may be visible.
         public void Apply(byte[] migrationData)
         {
             if (!TryDecode(migrationData, out var checkpoint)) return;
@@ -115,29 +156,87 @@ namespace NamePlaceThing.Recovery
             _stagedBytes = (byte[])migrationData.Clone();
         }
 
-        public RecoveryCheckpoint CopyStagedCheckpoint()
-        {
-            if (_staged == null) return null;
-            return JsonConvert.DeserializeObject<RecoveryCheckpoint>(JsonConvert.SerializeObject(_staged, _settings), _settings);
-        }
+        // The key that opened the last accepted checkpoint. Storage stays sealed with it until this authority captures.
+        public byte[] OpenedKey { get; private set; }
 
-        // Compare to trusted detection time, not the end of the host-wait grace period.
-        // Task 4 must retain that time and show a recovery failure when this gate rejects state.
-        public bool TryCopyFreshStagedCheckpoint(long hostLossDetectedUnixMilliseconds, out RecoveryCheckpoint checkpoint)
+        // Opens the staged checkpoint with whichever stored key sealed it, then checks freshness on that host's timeline.
+        // Candidates are the current authority key and the key it restored with, since storage may still hold that one.
+        public bool TryCopyFreshStagedCheckpoint(IReadOnlyList<byte[]> candidateKeys, RecoveryAnchor anchor,
+            out RecoveryCheckpoint checkpoint)
         {
             checkpoint = null;
+            LastWarning = null;
+            OpenedKey = null;
             if (_staged == null)
             {
                 LastError = "No complete recovery checkpoint was downloaded.";
                 return false;
             }
-            var age = hostLossDetectedUnixMilliseconds - _staged.CapturedUnixMilliseconds;
-            if (hostLossDetectedUnixMilliseconds <= 0 || age < 0 || age > MAX_CHECKPOINT_AGE_MILLISECONDS)
+            var previousKey = FindSealingKey(candidateKeys, _staged.KeyId);
+            if (previousKey == null)
             {
-                LastError = "The recovery checkpoint was not fresh at host-loss detection; takeover must stop.";
+                LastError = "The recovery key that sealed this checkpoint is unavailable.";
                 return false;
             }
-            checkpoint = CopyStagedCheckpoint();
+            if (!new RecoveryCipher(previousKey).TryOpen(_staged, out var plaintext, out var error))
+            {
+                LastError = error;
+                return false;
+            }
+            if (!IsFresh(_staged, anchor)) return false;
+            JObject state;
+            try { state = JsonConvert.DeserializeObject<JObject>(Encoding.UTF8.GetString(plaintext), _settings); }
+            catch (Exception exception)
+            {
+                LastError = "The recovery state could not be read: " + exception.Message;
+                return false;
+            }
+            if (state == null)
+            {
+                LastError = "The recovery state was empty.";
+                return false;
+            }
+            checkpoint = new RecoveryCheckpoint { SchemaVersion = _staged.SchemaVersion,
+                AuthorityEpoch = _staged.AuthorityEpoch, Revision = _staged.Revision,
+                SourceHostIdentity = _staged.SourceHostIdentity, RoomId = _staged.RoomId,
+                CapturedUnixMilliseconds = _staged.CapturedUnixMilliseconds,
+                CapturedServerTime = _staged.CapturedServerTime, State = state };
+            OpenedKey = (byte[])previousKey.Clone();
+            return true;
+        }
+
+        private static byte[] FindSealingKey(IReadOnlyList<byte[]> candidateKeys, string keyId)
+        {
+            if (candidateKeys == null) return null;
+            foreach (var key in candidateKeys)
+            {
+                if (key == null || key.Length != RecoveryCipher.KEY_BYTES) continue;
+                if (RecoveryCipher.ComputeKeyId(key) == keyId) return key;
+            }
+            return null;
+        }
+
+        // Both times are the old host's server time: the capture time, and the newest host time this player received.
+        private bool IsFresh(RecoveryEnvelope staged, RecoveryAnchor anchor)
+        {
+            if (!anchor.IsSet || anchor.AuthorityEpoch < staged.AuthorityEpoch)
+            {
+                LastWarning = "Checkpoint freshness could not be checked: no host state from authority epoch " +
+                    staged.AuthorityEpoch.ToString(CultureInfo.InvariantCulture) + " was received. Accepted by epoch and source only.";
+                return true;
+            }
+            if (anchor.AuthorityEpoch > staged.AuthorityEpoch)
+            {
+                LastError = "A newer host authority was already seen; the recovery checkpoint is stale.";
+                return false;
+            }
+            var age = anchor.ServerTime - staged.CapturedServerTime;
+            if (double.IsNaN(age) || double.IsInfinity(age) || age > MAX_CHECKPOINT_AGE_SECONDS)
+            {
+                LastError = "The recovery checkpoint was " + age.ToString("F1", CultureInfo.InvariantCulture) +
+                    " s older than the last host state this player received; takeover must stop.";
+                return false;
+            }
             return true;
         }
 
@@ -151,6 +250,8 @@ namespace NamePlaceThing.Recovery
             ConfirmedRevision = 0;
             ConfirmedCapturedUnixMilliseconds = 0;
             _lastComplete = _stagedBytes;
+            // The new authority stores a new key before it captures, so a former host can't read later checkpoints.
+            _cipher = null;
             return true;
         }
 
@@ -165,23 +266,36 @@ namespace NamePlaceThing.Recovery
             _staged = null;
             _stagedBytes = null;
             _lastComplete = null;
+            _cipher = null;
+            OpenedKey = null;
             _maximumObservedConfirmedAge = 0;
             MaximumPayloadBytes = 0;
             LastError = null;
+            LastWarning = null;
         }
 
-        private bool TryDecode(byte[] bytes, out RecoveryCheckpoint checkpoint)
+        // Validates the readable header only. Placeholders mean "no checkpoint" and are not errors.
+        private bool TryDecode(byte[] bytes, out RecoveryEnvelope checkpoint)
         {
             checkpoint = null;
+            if (IsPlaceholder(bytes)) return false;
             try
             {
                 if (bytes == null || bytes.Length == 0 || MaximumPayloadBytes > 0 && bytes.Length > MaximumPayloadBytes)
                     throw new ArgumentException("Empty or oversized checkpoint.");
-                checkpoint = JsonConvert.DeserializeObject<RecoveryCheckpoint>(Encoding.UTF8.GetString(bytes), _settings);
+                checkpoint = JsonConvert.DeserializeObject<RecoveryEnvelope>(Encoding.UTF8.GetString(bytes), _settings);
+                if (checkpoint != null && checkpoint.Placeholder)
+                {
+                    checkpoint = null;
+                    return false;
+                }
                 if (checkpoint == null || checkpoint.SchemaVersion != SCHEMA_VERSION || checkpoint.AuthorityEpoch < 1 ||
-                    checkpoint.Revision < 1 || string.IsNullOrEmpty(checkpoint.SourceHostIdentity) || checkpoint.State == null ||
+                    checkpoint.Revision < 1 || string.IsNullOrEmpty(checkpoint.SourceHostIdentity) ||
                     checkpoint.RoomId != _handler.RecoveryRoomId)
                     throw new ArgumentException("Unknown schema, wrong room, or incomplete checkpoint.");
+                if (string.IsNullOrEmpty(checkpoint.KeyId) || string.IsNullOrEmpty(checkpoint.Iv) ||
+                    string.IsNullOrEmpty(checkpoint.Cipher) || string.IsNullOrEmpty(checkpoint.Mac))
+                    throw new ArgumentException("The checkpoint is not sealed.");
                 return true;
             }
             catch (Exception exception)

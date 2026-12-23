@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using System.Threading;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Security.Cryptography;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using Unity.Networking.Transport.Relay;
@@ -48,7 +49,6 @@ namespace NamePlaceThing.Session
         private TaskCompletionSource<string> _admission;
         private double _recoveryDeadline;
         private double _hostWaitDeadline;
-        private long _hostLossDetectedAt;
         private string _roomAuthority;
         private bool _migrationReady;
         private bool _authorityImported;
@@ -87,6 +87,32 @@ namespace NamePlaceThing.Session
         private const string GAME_VALUE = "name-place-thing-v1";
         private const string STATUS_KEY = "nptStatus";
         private const string ROUND_KEY = "nptRound";
+        // Private: only the room's host can set and read it. Each new authority stores a new key.
+        private const string RECOVERY_KEY = "nptRecoveryKey";
+        // The key a successor restored with. Storage stays sealed with it until that successor's first capture.
+        private const string RECOVERY_SEALING_KEY = "nptRecoverySealingKey";
+        private const int RECOVERY_KEY_BYTES = 32;
+        private const double RECOVERY_KEY_RETRY_SECONDS = 2;
+        private const double RECOVERY_KEY_REFRESH_SECONDS = 1;
+        private bool _refreshingRecoveryKey;
+        private double _nextRecoveryKeyRefresh;
+        private bool _recoveryKeyMissing;
+        // The SDK upload loop stops for good after one failed upload; see TickRecoveryUploadWatchdog.
+        private const double RECOVERY_UPLOAD_STALL_SECONDS = 3 * RECOVERY_UPLOAD_SECONDS + 10;
+        private int _uploadWatchGeneration = -1;
+        private long _uploadWatchCalls;
+        private double _uploadWatchSeenAt;
+        private bool _manualRecoveryUpload;
+        private bool _uploadingRecovery;
+        private double _nextManualRecoveryUpload;
+        private double _recoveryUploadBackoffUntil;
+        private int _recoveryUploadRateLimits;
+        // A host whose network dropped leaves the room so the Lobby elects another host.
+        private const double STEP_DOWN_RETRY_SECONDS = 2;
+        private bool _steppingDown;
+        private ISession _stepDownSession;
+        private Task _stepDownLeave;
+        private string _stepDownCode;
         public string RoomName => _session?.Name ?? string.Empty;
         public bool IsPrivate => _session?.IsPrivate ?? false;
         public int MaximumPlayers => _session?.MaxPlayers ?? 0;
@@ -297,6 +323,7 @@ namespace NamePlaceThing.Session
                     _handler?.OnRecoveryStorageLimit(info.MaxSize);
                     _nextRecoveryRead = Math.Max(_recoveryReadBackoffUntil,
                         Time.realtimeSinceStartupAsDouble + RECOVERY_READBACK_SECONDS);
+                    _ = PersistRecoveryKeyAsync(_session, generation);
                 }
                 if (isRecovery)
                 {
@@ -799,8 +826,7 @@ namespace NamePlaceThing.Session
                 session.Network.MigrationFailed -= OnMigrationFailed;
                 try
                 {
-                    if (session.IsHost) await session.AsHost().DeleteAsync();
-                    else await session.LeaveAsync();
+                    if (!await AwaitStepDownLeaveAsync(session)) await LeaveOrDeleteRoomAsync(session);
                 }
                 catch (Exception exception)
                 {
@@ -870,11 +896,12 @@ namespace NamePlaceThing.Session
 
         private void OnSessionHostChanged(string hostId)
         {
+            // A stepping-down former host only finishes leaving; it never runs the successor or client flow.
+            if (_steppingDown) return;
             if (_session == null || _roomAuthority == null || hostId == _roomAuthority) return;
             if (!_voluntaryTransfer && !_admitted && _hostWaitDeadline == 0) return;
             if (_pendingHost == hostId) return;
             _pendingHost = hostId;
-            if (_hostLossDetectedAt == 0) _hostLossDetectedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             _verifiedIdentities.Clear();
             _pendingRemovals.Clear();
             if (_transferAnnounced) _hostWaitDeadline = Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS;
@@ -884,7 +911,7 @@ namespace NamePlaceThing.Session
 
         private void OnSessionMigrated()
         {
-            if (_session == null || !IsMigrating || _hostWaitFailed) return;
+            if (_steppingDown || _session == null || !IsMigrating || _hostWaitFailed) return;
             _migrationReady = true;
             CurrentAttempt?.Record("host_migration", "network_rebound");
             if (_voluntaryTransfer) return;
@@ -898,11 +925,17 @@ namespace NamePlaceThing.Session
 
         private void OnMigrationFailed(SessionError error)
         {
+            if (_steppingDown) return;
             if (_hostWaitDeadline > 0) FailHostWait("The new host connection failed: " + error);
         }
 
         private void OnRemovedFromSession()
         {
+            if (_steppingDown)
+            {
+                CompleteStepDown(_session);
+                return;
+            }
             if (_hostWaitDeadline > 0) FailHostWait("The room ended before a host could restore the match.");
             else if (_connected) HandleDisconnect("session_removed");
         }
@@ -923,13 +956,14 @@ namespace NamePlaceThing.Session
         private void ClearHostWait()
         {
             _hostWaitDeadline = 0;
-            _hostLossDetectedAt = 0;
             _migrationReady = false;
             _authorityImported = false;
             _hostWaitFailed = false;
             _transferAnnounced = false;
             _pendingHost = null;
             _nextTransferReceipt = 0;
+            _steppingDown = false;
+            _recoveryKeyMissing = false;
         }
 
         private async void FailHostWait(string message)
@@ -960,7 +994,9 @@ namespace NamePlaceThing.Session
             var now = Time.realtimeSinceStartupAsDouble;
             if (now >= _hostWaitDeadline)
             {
-                FailHostWait("No host restored the match within 20 seconds.");
+                FailHostWait(_steppingDown ? "Connection lost, and the room couldn't be handed to another player in time." :
+                    _recoveryKeyMissing ? "The new host couldn't read the match's recovery key." :
+                    "No host restored the match within 20 seconds.");
                 return;
             }
             if (_voluntaryTransfer && _migrationReady && now >= _nextTransferReceipt)
@@ -972,7 +1008,17 @@ namespace NamePlaceThing.Session
             if (!_migrationReady || !CanRestoreAuthority) return;
             if (!_authorityImported)
             {
-                if (!_handler.OnRestoreAuthority(_roomAuthority, _hostLossDetectedAt))
+                // The previous host's private key may become visible only after a refresh as the new host.
+                if (!TryReadRecoveryKey(_session, RECOVERY_KEY, out var previousKey))
+                {
+                    _recoveryKeyMissing = true;
+                    RefreshForRecoveryKey(_session, _roomGeneration);
+                    return;
+                }
+                _recoveryKeyMissing = false;
+                var recoveryKeys = new List<byte[]> { previousKey };
+                if (TryReadRecoveryKey(_session, RECOVERY_SEALING_KEY, out var sealingKey)) recoveryKeys.Add(sealingKey);
+                if (!_handler.OnRestoreAuthority(_roomAuthority, recoveryKeys))
                 {
                     FailHostWait("The new host could not restore a recent complete checkpoint.");
                     return;
@@ -986,6 +1032,8 @@ namespace NamePlaceThing.Session
             if (!_handler.OnResumeAuthority(_roomAuthority, now >= _hostWaitDeadline - 3)) return;
             _roomAuthority = _session.Host;
             ClearHostWait();
+            // Rotate: the former host must not be able to read this authority's checkpoints.
+            if (_migrationData != null) _ = PersistRecoveryKeyAsync(_session, _roomGeneration, _handler.RestoredRecoveryKey);
         }
 
         private async Task ReadRecoveryStorageLimitAsync(ISession session, int generation)
@@ -1025,8 +1073,7 @@ namespace NamePlaceThing.Session
             if (networkStopped && (_voluntaryTransfer || _hostWaitDeadline > 0)) return;
             if (networkStopped && _admitted && session != null && session.IsHost)
             {
-                _hostLossDetectedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-                BeginHostWait("The room's host transport stopped. Waiting for the service to restore the connection.");
+                BeginStepDown(session);
                 return;
             }
             var hostTransportLost = _networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote ||
@@ -1034,7 +1081,6 @@ namespace NamePlaceThing.Session
             if (networkStopped && _admitted && session != null && !session.IsHost && string.IsNullOrEmpty(_removalReason) &&
                 (hostTransportLost || IsMigrating))
             {
-                _hostLossDetectedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
                 BeginHostWait("The host connection was lost.");
                 return;
             }
@@ -1238,6 +1284,7 @@ namespace NamePlaceThing.Session
         {
             _transportProbe.Tick();
             TickHostWait();
+            TickRecoveryUploadWatchdog();
             if (_migrationData == null || !IsRecoveryHost || _readingRecovery ||
                 _session.PlayerCount < 2 || Time.realtimeSinceStartupAsDouble < _nextRecoveryRead ||
                 Time.realtimeSinceStartupAsDouble < _recoveryReadBackoffUntil) return;
@@ -1283,6 +1330,260 @@ namespace NamePlaceThing.Session
                     var interval = _voluntaryTransfer ? TRANSFER_READBACK_SECONDS : RECOVERY_READBACK_SECONDS;
                     _nextRecoveryRead = Math.Max(_recoveryReadBackoffUntil, Time.realtimeSinceStartupAsDouble + interval);
                 }
+            }
+        }
+        #endregion
+
+        #region Host step-down
+        private void BeginStepDown(ISession session)
+        {
+            _steppingDown = true;
+            _stepDownSession = session;
+            _stepDownCode = session.Code;
+            BeginHostWait("Connection lost. Handing the room to another player…");
+            if (_hostWaitDeadline == 0)
+            {
+                _steppingDown = false;
+                return;
+            }
+            CurrentAttempt?.Record("host_step_down", "started");
+            StepDownAsync(session, _roomGeneration);
+        }
+
+        private bool IsSteppingDown(ISession session, int generation) => !_disposed && _steppingDown &&
+            _session == session && generation == _roomGeneration && _hostWaitDeadline > 0 && !_hostWaitFailed;
+
+        // Retries until the Lobby accepts the leave or the host-wait deadline runs FailHostWait.
+        private async void StepDownAsync(ISession session, int generation)
+        {
+            try
+            {
+                while (IsSteppingDown(session, generation))
+                {
+                    var leave = session.LeaveAsync();
+                    _stepDownLeave = leave;
+                    try
+                    {
+                        await leave;
+                        CompleteStepDown(session);
+                        return;
+                    }
+                    catch (Exception exception)
+                    {
+                        if (!IsSteppingDown(session, generation)) return;
+                        CurrentAttempt?.Record("host_step_down", "retry", detail: ConnectionAttempt.ExceptionDetail(exception));
+                    }
+                    await Task.Delay(TimeSpan.FromSeconds(STEP_DOWN_RETRY_SECONDS));
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!_disposed) Debug.LogWarning("Host step-down stopped: " + ConnectionAttempt.ExceptionDetail(exception), this);
+            }
+        }
+
+        // The room was left already, so only local state is released. Mirrors ReleaseRoomAsync without a service call.
+        private void CompleteStepDown(ISession session)
+        {
+            if (!_steppingDown || session == null || _session != session) return;
+            var code = _stepDownCode;
+            _roomGeneration++;
+            ClearHostWait();
+            _stepDownSession = null;
+            _stepDownLeave = null;
+            _stepDownCode = null;
+            _voluntaryTransfer = false;
+            _transferConfirmed = false;
+            _roomAuthority = null;
+            _verifiedIdentities.Clear();
+            _pendingRemovals.Clear();
+            _connected = false;
+            _admitted = false;
+            _clientAllocation = null;
+            _session = null;
+            session.RemovedFromSession -= OnRemovedFromSession;
+            session.SessionHostChanged -= OnSessionHostChanged;
+            session.SessionMigrated -= OnSessionMigrated;
+            session.Network.MigrationFailed -= OnMigrationFailed;
+            if (_networkManager != null && _networkManager.IsListening) _networkManager.Shutdown();
+            _busy = false;
+            CurrentAttempt?.Record("host_step_down", "completed");
+            Publish(ConnectionStatus.Disconnected, "You lost connection, so another player is now the host. Join again with code " +
+                code + " to keep playing.");
+        }
+
+        // If a step-down leave is in flight for this session, its outcome decides whether another service call is needed.
+        private async Task<bool> AwaitStepDownLeaveAsync(ISession session)
+        {
+            var leave = _stepDownLeave;
+            if (leave == null || !ReferenceEquals(_stepDownSession, session)) return false;
+            try
+            {
+                await leave;
+                return true;
+            }
+            catch { return false; }
+        }
+
+        // Never delete a room other players are still in: leaving lets the Lobby elect a new host.
+        private static Task LeaveOrDeleteRoomAsync(ISession session)
+        {
+            if (session.IsHost && session.PlayerCount <= 1) return session.AsHost().DeleteAsync();
+            return session.LeaveAsync();
+        }
+        #endregion
+
+        #region Recovery key
+        // Session owns the room property. Bootstrap receives the key only after the service stored it.
+        // A successor also keeps the key it restored with, so a later successor can still open storage
+        // if this one fails before its first own capture.
+        private async Task PersistRecoveryKeyAsync(ISession session, int generation, byte[] sealingKey = null)
+        {
+            var key = new byte[RECOVERY_KEY_BYTES];
+            using (var random = RandomNumberGenerator.Create()) random.GetBytes(key);
+            var rateLimits = 0;
+            while (IsRecoveryKeyOwner(session, generation))
+            {
+                var delay = RECOVERY_KEY_RETRY_SECONDS;
+                try
+                {
+                    var host = session.AsHost();
+                    host.SetProperty(RECOVERY_KEY, new SessionProperty(Convert.ToBase64String(key), VisibilityPropertyOptions.Private));
+                    if (sealingKey != null && sealingKey.Length == RECOVERY_KEY_BYTES)
+                        host.SetProperty(RECOVERY_SEALING_KEY,
+                            new SessionProperty(Convert.ToBase64String(sealingKey), VisibilityPropertyOptions.Private));
+                    await host.SavePropertiesAsync();
+                    if (!IsRecoveryKeyOwner(session, generation)) return;
+                    _handler?.OnRecoveryKeyReady(key);
+                    CurrentAttempt?.Record("recovery_key", "stored");
+                    return;
+                }
+                catch (Exception exception)
+                {
+                    if (!IsRecoveryKeyOwner(session, generation)) return;
+                    var service = exception as SessionException;
+                    if (service?.Error == SessionError.RateLimitExceeded)
+                    {
+                        rateLimits = Math.Min(3, rateLimits + 1);
+                        delay = Math.Min(MAX_READBACK_BACKOFF_SECONDS, RATE_LIMIT_BACKOFF_SECONDS * Math.Pow(2, rateLimits - 1));
+                    }
+                    Debug.LogWarning("Recovery key could not be saved; checkpoints wait until it is. " +
+                        ConnectionAttempt.ExceptionDetail(exception), this);
+                }
+                await Task.Delay(TimeSpan.FromSeconds(delay));
+            }
+        }
+
+        private bool IsRecoveryKeyOwner(ISession session, int generation) =>
+            !_disposed && _session == session && generation == _roomGeneration && session.IsHost;
+
+        private static bool TryReadRecoveryKey(ISession session, string property, out byte[] key)
+        {
+            key = null;
+            var text = ReadProperty(session?.Properties, property);
+            if (string.IsNullOrEmpty(text)) return false;
+            try { key = Convert.FromBase64String(text); }
+            catch (FormatException) { key = null; return false; }
+            return key.Length == RECOVERY_KEY_BYTES;
+        }
+
+        private async void RefreshForRecoveryKey(ISession session, int generation)
+        {
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (_refreshingRecoveryKey || now < _nextRecoveryKeyRefresh) return;
+            _refreshingRecoveryKey = true;
+            _nextRecoveryKeyRefresh = now + RECOVERY_KEY_REFRESH_SECONDS;
+            try { await session.RefreshAsync(); }
+            catch (Exception exception)
+            {
+                if (!_disposed && _session == session && generation == _roomGeneration)
+                    Debug.LogWarning("Room refresh for the recovery key failed: " + ConnectionAttempt.ExceptionDetail(exception), this);
+            }
+            finally { _refreshingRecoveryKey = false; }
+        }
+        #endregion
+
+        #region Recovery upload watchdog
+        // The SDK's upload loop reschedules only after a successful upload. If no Generate call is seen for
+        // RECOVERY_UPLOAD_STALL_SECONDS, the game uploads itself for the rest of this room generation.
+        private void TickRecoveryUploadWatchdog()
+        {
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (_migrationData == null || _handler == null || !IsRecoveryHost)
+            {
+                _uploadWatchGeneration = -1;
+                return;
+            }
+            if (_uploadWatchGeneration != _roomGeneration)
+            {
+                _uploadWatchGeneration = _roomGeneration;
+                _uploadWatchCalls = _handler.RecoveryGenerateCalls;
+                _uploadWatchSeenAt = now;
+                _manualRecoveryUpload = false;
+                _nextManualRecoveryUpload = 0;
+                _recoveryUploadBackoffUntil = 0;
+                _recoveryUploadRateLimits = 0;
+                return;
+            }
+            // The SDK skips Generate (without failing) while alone or not connected, so those times don't count.
+            var eligible = _session.PlayerCount >= 2 && _session.State == SessionState.Connected &&
+                !IsMigrating && _hostWaitDeadline == 0;
+            if (!_manualRecoveryUpload)
+            {
+                var calls = _handler.RecoveryGenerateCalls;
+                if (calls != _uploadWatchCalls || !eligible || _busy)
+                {
+                    _uploadWatchCalls = calls;
+                    _uploadWatchSeenAt = now;
+                    return;
+                }
+                if (now - _uploadWatchSeenAt < RECOVERY_UPLOAD_STALL_SECONDS) return;
+                _manualRecoveryUpload = true;
+                Debug.LogWarning("Recovery uploads stopped (no checkpoint request for " +
+                    RECOVERY_UPLOAD_STALL_SECONDS.ToString(CultureInfo.InvariantCulture) + " s). The game uploads checkpoints itself now.", this);
+                CurrentAttempt?.Record("recovery_upload", "manual_mode");
+            }
+            if (!eligible || _uploadingRecovery || now < _nextManualRecoveryUpload || now < _recoveryUploadBackoffUntil) return;
+            UploadRecoveryDataAsync(_session, _roomGeneration);
+        }
+
+        private async void UploadRecoveryDataAsync(ISession session, int generation)
+        {
+            _uploadingRecovery = true;
+            try
+            {
+                var bytes = _migrationData.Generate();
+                // Never replace stored data with a placeholder.
+                if (bytes == null || bytes.Length == 0 || _handler == null || _handler.IsRecoveryPlaceholder(bytes)) return;
+                await session.AsHost().SetHostMigrationDataAsync(bytes, TimeSpan.FromSeconds(10));
+                if (!_disposed && generation == _roomGeneration && _session == session)
+                {
+                    _recoveryUploadRateLimits = 0;
+                    _recoveryUploadBackoffUntil = 0;
+                }
+            }
+            catch (Exception exception)
+            {
+                if (!_disposed && generation == _roomGeneration && _session == session)
+                {
+                    var service = exception as SessionException;
+                    RecoveryStorageError = (service == null ? "" : service.Error + ": ") + exception.Message;
+                    if (service?.Error == SessionError.RateLimitExceeded)
+                    {
+                        _recoveryUploadRateLimits = Math.Min(3, _recoveryUploadRateLimits + 1);
+                        var backoff = Math.Min(MAX_READBACK_BACKOFF_SECONDS,
+                            RATE_LIMIT_BACKOFF_SECONDS * Math.Pow(2, _recoveryUploadRateLimits - 1));
+                        _recoveryUploadBackoffUntil = Time.realtimeSinceStartupAsDouble + backoff;
+                    }
+                    Debug.LogWarning("Manual recovery upload failed: " + RecoveryStorageError, this);
+                }
+            }
+            finally
+            {
+                _uploadingRecovery = false;
+                if (!_disposed && generation == _roomGeneration && _session == session)
+                    _nextManualRecoveryUpload = Math.Max(_recoveryUploadBackoffUntil,
+                        Time.realtimeSinceStartupAsDouble + RECOVERY_UPLOAD_SECONDS);
             }
         }
         #endregion

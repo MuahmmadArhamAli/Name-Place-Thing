@@ -56,7 +56,9 @@ namespace NamePlaceThing.Match
         private readonly Dictionary<ulong, PlayerProfile> _pendingProfiles = new();
         private ReviewSystem _review;
         private bool _roundResultPublished;
+        private double _nextReviewCompleteRetry;
         private const double SCOREBOARD_SECONDS = 15;
+        private const double REVIEW_COMPLETE_RETRY_SECONDS = 1;
 
         public double ServerTime => NetworkManager == null ? 0 : NetworkManager.ServerTime.Time;
 
@@ -86,6 +88,7 @@ namespace NamePlaceThing.Match
                 _roundRules = null;
                 _review = null;
                 _roundResultPublished = false;
+                _nextReviewCompleteRetry = 0;
                 _roundParticipantIdentities.Clear();
                 _publicScorerKeys.Clear();
                 _publicProfiles.Clear();
@@ -879,6 +882,7 @@ namespace NamePlaceThing.Match
         {
             if (_roundRules == null) return;
             if (_snapshot.Phase == MatchPhase.Review) { AdvanceReview(now); return; }
+            if (_snapshot.Phase == MatchPhase.ReviewComplete) { RetryReviewComplete(now); return; }
             if (_snapshot.Phase == MatchPhase.RoundScoreboard)
             {
                 if (now >= _snapshot.ScoreboardDeadline) BeginNextRound();
@@ -890,6 +894,17 @@ namespace NamePlaceThing.Match
                 SynchronizeRound();
                 PublishState();
             }
+        }
+
+        // A failed result publication leaves the match here until the owner publishes it.
+        private void RetryReviewComplete(double now)
+        {
+            if (_roundResultPublished || now < _nextReviewCompleteRetry) return;
+            _nextReviewCompleteRetry = now + REVIEW_COMPLETE_RETRY_SECONDS;
+            var completedCount = _snapshot.CompletedCategories.Length;
+            _handler?.OnReviewComplete(_snapshot.CurrentRound);
+            if (_snapshot.Phase != MatchPhase.ReviewComplete || _snapshot.CompletedCategories.Length != completedCount)
+                PublishState();
         }
 
         public void SetWritingDone(bool done) { if (IsSpawned) SetWritingDoneRpc(_snapshot.CurrentRound, done); }
@@ -975,12 +990,12 @@ namespace NamePlaceThing.Match
         // Milestone 4 calls this only after review has completed. Never exposed as an RPC.
         public bool PublishCategoryScore(CategoryScoreResult result, LockedCategoryResult locked)
         {
-            if (!IsSpawned || !IsServer || result == null || locked == null || _snapshot.Phase != MatchPhase.Review ||
-                result.Round != _snapshot.CurrentRound || _snapshot.Review == null ||
-                result.CategoryId != _snapshot.Review.CategoryId || locked.Round != result.Round ||
-                locked.CategoryId != result.CategoryId) return false;
-            foreach (var prior in _snapshot.CompletedCategories)
-                if (prior.CategoryId == result.CategoryId) return false;
+            if (!IsSpawned || !IsServer || result == null || locked == null ||
+                _snapshot.Phase != MatchPhase.Review && _snapshot.Phase != MatchPhase.ReviewComplete ||
+                result.Round != _snapshot.CurrentRound || locked.Round != result.Round ||
+                locked.CategoryId != result.CategoryId ||
+                !Array.Exists(_snapshot.Settings.Categories, category => category.Id == result.CategoryId)) return false;
+            if (HasPublishedCategory(result.Round, result.CategoryId)) return false;
             var completed = CategoryScoreSnapshot.Create(result, locked, _publicScorerKeys, _publicProfiles);
             if (completed == null) return false;
             var completedCategories = new List<CategoryScoreSnapshot>(_snapshot.CompletedCategories);
@@ -988,6 +1003,10 @@ namespace NamePlaceThing.Match
             _snapshot.CompletedCategories = completedCategories.ToArray();
             return true;
         }
+
+        public bool HasPublishedCategory(int round, string categoryId) =>
+            round == _snapshot.CurrentRound &&
+            Array.Exists(_snapshot.CompletedCategories, completed => completed.CategoryId == categoryId);
 
         public bool MarkRoundResultPublished(int round, ScoreRow[] standings)
         {
@@ -1486,6 +1505,7 @@ namespace NamePlaceThing.Match
             _recoveryPausedAt = now;
             foreach (var identity in new List<string>(_publicProfiles.Keys))
                 StoreProfile(identity, _publicProfiles[identity]);
+            _nextReviewCompleteRetry = 0;
             AddPlayer(Unity.Netcode.NetworkManager.ServerClientId);
         }
 
