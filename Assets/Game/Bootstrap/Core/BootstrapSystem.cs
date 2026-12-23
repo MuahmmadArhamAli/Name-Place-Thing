@@ -62,6 +62,12 @@ namespace NamePlaceThing.Bootstrap
         private HistoryRound _historyDetail;
         private bool _historyLoading;
         private string _historyError;
+        private const string PROFILE_NAME_KEY = "Profile.Name";
+        private const string PROFILE_FACE_KEY = "Profile.Face";
+        private const string PROFILE_COLOR_KEY = "Profile.Color";
+        private PlayerProfile _localProfile;
+        private bool _hasSavedProfile;
+        private bool _profileSubmissionPending;
 
         private void Awake()
         {
@@ -78,6 +84,7 @@ namespace NamePlaceThing.Bootstrap
             Session.Initialize(this, NetworkManager);
             Match.Initialize(this);
             _drafts = new DraftSystem(this);
+            LoadProfile();
             View.Initialize(this);
             _initialized = true;
             Render();
@@ -161,6 +168,7 @@ namespace NamePlaceThing.Bootstrap
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
             if (!CanSendIntent()) return;
+            SubmitPendingProfile();
             _drafts.Tick(Time.unscaledTimeAsDouble);
             View.RenderClock(Match.ServerTime);
         }
@@ -219,7 +227,47 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         public void RetryPublication() { if (_publicationFailed) PublishOngoing(); }
+        public void SetProfile(PlayerProfile profile)
+        {
+            if (!_initialized) return;
+            SaveProfile(PlayerProfileRules.Sanitize(profile));
+            // Outside a connected room this stays pending until the local player is admitted.
+            _profileSubmissionPending = true;
+            SubmitPendingProfile();
+            Render();
+        }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
+        #endregion
+
+        #region Local profile
+        private void LoadProfile()
+        {
+            _hasSavedProfile = PlayerPrefs.HasKey(PROFILE_NAME_KEY);
+            var saved = new PlayerProfile
+            {
+                Name = PlayerPrefs.GetString(PROFILE_NAME_KEY, PlayerProfileRules.DEFAULT_NAME),
+                Face = PlayerPrefs.GetString(PROFILE_FACE_KEY, PlayerProfileRules.DEFAULT_FACE),
+                Color = PlayerPrefs.GetInt(PROFILE_COLOR_KEY, 0)
+            };
+            _localProfile = PlayerProfileRules.Sanitize(saved);
+        }
+
+        private void SaveProfile(PlayerProfile profile)
+        {
+            _localProfile = profile;
+            _hasSavedProfile = true;
+            PlayerPrefs.SetString(PROFILE_NAME_KEY, profile.Name);
+            PlayerPrefs.SetString(PROFILE_FACE_KEY, profile.Face);
+            PlayerPrefs.SetInt(PROFILE_COLOR_KEY, profile.Color);
+            PlayerPrefs.Save();
+        }
+
+        private void SubmitPendingProfile()
+        {
+            if (!_profileSubmissionPending || !CanSendIntent() || !Match.IsSpawned) return;
+            _profileSubmissionPending = false;
+            Match.SubmitProfile(_localProfile);
+        }
         #endregion
 
         #region Child reports
@@ -231,6 +279,7 @@ namespace NamePlaceThing.Bootstrap
                 {
                     _status = ConnectionStatus.Connected;
                     _sessionConnected = true;
+                    _profileSubmissionPending = true;
                 }
                 _message = message;
                 Render();
@@ -495,6 +544,8 @@ namespace NamePlaceThing.Bootstrap
                 {
                     if (!Session.ConfirmAdmission()) return;
                     _status = ConnectionStatus.Connected;
+                    // Sent from Update: admission can be reported from inside the server's own publication.
+                    _profileSubmissionPending = true;
                     _roomsRefreshFailed = false;
                     _message = "Connected.";
                     var attempt = Session.CurrentAttempt;
@@ -661,7 +712,7 @@ namespace NamePlaceThing.Bootstrap
                 _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
-                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText);
+                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile);
             View.Render(presentation);
         }
         #endregion

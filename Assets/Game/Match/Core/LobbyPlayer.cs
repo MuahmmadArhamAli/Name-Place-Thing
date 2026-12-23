@@ -8,6 +8,8 @@ namespace NamePlaceThing.Match
         public ulong ClientId;
         public string PlayerKey;
         public string DisplayName;
+        public string AvatarFace;
+        public int AvatarColor;
         public bool IsHost;
         public bool IsReady;
     }

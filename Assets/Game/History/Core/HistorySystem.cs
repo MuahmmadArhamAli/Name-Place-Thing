@@ -73,7 +73,11 @@ namespace NamePlaceThing.History
                 category.Label = project(category.Label);
                 category.Result.ProjectDisplayText(project);
             }
-            foreach (var row in record.Standings) row.DisplayName = project(row.DisplayName);
+            foreach (var row in record.Standings)
+            {
+                row.DisplayName = project(row.DisplayName);
+                row.AvatarFace = project(row.AvatarFace);
+            }
 
             json = JsonUtility.ToJson(record);
             _projected.Add(round, json);

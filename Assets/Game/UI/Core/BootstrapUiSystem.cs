@@ -16,7 +16,7 @@ using UnityEngine.EventSystems;
 
 namespace NamePlaceThing.UI
 {
-    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler
+    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler
     {
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
         private const float TAB_ICON_LIFT = 12f;
@@ -37,6 +37,10 @@ namespace NamePlaceThing.UI
         [SerializeField] private GameObject EntryPanel;
         [SerializeField] private GameObject MainMenu;
         [SerializeField] private GameObject[] EntrySubpages;
+        [SerializeField] private ProfilePage ProfilePage;
+        [SerializeField] private Button HostMenuButton;
+        [SerializeField] private Button FindMenuButton;
+        [SerializeField] private Button JoinMenuButton;
         [SerializeField] private GameObject LoadingPanel;
         [SerializeField] private RectTransform LoadingSpinner;
         [SerializeField] private TMP_Text LoadingCaption;
@@ -152,6 +156,7 @@ namespace NamePlaceThing.UI
         private readonly HashSet<ulong> _readyPlayers = new();
         private readonly List<Transform> _waitingIcons = new();
         private GameObject _shownSubpage;
+        private GameObject _profileDestination;
         private Color _clockColor;
         private int _clockSecond;
         private int _shownCapacity;
@@ -231,6 +236,7 @@ namespace NamePlaceThing.UI
                 ShowRoomTool(false, true);
                 OpenHistoryRound(round);
             });
+            InitializeProfilePage();
             HostButton.onClick.AddListener(() => Host(false));
             PrivateHostButton.onClick.AddListener(() => Host(true));
             JoinButton.onClick.AddListener(() =>
@@ -341,6 +347,7 @@ namespace NamePlaceThing.UI
             SetInputAvailable(RoomNameInput, !busy);
             CapacitySlider.interactable = !busy;
             SetInputAvailable(JoinCodeInput, !busy);
+            ProfilePage.SetAvailable(!busy);
             RefreshButton.interactable = !busy && !presentation.RoomsLoading;
             RenderRooms(presentation, busy);
             if (connected && presentation.Lobby != null && presentation.Lobby.Settings != null)
@@ -467,6 +474,8 @@ namespace NamePlaceThing.UI
         {
             if (MainMenu == null) return;
             foreach (var page in EntrySubpages) SetInputPanel(page, false);
+            SetInputPanel(ProfilePage.gameObject, false);
+            _profileDestination = null;
             MainMenu.SetActive(true);
             _shownSubpage = null;
             var scroll = EntryPanel.GetComponent<ScrollRect>();
@@ -811,11 +820,12 @@ namespace NamePlaceThing.UI
                     }
                     header.interactable = false;
                     header.targetGraphic.enabled = false;
-                    SetRowLabel(header, "Answer", answer.AuthorDisplayName);
+                    SetRowLabel(header, "Answer", DisplayNameOrDefault(answer.AuthorDisplayName));
+                    SetRowAvatar(header, answer.AuthorAvatarFace, answer.AuthorAvatarColor);
                     SetRowLabel(header, "Status", null);
                     SetRowLabel(header, "Votes", null);
                     SetRowPart(header, "Votes Pill", false);
-                    SetRowPart(header, "Author Icon", true);
+                    SetRowPart(header, "Author Icon", false);
                 }
                 bool newRow = !_reviewRows.TryGetValue(answer.AnswerId, out var row);
                 if (newRow)
@@ -846,6 +856,7 @@ namespace NamePlaceThing.UI
                 SetRowLabel(row, "Votes", answer.InvalidVotes + "/" + threshold);
                 SetRowPart(row, "Votes Pill", true);
                 SetRowPart(row, "Author Icon", false);
+                SetRowPart(row, "Avatar", false);
                 var rowCard = row.targetGraphic as Image;
                 Color cardColor = answer.IsValid ? Color.white : new Color32(255, 214, 214, 255);
                 if (rowCard != null)
@@ -869,10 +880,11 @@ namespace NamePlaceThing.UI
                     }
                     row.interactable = false;
                     var player = lobby.Players.FirstOrDefault(item => item.ClientId == participant.ClientId);
-                    SetRowLabel(row, "Answer", player?.DisplayName ?? "Player " + participant.ClientId);
+                    SetRowLabel(row, "Answer", DisplayNameOrDefault(player?.DisplayName));
                     SetRowLabel(row, "Status", "No answer");
                     SetRowPart(row, "Votes Pill", false);
-                    SetRowPart(row, "Author Icon", true);
+                    SetRowPart(row, "Author Icon", false);
+                    SetRowAvatar(row, player?.AvatarFace, player?.AvatarColor ?? 0);
                 }
             CompletedCategories.text += FormatCompletedCategories(lobby);
             if (newCategory) AnimateReviewCategory();
@@ -913,14 +925,15 @@ namespace NamePlaceThing.UI
                 lines.AppendLine(scorer.Rank + ". " + scorer.DisplayName + "   +" +
                     scorer.RoundPoints + "   " + scorer.TotalPoints + " pts");
             var scores = lines.ToString();
+            string scoreRowsKey = scores + string.Join(";", lobby.Standings.Select(scorer => scorer.AvatarFace + "|" + scorer.AvatarColor));
             if (ScoreRowTemplate == null) ResultsStandings.text = scores;
             else
             {
                 ResultsStandings.text = "Leaderboard";
                 ScoreRowTemplate.parent.gameObject.SetActive(true);
-                if (_scoreRowsKey != scores)
+                if (_scoreRowsKey != scoreRowsKey)
                 {
-                    _scoreRowsKey = scores;
+                    _scoreRowsKey = scoreRowsKey;
                     // A running reveal holds the old rows.
                     _scoreReveal.Complete();
                     foreach (Transform child in ScoreRowTemplate.parent)
@@ -934,6 +947,7 @@ namespace NamePlaceThing.UI
                         var row = Instantiate(ScoreRowTemplate, ScoreRowTemplate.parent);
                         SetRowLabel(row, "Rank", scorer.Rank.ToString());
                         SetRowLabel(row, "Name", scorer.DisplayName);
+                        SetRowAvatar(row, scorer.AvatarFace, scorer.AvatarColor);
                         SetRowLabel(row, "Round Points", "+" + scorer.RoundPoints);
                         SetRowLabel(row, "Total", scorer.TotalPoints.ToString());
                         var badge = FindPart(row, "Rank Badge")?.GetComponent<Image>();
@@ -1031,7 +1045,7 @@ namespace NamePlaceThing.UI
         private void RenderRoster(BootstrapPresentation presentation)
         {
             var lobby = presentation.Lobby;
-            string key = presentation.IsHost + ":" + string.Join(";", lobby.Players.Select(p => p.ClientId + p.DisplayName + p.IsReady + p.IsHost));
+            string key = presentation.IsHost + ":" + string.Join(";", lobby.Players.Select(p => p.ClientId + "|" + p.DisplayName + "|" + p.AvatarFace + "|" + p.AvatarColor + "|" + p.IsReady + p.IsHost));
             if (key == _rosterJson) return;
             _rosterJson = key;
             ClearRows(Roster, PlayerTemplate);
@@ -1046,8 +1060,9 @@ namespace NamePlaceThing.UI
                 bool isLocal = player.ClientId == presentation.LocalClientId;
                 SetRowLabel(row, "Name", player.DisplayName + (isLocal ? " (You)" : string.Empty));
                 SetRowLabel(row, "Hint", canKick ? "Tap to remove" : null);
+                SetRowAvatar(row, player.AvatarFace, player.AvatarColor);
                 SetRowPart(row, "Host Icon", player.IsHost);
-                SetRowPart(row, "Player Icon", !player.IsHost);
+                SetRowPart(row, "Player Icon", false);
                 SetRowPart(row, "Ready Icon", player.IsReady);
                 SetRowPart(row, "Waiting Icon", !player.IsReady);
                 row.interactable = canKick;
@@ -1202,6 +1217,7 @@ namespace NamePlaceThing.UI
                 }
                 row.transform.SetSiblingIndex(i + 3);
                 SetRowLabel(row, "Author", message.Author);
+                SetRowAvatar(row, message.AuthorFace, message.AuthorColor);
                 SetRowLabel(row, "Body", message.Text);
             }
             Canvas.ForceUpdateCanvases();
@@ -1422,6 +1438,21 @@ namespace NamePlaceThing.UI
             part.gameObject.SetActive(!string.IsNullOrEmpty(value));
         }
 
+        private static void SetRowAvatar(Component row, string face, int color)
+        {
+            var part = FindPart(row.transform, "Avatar");
+            if (part == null) return;
+
+            part.gameObject.SetActive(true);
+            var avatar = part.GetComponent<AvatarView>();
+            if (avatar != null) avatar.Render(face, color);
+        }
+
+        private static string DisplayNameOrDefault(string displayName)
+        {
+            return string.IsNullOrEmpty(displayName) ? PlayerProfileRules.DEFAULT_NAME : displayName;
+        }
+
         private static void SetRowPart(Component row, string partName, bool active)
         {
             var part = FindPart(row.transform, partName);
@@ -1558,6 +1589,7 @@ namespace NamePlaceThing.UI
         private void AnimateSubpageEntrance()
         {
             var subpage = EntrySubpages.FirstOrDefault(page => page.activeInHierarchy);
+            if (subpage == null && ProfilePage.gameObject.activeInHierarchy) subpage = ProfilePage.gameObject;
             if (subpage == _shownSubpage) return;
 
             _shownSubpage = subpage;
@@ -1638,6 +1670,42 @@ namespace NamePlaceThing.UI
         #endregion
 
         #region Player Intent
+        private void InitializeProfilePage()
+        {
+            ProfilePage.Initialize(this);
+            HostMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[0]));
+            FindMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[1]));
+            JoinMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[2]));
+        }
+
+        private void ShowProfilePage(GameObject destination)
+        {
+            _profileDestination = destination;
+            MainMenu.SetActive(false);
+            foreach (var page in EntrySubpages) SetInputPanel(page, false);
+            var profile = _presentation.LocalProfile;
+            // First-time players start with an empty name so they type their own.
+            if (!_presentation.HasSavedProfile)
+                profile = new PlayerProfile { Name = string.Empty, Face = PlayerProfileRules.DEFAULT_FACE, Color = 0 };
+            ProfilePage.Show(profile);
+            SetInputPanel(ProfilePage.gameObject, true);
+        }
+
+        public void OnProfileConfirmed(PlayerProfile profile)
+        {
+            _handler.SetProfile(profile);
+            var destination = _profileDestination;
+            if (destination == null) return;
+
+            SetInputPanel(ProfilePage.gameObject, false);
+            SetInputPanel(destination, true);
+        }
+
+        public void OnProfileCancelled()
+        {
+            ReturnToMainMenu();
+        }
+
         private void Host(bool isPrivate)
         {
             _entryValidation = null;

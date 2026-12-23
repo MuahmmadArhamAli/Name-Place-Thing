@@ -51,7 +51,9 @@ namespace NamePlaceThing.Match
         private int _notifiedLockedRound;
         private Dictionary<ulong, string> _roundParticipantIdentities = new();
         private readonly Dictionary<string, string> _publicScorerKeys = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, string> _publicScorerLabels = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, PlayerProfile> _publicProfiles = new(StringComparer.Ordinal);
+        // Latest submission per connection that could not be applied yet (not admitted, or recovery paused).
+        private readonly Dictionary<ulong, PlayerProfile> _pendingProfiles = new();
         private ReviewSystem _review;
         private bool _roundResultPublished;
         private const double SCOREBOARD_SECONDS = 15;
@@ -86,7 +88,8 @@ namespace NamePlaceThing.Match
                 _roundResultPublished = false;
                 _roundParticipantIdentities.Clear();
                 _publicScorerKeys.Clear();
-                _publicScorerLabels.Clear();
+                _publicProfiles.Clear();
+                _pendingProfiles.Clear();
                 _notifiedLockedRound = 0;
                 NetworkManager.OnClientConnectedCallback += OnClientConnected;
                 NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
@@ -127,7 +130,8 @@ namespace NamePlaceThing.Match
             _roundResultPublished = false;
             _roundParticipantIdentities.Clear();
             _publicScorerKeys.Clear();
-            _publicScorerLabels.Clear();
+            _publicProfiles.Clear();
+            _pendingProfiles.Clear();
             _handler?.OnMatchChanged(_snapshot);
         }
 
@@ -156,6 +160,7 @@ namespace NamePlaceThing.Match
         {
             _identityChallenges.Remove(clientId);
             _verifyingIdentities.Remove(clientId);
+            _pendingProfiles.Remove(clientId);
             if (_connectionProbes.Remove(clientId, out var probe)) probe.Response.TrySetResult(false);
             RemovePlayer(clientId, allowReturn: true);
         }
@@ -243,14 +248,16 @@ namespace NamePlaceThing.Match
             {
                 playerKey = "scorer-" + (_publicScorerKeys.Count + 1);
                 _publicScorerKeys.Add(identity, playerKey);
-                _publicScorerLabels.Add(identity, isHost ? "Host" : "Player " + clientId);
             }
+            if (!_publicProfiles.ContainsKey(identity)) _publicProfiles.Add(identity, PlayerProfileRules.CreateDefault());
+            var profile = _publicProfiles[identity];
             var players = new List<LobbyPlayer>(_snapshot.Players);
             players.Add(new LobbyPlayer { ClientId = clientId, IsHost = isHost, PlayerKey = playerKey,
-                DisplayName = _publicScorerLabels[identity] });
+                DisplayName = profile.Name, AvatarFace = profile.Face, AvatarColor = profile.Color });
             _admittedIdentities.Add(clientId, identity);
             if (!_joinOrder.ContainsKey(identity)) _joinOrder.Add(identity, _joinOrder.Count + 1);
             _snapshot.Players = players.ToArray();
+            ApplyPendingProfile(clientId);
             if (!_recoveryPaused)
             {
                 RestoreRoundSlot(clientId, identity, ServerTime);
@@ -438,6 +445,97 @@ namespace NamePlaceThing.Match
         }
         #endregion
 
+        #region Player profiles
+        public void SubmitProfile(PlayerProfile profile)
+        {
+            if (!IsSpawned) return;
+            profile = PlayerProfileRules.Sanitize(profile);
+            if (IsServer) ReceiveProfile(Unity.Netcode.NetworkManager.ServerClientId, profile);
+            else SubmitProfileRpc(profile.Name, profile.Face, profile.Color);
+        }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void SubmitProfileRpc(string name, string face, int color, RpcParams rpcParams = default)
+        {
+            var profile = new PlayerProfile { Name = name, Face = face, Color = color };
+            ReceiveProfile(rpcParams.Receive.SenderClientId, PlayerProfileRules.Sanitize(profile));
+        }
+
+        private void ReceiveProfile(ulong clientId, PlayerProfile profile)
+        {
+            _pendingProfiles[clientId] = profile;
+            if (ApplyPendingProfile(clientId)) PublishState();
+        }
+
+        // Returns true when the public state changed. An unadmitted sender's profile stays held.
+        private bool ApplyPendingProfile(ulong clientId)
+        {
+            if (!_pendingProfiles.TryGetValue(clientId, out var profile) ||
+                !TryGetAdmittedIdentity(clientId, out var identity)) return false;
+            _pendingProfiles.Remove(clientId);
+            var current = ProfileFor(identity);
+            if (current.Name == profile.Name && current.Face == profile.Face && current.Color == profile.Color) return false;
+            StoreProfile(identity, profile);
+            return true;
+        }
+
+        private void ApplyPendingProfiles()
+        {
+            foreach (var clientId in new List<ulong>(_admittedIdentities.Keys)) ApplyPendingProfile(clientId);
+        }
+
+        private PlayerProfile ProfileFor(string identity)
+        {
+            return _publicProfiles.TryGetValue(identity, out var profile) ? profile : PlayerProfileRules.CreateDefault();
+        }
+
+        // Also rewrites every live row that already names this player. Published history and sent chat stay as written.
+        private void StoreProfile(string identity, PlayerProfile profile)
+        {
+            _publicProfiles[identity] = profile;
+            if (!_publicScorerKeys.TryGetValue(identity, out var key)) return;
+            foreach (var player in _snapshot.Players)
+            {
+                if (player.PlayerKey != key) continue;
+                player.DisplayName = profile.Name;
+                player.AvatarFace = profile.Face;
+                player.AvatarColor = profile.Color;
+            }
+            foreach (var row in _snapshot.Standings)
+            {
+                if (row.PlayerKey != key) continue;
+                row.DisplayName = profile.Name;
+                row.AvatarFace = profile.Face;
+                row.AvatarColor = profile.Color;
+            }
+            foreach (var category in _snapshot.CompletedCategories)
+            {
+                foreach (var award in category.Awards)
+                {
+                    if (award.PlayerKey != key) continue;
+                    award.DisplayName = profile.Name;
+                    award.AvatarFace = profile.Face;
+                    award.AvatarColor = profile.Color;
+                }
+                foreach (var decision in category.Decisions)
+                {
+                    if (decision.PlayerKey != key) continue;
+                    decision.DisplayName = profile.Name;
+                    decision.AvatarFace = profile.Face;
+                    decision.AvatarColor = profile.Color;
+                }
+            }
+            if (_snapshot.Review == null) return;
+            foreach (var answer in _snapshot.Review.Answers)
+            {
+                if (!_roundParticipantIdentities.TryGetValue(answer.AuthorClientId, out var author) || author != identity) continue;
+                answer.AuthorDisplayName = profile.Name;
+                answer.AuthorAvatarFace = profile.Face;
+                answer.AuthorAvatarColor = profile.Color;
+            }
+        }
+        #endregion
+
         #region Lobby commands
         public void SetReady(bool ready) { if (IsSpawned) SetReadyRpc(ready); }
         public void UpdateSettings(LobbySettings settings)
@@ -528,6 +626,7 @@ namespace NamePlaceThing.Match
                 RemovePlayer(clientId, allowReturn: false);
                 return;
             }
+            ApplyPendingProfile(clientId);
             PublishState();
             if (TryGetAdmittedIdentity(clientId, out _) && _chat.TryGetStart(clientId, out var start))
                 SendChatRange(start, _chat.Count, new List<ulong> { clientId });
@@ -580,7 +679,7 @@ namespace NamePlaceThing.Match
                 ReplyToChatSend(sender, request, "Chat requires a verified room identity. Rejoin if this continues.");
                 return;
             }
-            if (!_chat.TryAccept(identity, author.DisplayName, text, ServerTime, out var error))
+            if (!_chat.TryAccept(identity, ProfileFor(identity), text, ServerTime, out var error))
             {
                 ReplyToChatSend(sender, request, error);
                 return;
@@ -882,7 +981,7 @@ namespace NamePlaceThing.Match
                 locked.CategoryId != result.CategoryId) return false;
             foreach (var prior in _snapshot.CompletedCategories)
                 if (prior.CategoryId == result.CategoryId) return false;
-            var completed = CategoryScoreSnapshot.Create(result, locked, _publicScorerKeys, _publicScorerLabels);
+            var completed = CategoryScoreSnapshot.Create(result, locked, _publicScorerKeys, _publicProfiles);
             if (completed == null) return false;
             var completedCategories = new List<CategoryScoreSnapshot>(_snapshot.CompletedCategories);
             completedCategories.Add(completed);
@@ -899,8 +998,9 @@ namespace NamePlaceThing.Match
             for (int i = 0; i < standings.Length; i++)
             {
                 if (!_publicScorerKeys.TryGetValue(standings[i].Identity, out string key)) return false;
+                var profile = ProfileFor(standings[i].Identity);
                 publicRows[i] = new ScoreRowSnapshot { PlayerKey = key,
-                    DisplayName = _publicScorerLabels[standings[i].Identity],
+                    DisplayName = profile.Name, AvatarFace = profile.Face, AvatarColor = profile.Color,
                     RoundPoints = standings[i].RoundPoints, TotalPoints = standings[i].TotalPoints,
                     Rank = standings[i].Rank };
             }
@@ -1116,7 +1216,10 @@ namespace NamePlaceThing.Match
             foreach (var answer in review.Answers)
             {
                 if (!_roundParticipantIdentities.TryGetValue(answer.AuthorClientId, out var identity)) continue;
-                answer.AuthorDisplayName = _publicScorerLabels[identity];
+                var profile = ProfileFor(identity);
+                answer.AuthorDisplayName = profile.Name;
+                answer.AuthorAvatarFace = profile.Face;
+                answer.AuthorAvatarColor = profile.Color;
             }
             return review;
         }
@@ -1255,6 +1358,7 @@ namespace NamePlaceThing.Match
             _recoveryPaused = false;
             foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))
                 if (!NetworkManager.ConnectedClients.ContainsKey(clientId)) RemovePlayer(clientId, allowReturn: true);
+            ApplyPendingProfiles();
             NotifyHostTransferCancelledRpc();
             PublishState();
         }
@@ -1314,7 +1418,7 @@ namespace NamePlaceThing.Match
             }
             return RecoveryJson.Capture(new { Snapshot = snapshot, MaximumPlayers = _maximumPlayers,
                 Admitted = _admittedIdentities, Participants = _roundParticipantIdentities,
-                ScorerKeys = _publicScorerKeys, ScorerLabels = _publicScorerLabels, JoinOrder = _joinOrder, FormerHosts = _formerHosts,
+                ScorerKeys = _publicScorerKeys, Profiles = _publicProfiles, JoinOrder = _joinOrder, FormerHosts = _formerHosts,
                 ReturnSlots = slots, NotifiedLockedRound = _notifiedLockedRound, ResultPublished = _roundResultPublished,
                 Round = _roundRules?.ExportRecovery(now), Review = _review?.ExportRecovery(now),
                 Chat = _chat.ExportRecovery(), History = _history.ExportRecovery() });
@@ -1337,7 +1441,10 @@ namespace NamePlaceThing.Match
             var admitted = RecoveryJson.Read<Dictionary<ulong, string>>(state, "Admitted");
             var participants = RecoveryJson.Read<Dictionary<ulong, string>>(state, "Participants");
             var keys = RecoveryJson.Read<Dictionary<string, string>>(state, "ScorerKeys");
-            var labels = RecoveryJson.Read<Dictionary<string, string>>(state, "ScorerLabels");
+            // Checkpoints captured before profiles existed have none; those players get the defaults.
+            var profiles = state["Profiles"] != null
+                ? RecoveryJson.Read<Dictionary<string, PlayerProfile>>(state, "Profiles")
+                : new Dictionary<string, PlayerProfile>();
             var slots = RecoveryJson.Read<Dictionary<string, RoundReturnSlot>>(state, "ReturnSlots");
             snapshot.ScoreboardDeadline += now;
             if (snapshot.Round != null && snapshot.Round.HasDeadline) snapshot.Round.Deadline += now;
@@ -1358,7 +1465,10 @@ namespace NamePlaceThing.Match
             chat.ClearRecipients();
             RecoveryJson.Replace(_roundParticipantIdentities, participants);
             RecoveryJson.Replace(_publicScorerKeys, keys);
-            RecoveryJson.Replace(_publicScorerLabels, labels);
+            _publicProfiles.Clear();
+            foreach (var identity in keys.Keys)
+                _publicProfiles.Add(identity, profiles.TryGetValue(identity, out var saved)
+                    ? PlayerProfileRules.Sanitize(saved) : PlayerProfileRules.CreateDefault());
             _roundReturnSlots.Clear();
             foreach (var pair in slots)
             {
@@ -1374,6 +1484,8 @@ namespace NamePlaceThing.Match
             _pendingKicks.Clear();
             _recoveryPaused = true;
             _recoveryPausedAt = now;
+            foreach (var identity in new List<string>(_publicProfiles.Keys))
+                StoreProfile(identity, _publicProfiles[identity]);
             AddPlayer(Unity.Netcode.NetworkManager.ServerClientId);
         }
 
@@ -1420,6 +1532,7 @@ namespace NamePlaceThing.Match
             _savedAdmissions = null;
             ShiftRecoveryClock();
             _recoveryPaused = false;
+            ApplyPendingProfiles();
             SynchronizeRound();
             foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))
                 PublishAdmission(clientId);

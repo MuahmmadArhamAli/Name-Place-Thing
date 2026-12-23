@@ -1,3 +1,4 @@
+using NamePlaceThing.Match;
 using NamePlaceThing.Recovery;
 using Newtonsoft.Json.Linq;
 using System;
@@ -62,7 +63,8 @@ namespace NamePlaceThing.Review
                     // Public IDs contain only round, category and frozen round client ID, never service identity.
                     var id = _round + ":" + _categories[_index].Length + ":" + _categories[_index] + ":" +
                         authorClientId + ":" + ordinal++;
-                    lines.Add(new ReviewAnswerSnapshot { AnswerId = id, AuthorDisplayName = "Player " + authorClientId,
+                    lines.Add(new ReviewAnswerSnapshot { AnswerId = id, AuthorDisplayName = PlayerProfileRules.DEFAULT_NAME,
+                        AuthorAvatarFace = PlayerProfileRules.DEFAULT_FACE,
                         AuthorClientId = authorClientId, Text = canonical });
                     _answerAuthors.Add(id, author);
                     _votes.Add(id, new HashSet<ulong>());
@@ -195,6 +197,7 @@ namespace NamePlaceThing.Review
             {
                 var source = _current[i];
                 answers[i] = new ReviewAnswerSnapshot { AnswerId = source.AnswerId, AuthorDisplayName = source.AuthorDisplayName,
+                    AuthorAvatarFace = source.AuthorAvatarFace, AuthorAvatarColor = source.AuthorAvatarColor,
                     AuthorClientId = source.AuthorClientId,
                     Text = source.Text, InvalidVotes = source.InvalidVotes, EligibleOthers = source.EligibleOthers, IsValid = source.IsValid };
                 answers[i].InvalidVoterClientIds = (ulong[])source.InvalidVoterClientIds.Clone();

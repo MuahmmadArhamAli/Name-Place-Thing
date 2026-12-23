@@ -24,5 +24,6 @@ namespace NamePlaceThing.Bootstrap
         void ClearChatFeedback();
         void LoadHistoryRound(int round);
         void RetryPublication();
+        void SetProfile(PlayerProfile profile);
     }
 }

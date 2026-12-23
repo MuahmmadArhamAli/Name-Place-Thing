@@ -7,6 +7,8 @@ namespace NamePlaceThing.Review
     {
         public string AnswerId;
         public string AuthorDisplayName;
+        public string AuthorAvatarFace;
+        public int AuthorAvatarColor;
         public ulong AuthorClientId;
         public string Text;
         public int InvalidVotes;

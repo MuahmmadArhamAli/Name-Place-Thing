@@ -40,6 +40,8 @@ namespace NamePlaceThing.Bootstrap
         public readonly HistoryRound HistoryDetail;
         public readonly bool HistoryLoading;
         public readonly string HistoryError;
+        public readonly PlayerProfile LocalProfile;
+        public readonly bool HasSavedProfile;
 
         public BootstrapPresentation(ConnectionStatus connectionStatus, string message, string joinCode,
             bool isHost, bool isPrivate, int maximumPlayers, bool roomsLoading, bool publicationFailed,
@@ -48,7 +50,8 @@ namespace NamePlaceThing.Bootstrap
             HistoryRound historyDetail = null, bool historyLoading = false, string historyError = null,
             LobbySettings editableSettings = null, int recoverySeconds = 0, bool isExpiredReturnCleaningUp = false,
             bool roomsLoaded = false, bool roomsRefreshFailed = false, string settingsError = null, string matchError = null,
-            string reviewError = null, bool chatSending = false, string rejectedChatText = null)
+            string reviewError = null, bool chatSending = false, string rejectedChatText = null,
+            PlayerProfile localProfile = default, bool hasSavedProfile = false)
         {
             Drafts = drafts ?? Array.Empty<DraftPresentation>();
             ServerTime = serverTime;
@@ -79,6 +82,8 @@ namespace NamePlaceThing.Bootstrap
             HistoryDetail = historyDetail;
             HistoryLoading = historyLoading;
             HistoryError = historyError;
+            LocalProfile = localProfile;
+            HasSavedProfile = hasSavedProfile;
             ConnectedPlayerCount = lobby?.Players.Length ?? 0;
             Phase = lobby?.Phase ?? MatchPhase.Waiting;
         }
