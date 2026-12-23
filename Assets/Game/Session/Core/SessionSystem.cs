@@ -20,8 +20,13 @@ namespace NamePlaceThing.Session
         private IMigrationDataHandler _migrationData;
         private const double RECOVERY_UPLOAD_SECONDS = 5;
         private const double RECOVERY_READBACK_SECONDS = 20;
-        private const double TRANSFER_READBACK_SECONDS = 6;
-        private const double TRANSFER_CONFIRMATION_SECONDS = 20;
+        // A voluntary transfer stores the paused match itself; the service's answer to that upload is the receipt.
+        private const double TRANSFER_CONFIRMATION_SECONDS = 15;
+        // Clients wait longer than the host's budget, so a failed transfer's cancel always reaches them first.
+        private const double TRANSFER_CLIENT_WAIT_SECONDS = TRANSFER_CONFIRMATION_SECONDS + 10;
+        // The SDK uploads one checkpoint at a time; one interval plus a second lets an upload from before the pause finish.
+        private const double TRANSFER_UPLOAD_SETTLE_SECONDS = RECOVERY_UPLOAD_SECONDS + 1;
+        private const int TRANSFER_UPLOAD_FIRST_RETRY_MS = 1000;
         private const double RATE_LIMIT_BACKOFF_SECONDS = 30;
         private const double MAX_READBACK_BACKOFF_SECONDS = 120;
         // Identity admission must finish inside the host's 20-second challenge: 1 s, 2 s and 4 s waits plus up to 50% jitter.
@@ -81,6 +86,14 @@ namespace NamePlaceThing.Session
         // Relay transport protocol. UDP/DTLS keeps no TCP, TLS or WebSocket stream that can fail underneath Relay.
         private const RelayProtocol RELAY_PROTOCOL = RelayProtocol.DTLS;
         private const int RECOVERY_SECONDS = 20;
+        // A client's own outage: the host keeps the room, so the client keeps trying to return for this long.
+        private const int CLIENT_RETURN_SECONDS = 60;
+        private const int CLIENT_RETURN_RETRY_MS = 2000;
+        // A crashed host stays the Lobby host until the service's "Disconnect Host Migration Time" has passed,
+        // so clients whose host went silent stay in the room and wait for the election this long.
+        private const double HOST_LOSS_WAIT_SECONDS = 45;
+        private const double HOST_LOSS_PROBE_SECONDS = 6;
+        private double _hostLossWaitSeconds = HOST_LOSS_WAIT_SECONDS;
         private const string RECOVERY_FAILED_MESSAGE = "Couldn't get you back into the room. Try joining again.";
         private const string IDENTITY_PROOF_KEY = "nptIdentityProof";
         private const string GAME_KEY = "nptGame";
@@ -303,6 +316,12 @@ namespace NamePlaceThing.Session
                 if (_migrationData != null)
                     joinOptions.WithHostMigration(_migrationData, TimeSpan.FromSeconds(RECOVERY_UPLOAD_SECONDS), TimeSpan.FromSeconds(10));
                 joinOptions.WithNetworkOptions(networkOptions);
+                if (options == null)
+                {
+                    await LeaveStaleMembershipsAsync(roomId, attempt);
+                    if (_disposed || generation != _roomGeneration) return null;
+                    cancellation.Token.ThrowIfCancellationRequested();
+                }
                 stage = "sessions_relay_ngo";
                 stageStartedAt = attempt.ElapsedMs;
                 attempt.Record(stage, "started", detail: " relaySubsteps=unobservable sdkRetries=unobservable");
@@ -393,7 +412,10 @@ namespace NamePlaceThing.Session
                 await cleanup;
                 if (_disposed || cleanupGeneration != _roomGeneration) return null;
                 bool timedOut = exception is OperationCanceledException;
-                var message = options != null
+                var conflict = exception is SessionException { Error: SessionError.SessionConflict };
+                var message = conflict
+                    ? "You're still listed in that room from before. Wait a moment and try again."
+                    : options != null
                     ? (timedOut ? "Creating the room took too long. Please try again." : "Couldn't create the room. Check your internet and try again.")
                     : roomId != null
                         ? "Couldn't join that room. It may be full — tap Refresh and pick another."
@@ -431,6 +453,46 @@ namespace NamePlaceThing.Session
                 return false;
             _admitted = true;
             return true;
+        }
+
+        // A Sessions join that fails after its Lobby join (for example when lobby events can't connect) leaves this
+        // player listed in the room. Joining again as a listed member fails inside the SDK's conflict resolver,
+        // so remove any leftover membership first. Failures here are logged and never block the join.
+        private async Task LeaveStaleMembershipsAsync(string roomId, ConnectionAttempt attempt)
+        {
+            var playerId = LocalPlayerIdentity;
+            if (string.IsNullOrEmpty(playerId)) return;
+            var lobbies = Unity.Services.Lobbies.LobbyService.Instance;
+            try
+            {
+                List<string> rooms;
+                if (roomId != null) rooms = new List<string> { roomId };
+                else rooms = await lobbies.GetJoinedLobbiesAsync();
+                foreach (var room in rooms)
+                {
+                    try
+                    {
+                        await lobbies.RemovePlayerAsync(room, playerId);
+                        attempt?.Record("stale_membership", "removed");
+                    }
+                    catch (Unity.Services.Lobbies.LobbyServiceException exception) when (IsMissingMembership(exception))
+                    {
+                        // Not listed there: nothing to clean.
+                    }
+                }
+            }
+            catch (Exception exception)
+            {
+                attempt?.Record("stale_membership", "cleanup_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+            }
+        }
+
+        private static bool IsMissingMembership(Unity.Services.Lobbies.LobbyServiceException exception)
+        {
+            var reason = exception.Reason;
+            return reason == Unity.Services.Lobbies.LobbyExceptionReason.PlayerNotFound ||
+                reason == Unity.Services.Lobbies.LobbyExceptionReason.LobbyNotFound ||
+                reason == Unity.Services.Lobbies.LobbyExceptionReason.EntityNotFound;
         }
 
         private async Task InitializeForConnectionAsync(CancellationToken cancellationToken)
@@ -689,15 +751,10 @@ namespace NamePlaceThing.Session
             var revision = generatedRevision;
             var deadline = Time.realtimeSinceStartupAsDouble + TRANSFER_CONFIRMATION_SECONDS;
             pause();
-            // Wait for the SDK's next post-freeze upload, and never bypass a service backoff.
-            _nextRecoveryRead = Math.Max(_recoveryReadBackoffUntil,
-                Time.realtimeSinceStartupAsDouble + TRANSFER_READBACK_SECONDS);
             Publish(ConnectionStatus.TransferringHost, "Saving the match before transferring host…");
             try
             {
-                while (_handler.ConfirmedRecoveryRevision <= revision &&
-                    Time.realtimeSinceStartupAsDouble < deadline && !_disposed && _session == session)
-                    await Task.Yield();
+                await StoreTransferCheckpointAsync(session, revision, deadline);
                 if (_disposed || _session != session) return true;
                 if (_handler.ConfirmedRecoveryRevision <= revision || !IsSessionMember(successor) ||
                     !IsVerifiedConnected(successor))
@@ -722,6 +779,55 @@ namespace NamePlaceThing.Session
             }
         }
 
+        // Stores the paused match and confirms it from the service's answer to that upload, so the transfer never
+        // depends on the rate-limited readback. Rate limits are retried with short waits inside the transfer budget.
+        private async Task StoreTransferCheckpointAsync(ISession session, long pausedRevision, double deadline)
+        {
+            var callsAtPause = _handler.RecoveryGenerateCalls;
+            var settleUntil = Math.Min(deadline, Time.realtimeSinceStartupAsDouble + TRANSFER_UPLOAD_SETTLE_SECONDS);
+            // An SDK upload generated before the pause could otherwise land after this one and store older data.
+            // The SDK generates its next checkpoint only after the previous upload finished.
+            while (IsTransferCurrent(session) && Time.realtimeSinceStartupAsDouble < settleUntil &&
+                (_manualRecoveryUpload ? _uploadingRecovery : _handler.RecoveryGenerateCalls == callsAtPause))
+                await Task.Yield();
+            var retryDelayMs = TRANSFER_UPLOAD_FIRST_RETRY_MS;
+            var uploads = 0;
+            while (IsTransferCurrent(session) && _handler.ConfirmedRecoveryRevision <= pausedRevision)
+            {
+                var remaining = deadline - Time.realtimeSinceStartupAsDouble;
+                if (remaining <= 1) return;
+                var bytes = _migrationData.Generate();
+                if (bytes == null || bytes.Length == 0 || _handler.IsRecoveryPlaceholder(bytes))
+                    throw new InvalidOperationException("The match could not be saved for the transfer.");
+                uploads++;
+                try
+                {
+                    var timeout = TimeSpan.FromSeconds(Math.Min(10, remaining));
+                    await session.AsHost().SetHostMigrationDataAsync(bytes, timeout);
+                    if (!IsTransferCurrent(session)) return;
+                    _handler.OnRecoveryStorageReadback(bytes);
+                    CurrentAttempt?.Record("host_transfer", "checkpoint_stored", detail: FormattableString.Invariant(
+                        $" uploads={uploads} confirmedRevision={_handler.ConfirmedRecoveryRevision} pausedRevision={pausedRevision}"));
+                    if (_handler.ConfirmedRecoveryRevision <= pausedRevision)
+                        throw new InvalidOperationException("The saved match was older than the pause.");
+                    return;
+                }
+                catch (Exception exception) when (IsTransferCurrent(session) && !(exception is InvalidOperationException))
+                {
+                    var waitMs = (int)Math.Min(retryDelayMs, (deadline - Time.realtimeSinceStartupAsDouble - 1) * 1000);
+                    CurrentAttempt?.Record("host_transfer", "checkpoint_retry", detail: FormattableString.Invariant(
+                        $" uploads={uploads} delayMs={waitMs} rateLimited={IsRateLimited(exception)}") +
+                        ConnectionAttempt.ExceptionDetail(exception));
+                    if (waitMs <= 0) return;
+                    await Task.Delay(waitMs);
+                    retryDelayMs *= 2;
+                }
+            }
+        }
+
+        private bool IsTransferCurrent(ISession session) =>
+            !_disposed && _voluntaryTransfer && _session == session && session.IsHost;
+
         private bool IsVerifiedConnected(string identity)
         {
             var client = FindVerifiedConnection(identity);
@@ -742,7 +848,7 @@ namespace NamePlaceThing.Session
         {
             if (!_admitted || _session == null || _session.IsHost) return;
             _transferAnnounced = true;
-            BeginHostWait("The host is saving and transferring the match.");
+            BeginHostWait("The host is saving and transferring the match.", TRANSFER_CLIENT_WAIT_SECONDS);
         }
 
         public void CancelHostTransferWait()
@@ -904,7 +1010,9 @@ namespace NamePlaceThing.Session
             _pendingHost = hostId;
             _verifiedIdentities.Clear();
             _pendingRemovals.Clear();
-            if (_transferAnnounced) _hostWaitDeadline = Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS;
+            // A new host has been elected: whatever wait was running, the restore itself gets the full grace period.
+            if (_hostWaitDeadline > 0)
+                _hostWaitDeadline = Math.Max(_hostWaitDeadline, Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS);
             if (!_voluntaryTransfer) BeginHostWait("The room is reconnecting to the new host.");
             CurrentAttempt?.Record("host_migration", "service_host_changed");
         }
@@ -940,12 +1048,12 @@ namespace NamePlaceThing.Session
             else if (_connected) HandleDisconnect("session_removed");
         }
 
-        private void BeginHostWait(string message)
+        private void BeginHostWait(string message, double seconds = RECOVERY_SECONDS)
         {
             if (_hostWaitFailed || _session == null) return;
             if (_hostWaitDeadline == 0)
             {
-                _hostWaitDeadline = Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS;
+                _hostWaitDeadline = Time.realtimeSinceStartupAsDouble + seconds;
                 _roomGeneration++;
             }
             _connected = false;
@@ -996,7 +1104,7 @@ namespace NamePlaceThing.Session
             {
                 FailHostWait(_steppingDown ? "Connection lost, and the room couldn't be handed to another player in time." :
                     _recoveryKeyMissing ? "The new host couldn't read the match's recovery key." :
-                    "No host restored the match within 20 seconds.");
+                    "No host restored the match in time.");
                 return;
             }
             if (_voluntaryTransfer && _migrationReady && now >= _nextTransferReceipt)
@@ -1084,6 +1192,26 @@ namespace NamePlaceThing.Session
                 BeginHostWait("The host connection was lost.");
                 return;
             }
+            // Only the host went quiet (this client's own Relay link never failed). If the room still answers, the host
+            // is gone rather than this client: stay a member so the Lobby can elect a successor. Leaving here would
+            // empty the room before any election.
+            var hostSilent = networkStopped && transportTimeout && !relayAllocationInvalid && !_transportFailed;
+            if (hostSilent && _admitted && session != null && !session.IsHost && string.IsNullOrEmpty(_removalReason) &&
+                !serverReason)
+            {
+                _connected = false;
+                attempt?.Record("host_loss", "probe_started");
+                var reachable = await IsRoomReachableAsync(session);
+                if (_disposed || _session != session) return;
+                attempt?.Record("host_loss", reachable ? "room_reachable" : "room_unreachable");
+                // A host change seen during the probe already started the wait for the new host.
+                if (_hostWaitDeadline > 0) return;
+                if (reachable)
+                {
+                    BeginHostWait("The host stopped responding. Waiting for another player to take over…", _hostLossWaitSeconds);
+                    return;
+                }
+            }
             var canRecover = transportFailure && _admitted && _recoveryDeadline == 0 && attempt is { IsHost: false } &&
                 session != null && !session.IsHost && allocationId.HasValue &&
                 string.IsNullOrEmpty(_removalReason) && !serverReason;
@@ -1137,6 +1265,29 @@ namespace NamePlaceThing.Session
             _busy = false;
         }
 
+        // True when the room service answers this client, which means its own connection works.
+        private async Task<bool> IsRoomReachableAsync(ISession session)
+        {
+            var refresh = session.RefreshAsync();
+            var timeout = Task.Delay(TimeSpan.FromSeconds(HOST_LOSS_PROBE_SECONDS));
+            if (await Task.WhenAny(refresh, timeout) != refresh)
+            {
+                _ = refresh.ContinueWith(task => _ = task.Exception, TaskContinuationOptions.OnlyOnFaulted);
+                return false;
+            }
+            try
+            {
+                await refresh;
+                return true;
+            }
+            catch (Exception exception)
+            {
+                CurrentAttempt?.Record("host_loss", "probe_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                // A rate-limit answer still came from the service.
+                return IsRateLimited(exception);
+            }
+        }
+
         private bool HasInvalidRelayAllocation()
         {
             if (_transport is not UnityTransport transport) return false;
@@ -1159,7 +1310,7 @@ namespace NamePlaceThing.Session
         private async Task RecoverRelayAsync(string roomId, RelayAllocationId previousAllocationId, string originalHost,
             ConnectionAttempt interrupted, string source, double detectedAt)
         {
-            _recoveryDeadline = detectedAt + RECOVERY_SECONDS;
+            _recoveryDeadline = detectedAt + CLIENT_RETURN_SECONDS;
             var secondsLeft = Math.Max(0, _recoveryDeadline - Time.realtimeSinceStartupAsDouble);
             using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(secondsLeft));
             var expiry = Task.Delay(Timeout.Infinite, grace.Token);
@@ -1167,7 +1318,7 @@ namespace NamePlaceThing.Session
                 ? FormattableString.Invariant($" sinceNgoTransportFailureMs={(detectedAt - _transportFailureAt.Value) * 1000:F1}")
                 : string.Empty;
             interrupted.Record("relay_recovery", "started", detail:
-                $" source={source} graceSeconds={RECOVERY_SECONDS}{detectionDetail}");
+                $" source={source} graceSeconds={CLIENT_RETURN_SECONDS}{detectionDetail}");
             var recovery = ReturnToRoomAsync(roomId, previousAllocationId, originalHost, grace.Token);
             string failure;
             var expired = await Task.WhenAny(recovery, expiry) != recovery;
@@ -1235,7 +1386,8 @@ namespace NamePlaceThing.Session
                     if (failure != null) return failure;
                     if (cancellationToken.IsCancellationRequested) break;
                     Publish(ConnectionStatus.Reconnecting, "Connection attempt failed. Retrying...");
-                    await Task.Delay(650, cancellationToken);
+                    // Lobby joins are tightly rate-limited; quick retries would only collect 429s.
+                    await Task.Delay(CLIENT_RETURN_RETRY_MS, cancellationToken);
                 }
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
@@ -1285,7 +1437,8 @@ namespace NamePlaceThing.Session
             _transportProbe.Tick();
             TickHostWait();
             TickRecoveryUploadWatchdog();
-            if (_migrationData == null || !IsRecoveryHost || _readingRecovery ||
+            // A transfer confirms its own upload; a readback then would only spend the shared rate limit.
+            if (_migrationData == null || !IsRecoveryHost || _readingRecovery || _voluntaryTransfer ||
                 _session.PlayerCount < 2 || Time.realtimeSinceStartupAsDouble < _nextRecoveryRead ||
                 Time.realtimeSinceStartupAsDouble < _recoveryReadBackoffUntil) return;
             ReadRecoveryStorageAsync(_session, _roomGeneration);
@@ -1327,8 +1480,8 @@ namespace NamePlaceThing.Session
                 _readingRecovery = false;
                 if (!_disposed && generation == _roomGeneration && _session == session)
                 {
-                    var interval = _voluntaryTransfer ? TRANSFER_READBACK_SECONDS : RECOVERY_READBACK_SECONDS;
-                    _nextRecoveryRead = Math.Max(_recoveryReadBackoffUntil, Time.realtimeSinceStartupAsDouble + interval);
+                    _nextRecoveryRead = Math.Max(_recoveryReadBackoffUntil,
+                        Time.realtimeSinceStartupAsDouble + RECOVERY_READBACK_SECONDS);
                 }
             }
         }
