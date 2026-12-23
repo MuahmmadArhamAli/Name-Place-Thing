@@ -23,6 +23,10 @@ namespace NamePlaceThing.Session
         private const double TRANSFER_CONFIRMATION_SECONDS = 20;
         private const double RATE_LIMIT_BACKOFF_SECONDS = 30;
         private const double MAX_READBACK_BACKOFF_SECONDS = 120;
+        // Identity admission must finish inside the host's 20-second challenge: 1 s, 2 s and 4 s waits plus up to 50% jitter.
+        private const int ADMISSION_RETRY_ATTEMPTS = 4;
+        private const int ADMISSION_FIRST_RETRY_MS = 1000;
+        private readonly System.Random _retryJitter = new System.Random();
         private bool _readingRecovery;
         private double _nextRecoveryRead;
         private double _recoveryReadBackoffUntil;
@@ -67,12 +71,15 @@ namespace NamePlaceThing.Session
         private CancellationTokenSource _connectionCancellation;
         private Task<string> _releaseTask;
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
+        private readonly TransportProbe _transportProbe = new TransportProbe();
         private readonly HashSet<string> _bannedIdentities = new HashSet<string>();
         private readonly Dictionary<ulong, string> _verifiedIdentities = new();
         private readonly HashSet<string> _pendingRemovals = new();
         private int _roomGeneration;
         private string _removalReason;
         private const int PACKET_QUEUE_CAPACITY = 1024;
+        // Relay transport protocol. UDP/DTLS keeps no TCP, TLS or WebSocket stream that can fail underneath Relay.
+        private const RelayProtocol RELAY_PROTOCOL = RelayProtocol.DTLS;
         private const int RECOVERY_SECONDS = 20;
         private const string RECOVERY_FAILED_MESSAGE = "Couldn't get you back into the room. Try joining again.";
         private const string IDENTITY_PROOF_KEY = "nptIdentityProof";
@@ -95,10 +102,11 @@ namespace NamePlaceThing.Session
             _handler = handler;
             _networkManager = networkManager;
             _transport = _networkManager.NetworkConfig.NetworkTransport;
+            _transportProbe.Initialize(networkManager);
             if (_transport is UnityTransport transport)
             {
-                // Match the Sessions Relay protocol below. WSS avoids failed DTLS delivery on restrictive networks.
-                transport.UseWebSockets = true;
+                // Match the Sessions Relay protocol below.
+                transport.UseWebSockets = RELAY_PROTOCOL == RelayProtocol.WSS;
                 // Leave room for packet bursts while an Editor instance briefly stalls.
                 transport.MaxPacketQueueSize = Math.Max(transport.MaxPacketQueueSize, PACKET_QUEUE_CAPACITY);
             }
@@ -242,7 +250,7 @@ namespace NamePlaceThing.Session
             _transportFailed = false;
             _transportFailureAt = null;
             var trigger = isRecovery ? "transport_failure" : previousAttemptFailed ? "user_after_failure" : "user";
-            attempt.Record("attempt", "started", detail: $" trigger={trigger} protocol=WSS");
+            attempt.Record("attempt", "started", detail: $" trigger={trigger} protocol={RELAY_PROTOCOL}");
             var generation = ++_roomGeneration;
             var cancellation = CancellationTokenSource.CreateLinkedTokenSource(recoveryToken);
             if (!isRecovery) cancellation.CancelAfter(TimeSpan.FromSeconds(45));
@@ -263,7 +271,7 @@ namespace NamePlaceThing.Session
                 _verifiedIdentities.Clear();
                 _pendingRemovals.Clear();
                 _removalReason = null;
-                var networkOptions = new NetworkOptions { RelayProtocol = RelayProtocol.WSS };
+                var networkOptions = new NetworkOptions { RelayProtocol = RELAY_PROTOCOL };
                 if (options != null) options.WithNetworkOptions(networkOptions);
                 var joinOptions = new JoinSessionOptions();
                 if (_migrationData != null)
@@ -486,7 +494,8 @@ namespace NamePlaceThing.Session
                 throw new InvalidOperationException("Room identity verification is unavailable.");
             session.CurrentPlayer.SetProperty(IDENTITY_PROOF_KEY,
                 new PlayerProperty(challenge, VisibilityPropertyOptions.Member));
-            await session.SaveCurrentPlayerDataAsync();
+            await RetryWhenRateLimitedAsync(session.SaveCurrentPlayerDataAsync, "identity_proof_write",
+                () => _session == session && generation == _roomGeneration);
             if (_session != session || generation != _roomGeneration || !_networkManager.IsConnectedClient)
                 throw new InvalidOperationException("The room connection ended during verification.");
             return LocalPlayerIdentity;
@@ -497,13 +506,44 @@ namespace NamePlaceThing.Session
             var session = _session;
             var generation = _roomGeneration;
             if (!CanVerifyIdentity(clientId, identity, session)) return false;
-            await session.RefreshAsync();
+            await RetryWhenRateLimitedAsync(session.RefreshAsync, "peer_identity_verification",
+                () => _session == session && generation == _roomGeneration && CanVerifyIdentity(clientId, identity, session));
             if (_session != session || generation != _roomGeneration || !CanVerifyIdentity(clientId, identity, session)) return false;
             foreach (var player in session.Players)
             {
                 if (player.Id != identity) continue;
                 return player.Properties.TryGetValue(IDENTITY_PROOF_KEY, out var property) && property.Value == challenge;
             }
+            return false;
+        }
+
+        private async Task RetryWhenRateLimitedAsync(Func<Task> request, string stage, Func<bool> isStillCurrent)
+        {
+            var delay = ADMISSION_FIRST_RETRY_MS;
+            for (var retry = 1; ; retry++)
+            {
+                try
+                {
+                    await request();
+                    return;
+                }
+                catch (Exception exception) when (IsRateLimited(exception) && retry < ADMISSION_RETRY_ATTEMPTS)
+                {
+                    var wait = delay + _retryJitter.Next(delay / 2);
+                    CurrentAttempt?.Record(stage, "rate_limited_retry", detail: FormattableString.Invariant(
+                        $" retryNumber={retry} delayMs={wait}"));
+                    await Task.Delay(wait);
+                    if (_disposed || !isStillCurrent())
+                        throw new InvalidOperationException("The room connection ended during verification.");
+                    delay *= 2;
+                }
+            }
+        }
+
+        private static bool IsRateLimited(Exception exception)
+        {
+            if (exception is SessionException session) return session.Error == SessionError.RateLimitExceeded;
+            if (exception is RequestFailedException request) return request.ErrorCode == 429 || request.ErrorCode % 1000 == 429;
             return false;
         }
 
@@ -787,6 +827,7 @@ namespace NamePlaceThing.Session
 
         private void OnTransportEvent(NetworkEvent eventType, ulong clientId, ArraySegment<byte> payload, float receiveTime)
         {
+            if (eventType == NetworkEvent.Data) _transportProbe.RecordReceived(payload.Count);
             var attempt = CurrentAttempt;
             if (attempt == null) return;
             if (eventType == NetworkEvent.Connect && !attempt.IsHost)
@@ -803,7 +844,7 @@ namespace NamePlaceThing.Session
             _transportFailureAt = Time.realtimeSinceStartupAsDouble;
             _transportFailed = _connected && string.IsNullOrEmpty(_networkManager.DisconnectReason);
             var frameMs = (Time.unscaledDeltaTime * 1000).ToString("F1", CultureInfo.InvariantCulture);
-            var detail = $" source=ngo_transport_failure protocol=WSS server={_networkManager.IsServer}" +
+            var detail = $" source=ngo_transport_failure protocol={RELAY_PROTOCOL} server={_networkManager.IsServer}" +
                 $" connected={_networkManager.IsConnectedClient} focused={Application.isFocused}" +
                 $" unscaledFrameMs={frameMs} sessionConnected={_connected}" +
                 $" hasDisconnectReason={!string.IsNullOrEmpty(_networkManager.DisconnectReason)}";
@@ -815,6 +856,7 @@ namespace NamePlaceThing.Session
 
         private void OnClientDisconnected(ulong clientId)
         {
+            _transportProbe.ForgetPeer(clientId);
             _verifiedIdentities.Remove(clientId);
             if (_networkManager.IsServer || clientId != _networkManager.LocalClientId) return;
             CurrentAttempt?.Record("ngo_connection", "disconnected", detail: " source=client_callback");
@@ -1194,6 +1236,7 @@ namespace NamePlaceThing.Session
         #region Private recovery storage receipt
         private void Update()
         {
+            _transportProbe.Tick();
             TickHostWait();
             if (_migrationData == null || !IsRecoveryHost || _readingRecovery ||
                 _session.PlayerCount < 2 || Time.realtimeSinceStartupAsDouble < _nextRecoveryRead ||

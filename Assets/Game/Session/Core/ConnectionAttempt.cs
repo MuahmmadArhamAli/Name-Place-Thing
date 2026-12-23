@@ -39,7 +39,7 @@ namespace NamePlaceThing.Session
             var elapsed = ElapsedMs;
             var duration = startedAt.HasValue ? FormattableString.Invariant($" durationMs={elapsed - startedAt.Value:F3}") : "";
             Debug.Log(FormattableString.Invariant(
-                $"ConnectionDiagnostics attempt={_id} operation={_operation} stage={stage} event={status} elapsedMs={elapsed:F3}{duration}{detail}"), _context);
+                $"ConnectionDiagnostics utc={DateTime.UtcNow:HH:mm:ss.fff} attempt={_id} operation={_operation} stage={stage} event={status} elapsedMs={elapsed:F3}{duration}{detail}"), _context);
         }
 
         internal void RecordNgoConnected(string source)
