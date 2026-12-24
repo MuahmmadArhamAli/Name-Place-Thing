@@ -91,10 +91,11 @@ namespace NamePlaceThing.Session
         private const int CLIENT_RETURN_SECONDS = 60;
         private const int CLIENT_RETURN_RETRY_MS = 2000;
         // A crashed host stays the Lobby host until the service's "Disconnect Host Migration Time" (Unity Dashboard,
-        // default 120 s) has passed, so clients whose host went silent stay in the room and wait for the election.
-        // Measured with the default: the election came 167 s after the host went silent, 139 s after this
-        // client's 30 s transport timeout. Lower this together with the dashboard setting.
-        private const double HOST_LOSS_WAIT_SECONDS = 170;
+        // per environment) has passed, so clients whose host went silent stay in the room and wait for the election.
+        // Measured live: with that setting at 10 s the election comes about 30 s after the host goes silent, at about
+        // this client's own 30 s transport timeout; with the default 120 s it came after 138-165 s. This wait starts
+        // at that timeout and fits the 10 s setting with margin. Raise it again if the dashboard value goes up.
+        private const double HOST_LOSS_WAIT_SECONDS = 40;
         // Clients that lose the same host time out within about a second of each other; a lone report after this
         // long means the outage was this client's own.
         private const double HOST_LOSS_CONFIRM_SECONDS = 12;
