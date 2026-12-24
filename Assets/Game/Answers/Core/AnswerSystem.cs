@@ -53,12 +53,14 @@ namespace NamePlaceThing.Answers
             pending.Text += chunk.Text;
             ack.NextOffset = pending.Text.Length;
             if (!chunk.Final) return ack;
-            if (!AnswerParser.TryParse(pending.Text, _letter, out var answers, out var error))
-            { staging.Remove(chunk.CategoryId); return Reject(ack, error); }
+            // QA M3: a version with invalid lines still keeps its valid lines, so a category is never lost
+            // at lock. The error is returned with the commit and the owner keeps Done blocked until it is fixed.
+            var answers = AnswerParser.ParseValidLines(pending.Text, _letter, out var error);
             _accepted[identity][chunk.CategoryId] = answers;
             versions[chunk.CategoryId] = chunk.Version;
             staging.Remove(chunk.CategoryId);
             ack.Committed = true;
+            ack.Error = error;
             return ack;
         }
         private static DraftAcknowledgement Reject(DraftAcknowledgement ack, string error) { ack.Error = error; return ack; }

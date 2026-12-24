@@ -9,6 +9,9 @@ namespace NamePlaceThing.Review
     // Server-only rules. The owner supplies the locked copy, authenticated identities, and server time.
     public sealed class ReviewSystem
     {
+        // QA Low 3: a category nobody answered is shown only long enough to read "Nobody answered this one".
+        public const int EMPTY_CATEGORY_SECONDS = 3;
+
         private readonly int _round;
         private readonly string[] _categories;
         private readonly Dictionary<string, Dictionary<string, string[]>> _answers;
@@ -71,6 +74,7 @@ namespace NamePlaceThing.Review
                 }
             }
             _current = lines.ToArray();
+            if (_current.Length == 0) _deadline = now + Math.Min(reviewSeconds, EMPTY_CATEGORY_SECONDS);
             _open = true;
             Recompute();
             return true;

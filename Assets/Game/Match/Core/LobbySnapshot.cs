@@ -24,5 +24,15 @@ namespace NamePlaceThing.Match
         public HistoryRoundSummary[] History = Array.Empty<HistoryRoundSummary>();
         public int StandingsRound;
         public double ScoreboardDeadline;
+
+        #region Serialization
+        // QA Low 16: JsonUtility turns a null section into a default object. Restore null for absent sections
+        // so that "Round == null" and "Review == null" keep their meaning after every round-trip.
+        public void ClearEmptySections()
+        {
+            if (Round != null && Round.Number == 0) Round = null;
+            if (Review != null && string.IsNullOrEmpty(Review.CategoryId)) Review = null;
+        }
+        #endregion
     }
 }
