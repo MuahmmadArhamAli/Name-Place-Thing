@@ -58,8 +58,10 @@ namespace NamePlaceThing.Match
         private ReviewSystem _review;
         private bool _roundResultPublished;
         private double _nextReviewCompleteRetry;
+        private double _nextWritingLockedRetry;
         private const double SCOREBOARD_SECONDS = 15;
         private const double REVIEW_COMPLETE_RETRY_SECONDS = 1;
+        public const int MINIMUM_ROUND_PLAYERS = 2;
 
         public double ServerTime => NetworkManager == null ? 0 : NetworkManager.ServerTime.Time;
 
@@ -90,6 +92,7 @@ namespace NamePlaceThing.Match
                 _review = null;
                 _roundResultPublished = false;
                 _nextReviewCompleteRetry = 0;
+                _nextWritingLockedRetry = 0;
                 _roundParticipantIdentities.Clear();
                 _publicScorerKeys.Clear();
                 _publicProfiles.Clear();
@@ -884,6 +887,7 @@ namespace NamePlaceThing.Match
             if (_roundRules == null) return;
             if (_snapshot.Phase == MatchPhase.Review) { AdvanceReview(now); return; }
             if (_snapshot.Phase == MatchPhase.ReviewComplete) { RetryReviewComplete(now); return; }
+            if (_snapshot.Phase == MatchPhase.WritingLocked) { RetryWritingLocked(now); return; }
             if (_snapshot.Phase == MatchPhase.RoundScoreboard)
             {
                 if (now >= _snapshot.ScoreboardDeadline) BeginNextRound();
@@ -906,6 +910,15 @@ namespace NamePlaceThing.Match
             _handler?.OnReviewComplete(_snapshot.CurrentRound);
             if (_snapshot.Phase != MatchPhase.ReviewComplete || _snapshot.CompletedCategories.Length != completedCount)
                 PublishState();
+        }
+
+        // QA M6: the lock handoff runs once from SynchronizeRound. If the owner could not start review then,
+        // ask it again every second until review opens.
+        private void RetryWritingLocked(double now)
+        {
+            if (_review != null || _notifiedLockedRound != _snapshot.CurrentRound || now < _nextWritingLockedRetry) return;
+            _nextWritingLockedRetry = now + REVIEW_COMPLETE_RETRY_SECONDS;
+            _handler?.OnWritingLocked(_snapshot.CurrentRound);
         }
 
         public void SetWritingDone(bool done) { if (IsSpawned) SetWritingDoneRpc(_snapshot.CurrentRound, done); }
@@ -1061,6 +1074,9 @@ namespace NamePlaceThing.Match
             if (!IsSpawned || !IsServer || _roundRules == null || _snapshot.Phase != MatchPhase.RoundScoreboard ||
                 !_roundResultPublished || ServerTime < _snapshot.ScoreboardDeadline) return false;
             var participants = AuthenticatedParticipants();
+            // QA Low 4: a lone player's answers can't be reviewed by anyone, so the next round waits on the
+            // scoreboard until a second player joins or returns (request 13 keeps their points).
+            if (participants.Count < MINIMUM_ROUND_PLAYERS) return false;
             if (!_roundRules.BeginNextRound(participants, ServerTime)) return false;
             _roundParticipantIdentities = participants;
             _roundReturnSlots.Clear();
@@ -1120,6 +1136,7 @@ namespace NamePlaceThing.Match
             if (_snapshot.Phase != MatchPhase.WritingLocked || _notifiedLockedRound == _snapshot.CurrentRound) return;
             // Close the edit gate and latch before asking the owner to capture private drafts.
             _notifiedLockedRound = _snapshot.CurrentRound;
+            _nextWritingLockedRetry = ServerTime + REVIEW_COMPLETE_RETRY_SECONDS;
             _handler?.OnWritingLocked(_snapshot.CurrentRound);
         }
 
@@ -1252,6 +1269,7 @@ namespace NamePlaceThing.Match
             _snapshot.Revision++;
             var json = JsonUtility.ToJson(CreatePublicSnapshot());
             var publicSnapshot = JsonUtility.FromJson<LobbySnapshot>(json);
+            publicSnapshot.ClearEmptySections();
             if (_snapshot.Settings.MaskVulgarWords)
             {
                 LobbyDisplayProjection.ApplyMask(publicSnapshot);
@@ -1276,6 +1294,7 @@ namespace NamePlaceThing.Match
             if (snapshot.Settings.MaskVulgarWords)
             {
                 snapshot = JsonUtility.FromJson<LobbySnapshot>(JsonUtility.ToJson(snapshot));
+                snapshot.ClearEmptySections();
                 LobbyDisplayProjection.ApplyMask(snapshot);
             }
             ReceiveSnapshotRpc(JsonUtility.ToJson(snapshot), RpcTarget.Single(clientId, RpcTargetUse.Temp));
@@ -1310,6 +1329,7 @@ namespace NamePlaceThing.Match
         {
             if (!IsSpawned || IsServer) return;
             var snapshot = JsonUtility.FromJson<LobbySnapshot>(json);
+            snapshot?.ClearEmptySections();
             if (snapshot == null || string.IsNullOrEmpty(snapshot.RoomLifetime) || snapshot.AuthorityEpoch < _minimumEpoch ||
                 snapshot.AuthorityEpoch < _snapshot.AuthorityEpoch ||
                 snapshot.AuthorityEpoch == _snapshot.AuthorityEpoch && snapshot.Revision <= _snapshot.Revision ||
@@ -1432,6 +1452,7 @@ namespace NamePlaceThing.Match
             if (!IsSpawned || !IsServer) throw new InvalidOperationException("Only the authoritative server captures recovery state.");
             var now = _recoveryPaused ? _recoveryPausedAt : ServerTime;
             var snapshot = JsonUtility.FromJson<LobbySnapshot>(JsonUtility.ToJson(_snapshot));
+            snapshot.ClearEmptySections();
             snapshot.ScoreboardDeadline = Math.Max(0, snapshot.ScoreboardDeadline - now);
             if (snapshot.Round != null && snapshot.Round.HasDeadline)
                 snapshot.Round.Deadline = Math.Max(0, snapshot.Round.Deadline - now);
@@ -1461,6 +1482,7 @@ namespace NamePlaceThing.Match
             var snapshot = RecoveryJson.Read<LobbySnapshot>(state, "Snapshot");
             if (snapshot?.Settings == null || string.IsNullOrEmpty(snapshot.RoomLifetime))
                 throw new ArgumentException("Incomplete match checkpoint.");
+            snapshot.ClearEmptySections();
             var round = state["Round"] is JObject roundState
                 ? RoundRules.ImportRecovery(roundState, snapshot.Settings, count => UnityEngine.Random.Range(0, count), now) : null;
             var review = state["Review"] is JObject reviewState ? ReviewSystem.ImportRecovery(reviewState, now) : null;
@@ -1515,6 +1537,7 @@ namespace NamePlaceThing.Match
             foreach (var identity in new List<string>(_publicProfiles.Keys))
                 StoreProfile(identity, _publicProfiles[identity]);
             _nextReviewCompleteRetry = 0;
+            _nextWritingLockedRetry = 0;
             AddPlayer(Unity.Netcode.NetworkManager.ServerClientId);
         }
 

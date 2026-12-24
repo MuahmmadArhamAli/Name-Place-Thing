@@ -45,6 +45,9 @@ namespace NamePlaceThing.Bootstrap
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
         private RecoverySystem _recovery;
         private AnswerSystem _answers;
+        private const double MISSING_ANSWERS_GRACE_SECONDS = 5;
+        private int _missingAnswersRound;
+        private double _missingAnswersSince;
         private int _answerRound;
         private DraftSystem _drafts;
         private string _draftRoomLifetime;
@@ -159,7 +162,11 @@ namespace NamePlaceThing.Bootstrap
             if (!CanSendIntent()) return;
             _matchError = null;
             if (done) _drafts.RequestDone();
-            else Match.SetWritingDone(false);
+            else
+            {
+                _drafts.CancelDone();
+                Match.SetWritingDone(false);
+            }
         }
         public void EditAnswer(string categoryId, string text) { if (CanSendIntent()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble); }
         public void RetryAnswer(string categoryId) { if (CanSendIntent()) _drafts.Retry(categoryId); }
@@ -172,6 +179,9 @@ namespace NamePlaceThing.Bootstrap
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
             if (!CanSendIntent()) return;
             SubmitPendingProfile();
+            var round = _lobby.Round;
+            var writingOpen = round == null || round.Number == 0 || Match.ServerTime >= round.WritingStartsAt;
+            _drafts.SetWritingOpen(writingOpen);
             _drafts.Tick(Time.unscaledTimeAsDouble);
             View.RenderClock(Match.ServerTime);
         }
@@ -367,12 +377,40 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
 
+        // Called again by Match until review opens (QA M6), so every step here must be repeatable.
         public void OnWritingLocked(int round)
         {
-            if (!NetworkManager.IsServer || _answers == null || _answerRound != round || _lockedAnswers.ContainsKey(round)) return;
-            _answers.Lock();
-            _lockedAnswers.Add(round, _answers.CopyLockedAnswers());
+            if (!NetworkManager.IsServer) return;
+            if (!_lockedAnswers.ContainsKey(round))
+            {
+                var hasAnswers = _answers != null && _answerRound == round;
+                if (!hasAnswers && !ShouldStartReviewWithoutAnswers(round)) return;
+                var locked = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.Ordinal);
+                if (hasAnswers)
+                {
+                    _answers.Lock();
+                    locked = _answers.CopyLockedAnswers();
+                }
+                _lockedAnswers.Add(round, locked);
+            }
             Match.StartReview(round, CopyLockedAnswers(round));
+        }
+
+        // Without a stored answer set the round would wait in WritingLocked for good. After a short grace
+        // the review opens with no answers instead, so the match can continue.
+        private bool ShouldStartReviewWithoutAnswers(int round)
+        {
+            var now = Match.ServerTime;
+            if (_missingAnswersRound != round)
+            {
+                _missingAnswersRound = round;
+                _missingAnswersSince = now;
+                Debug.LogWarning("Writing locked for round " + round + " but no answers are stored for it. Retrying.", this);
+                return false;
+            }
+            if (now - _missingAnswersSince < MISSING_ANSWERS_GRACE_SECONDS) return false;
+            Debug.LogWarning("Starting review for round " + round + " without answers.", this);
+            return true;
         }
 
         public void OnCategoryReviewLocked(LockedCategoryResult result)

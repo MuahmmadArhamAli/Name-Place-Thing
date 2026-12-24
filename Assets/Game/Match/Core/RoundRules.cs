@@ -147,7 +147,7 @@ namespace NamePlaceThing.Match
             if (_state.Number == 0 || _state.Stage == WritingStage.Locked || player == null) return false;
             if (!HasWritingStarted(now)) { error = "Writing hasn't started yet."; return false; }
             if (IsWritingLocked(player) && !done)
-            { error = "Writing Done cannot be cleared for this participant."; return false; }
+            { error = DoneLockReason(player); return false; }
             if (player.Done == done || player.IsWritingLocked) return true;
             player.Done = done;
             if (done) _doneTimes[clientId] = now;
@@ -155,6 +155,15 @@ namespace NamePlaceThing.Match
             if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
             error = "";
             return true;
+        }
+
+        // QA N7: say why Done stays set, so a refused unmark is never silent.
+        private string DoneLockReason(RoundParticipant player)
+        {
+            if (_state.HasTrigger && _state.TriggerClientId == player.ClientId)
+                return "Your Done started the countdown, so it can't be undone this round.";
+            if (!_editAfterDone) return "Editing after Done is off in this room, so Done can't be undone.";
+            return "Your answers are locked for this round.";
         }
 
         public bool SetEndVote(ulong clientId, bool yes, double now, out string error)

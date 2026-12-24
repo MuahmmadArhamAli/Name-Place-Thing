@@ -577,6 +577,9 @@ namespace NamePlaceThing.UI
                 var lobby = _presentation.Lobby;
                 ResultsClock.text = lobby?.Phase == MatchPhase.FinalStandings ? string.Empty : lobby == null ?
                     "Tallying scores…" : "Next round in " + Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime)) + "s";
+                bool waitingForPlayers = lobby != null && lobby.Phase == MatchPhase.RoundScoreboard &&
+                    lobby.Players.Length < MatchSystem.MINIMUM_ROUND_PLAYERS && serverTime >= lobby.ScoreboardDeadline;
+                if (waitingForPlayers) ResultsClock.text = "Waiting for another player to start the next round";
                 return;
             }
             var round = _presentation.Lobby?.Round;
@@ -739,6 +742,17 @@ namespace NamePlaceThing.UI
                 }
                 else if (_writingDonePending)
                     feedback = "Saving your answers…";
+            }
+            else if (open && writingLocked && local.Done && string.IsNullOrEmpty(feedback))
+            {
+                // QA N7: the Finished button can't be pressed, so say why.
+                bool startedCountdown = round.HasTrigger && round.TriggerClientId == local.ClientId;
+                if (startedCountdown)
+                    feedback = "You started the countdown, so your answers are final.";
+                else if (!lobby.Settings.EditAfterDone)
+                    feedback = "Editing after Done is off in this room, so your answers are final.";
+                else
+                    feedback = "Your answers are locked for this round.";
             }
             UpdateFeedback(WritingFeedback, feedback);
             RenderClock(_serverTime);

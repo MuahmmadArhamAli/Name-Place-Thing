@@ -33,15 +33,18 @@ namespace NamePlaceThing.Scoring
             if (identities.Count > 20) throw new ArgumentException("At most 20 original participants are supported.");
             identities.Sort(StringComparer.Ordinal);
 
-            var choiceSets = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+            // Each player's set maps a case-insensitive word to that player's own spelling of it (QA Low 8).
+            var choiceSets = new Dictionary<string, Dictionary<string, string>>(StringComparer.Ordinal);
             var canonical = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            foreach (string identity in identities) choiceSets.Add(identity, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
+            foreach (string identity in identities) choiceSets.Add(identity, new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
             foreach (LockedReviewAnswer answer in locked.Answers)
             {
                 if (!answer.IsValid || !choiceSets.TryGetValue(answer.AuthorIdentity ?? string.Empty, out var choices)) continue;
                 string normalized = answer.Text?.Trim();
                 if (string.IsNullOrEmpty(normalized)) continue;
-                choices.Add(normalized);
+                // A player with several spellings of one word keeps the ordinal-smallest, so input order never matters.
+                if (!choices.TryGetValue(normalized, out string ownPrior) || StringComparer.Ordinal.Compare(normalized, ownPrior) < 0)
+                    choices[normalized] = normalized;
                 if (!canonical.TryGetValue(normalized, out string prior) || StringComparer.Ordinal.Compare(normalized, prior) < 0)
                     canonical[normalized] = normalized;
             }
@@ -54,7 +57,7 @@ namespace NamePlaceThing.Scoring
             for (int i = 0; i < identities.Count; i++)
             {
                 var playerWords = new List<int>();
-                foreach (string choice in choiceSets[identities[i]]) playerWords.Add(wordIndex[choice]);
+                foreach (string choice in choiceSets[identities[i]].Keys) playerWords.Add(wordIndex[choice]);
                 playerWords.Sort();
                 playerChoices[i] = playerWords.ToArray();
             }
@@ -66,7 +69,9 @@ namespace NamePlaceThing.Scoring
             {
                 int word = selected[i];
                 int points = word < 0 ? 0 : counts[word] == 1 ? 10 : 5;
-                awards[i] = new CategoryAward(identities[i], word < 0 ? string.Empty : words[word], points);
+                string spelling = string.Empty;
+                if (word >= 0) spelling = choiceSets[identities[i]][words[word]];
+                awards[i] = new CategoryAward(identities[i], spelling, points);
             }
             return new CategoryScoreResult(locked.Round, locked.CategoryId, awards);
         }
