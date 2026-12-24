@@ -162,6 +162,11 @@ namespace NamePlaceThing.Session
         private int _leaveRequests;
         private CancellationTokenSource _recoveryCancellation;
         private double _pausedAt = -1;
+        // A kick removes the Lobby membership before the host sends its reason, so a removal waits this long for it.
+        // No reason by then means the room service dropped this player after a long connection loss.
+        private const double REMOVAL_REASON_WAIT_SECONDS = 3;
+        private bool _awaitingRemovalReason;
+        private string _removedRoomCode;
         // A host whose network dropped leaves the room so the Lobby elects another host.
         private const double STEP_DOWN_RETRY_SECONDS = 2;
         private bool _steppingDown;
@@ -399,6 +404,7 @@ namespace NamePlaceThing.Session
                 _verifiedIdentities.Clear();
                 _pendingRemovals.Clear();
                 _removalReason = null;
+                _removedRoomCode = null;
                 var networkOptions = new NetworkOptions { RelayProtocol = RELAY_PROTOCOL };
                 if (options != null) options.WithNetworkOptions(networkOptions);
                 var joinOptions = new JoinSessionOptions();
@@ -1252,10 +1258,30 @@ namespace NamePlaceThing.Session
                 return;
             }
             if (_hostWaitDeadline > 0) FailHostWait("The room ended before a host could restore the match.");
-            else if (_connected) HandleDisconnect("session_removed");
+            else if (_connected) AwaitRemovalReasonAsync(_session);
             // HandleDisconnect is probing the room; make sure it ends with the removal, not a wait or a rejoin.
             else if (_probingHostLoss && string.IsNullOrEmpty(_removalReason))
                 _removalReason = "The host removed you from the room.";
+        }
+
+        // Waits briefly for a kick's reason or its disconnect before treating the removal as the room service's own.
+        private async void AwaitRemovalReasonAsync(ISession session)
+        {
+            if (_awaitingRemovalReason) return;
+            _awaitingRemovalReason = true;
+            try
+            {
+                CurrentAttempt?.Record("session_removed", "observed");
+                var deadline = Time.realtimeSinceStartupAsDouble + REMOVAL_REASON_WAIT_SECONDS;
+                while (!_disposed && _session == session && _connected && string.IsNullOrEmpty(_removalReason) &&
+                       Time.realtimeSinceStartupAsDouble < deadline)
+                    await Task.Delay(100);
+                // A disconnect from the host already handled it, with the host's reason.
+                if (_disposed || _session != session || !_connected) return;
+                if (string.IsNullOrEmpty(_removalReason)) _removedRoomCode = session.Code;
+                HandleDisconnect("session_removed");
+            }
+            finally { _awaitingRemovalReason = false; }
         }
 
         private void BeginHostWait(string message, double seconds = RECOVERY_SECONDS)
@@ -1490,12 +1516,21 @@ namespace NamePlaceThing.Session
             }
             if (string.IsNullOrEmpty(reason)) reason = networkReason;
             if (string.IsNullOrEmpty(reason) && source == "session_removed")
-                reason = "The host removed you from the room.";
+                reason = DescribeServiceRemoval();
             if (string.IsNullOrEmpty(reason) && attempt?.IsRecovery == true) reason = RECOVERY_FAILED_MESSAGE;
             if (string.IsNullOrEmpty(reason)) reason = "Lost connection to the game.";
             Publish(ConnectionStatus.Disconnected, reason);
             await ReleaseSessionAsync();
             _busy = false;
+        }
+
+        // A removal with no reason from the host is the room service dropping a member that was away too long.
+        private string DescribeServiceRemoval()
+        {
+            var code = _removedRoomCode;
+            _removedRoomCode = null;
+            if (string.IsNullOrEmpty(code)) return "The host removed you from the room.";
+            return "The room dropped you after a long connection loss. Join again with code " + code + " to keep playing.";
         }
 
         // Decides whether the host is gone or this client lost its own link. Evidence, strongest first:
