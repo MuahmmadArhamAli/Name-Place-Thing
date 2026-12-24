@@ -1,0 +1,876 @@
+19:50:02.889 Log <b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6402. (OS=WindowsEditor, server=10.3.0)
+19:51:49.556 Warning Assets\Game\Session\Core\SessionSystem.cs(61,22): warning CS0414: The field 'SessionSystem._transferAnnounced' is assigned but its value is never used
+19:52:00.822 Log <b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6402. (OS=WindowsEditor, server=10.3.0)
+19:52:33.664 Log <b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6402. (OS=WindowsEditor, server=10.3.0)
+19:52:41.613 Warning <b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Suppressed duplicate command resent on a new connection; awaiting the in-flight result instead of running it twice.
+19:52:41.993 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Create a room, browse public rooms, or enter a private code.
+19:52:41.995 Log QA roster ph=Waiting r=0 roster:  away: 
+19:52:41.995 Log QA round none
+19:52:44.139 Warning <b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Suppressed duplicate command resent on a new connection; awaiting the in-flight result instead of running it twice.
+19:52:45.409 Log Services preparation: ready in 10.55s.
+19:53:23.295 Log QA cmd main profile:Hana
+19:53:23.299 Log QA cmd main host:QA Followup A|4
+19:53:23.312 Log ConnectionDiagnostics utc=14:53:23.310 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=attempt event=started elapsedMs=0.398 trigger=user protocol=DTLS
+19:53:23.322 Log ConnectionDiagnostics utc=14:53:23.322 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=services_auth_wait event=started elapsedMs=11.748 state=ready
+19:53:23.325 Log ConnectionDiagnostics utc=14:53:23.325 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=services_auth_wait event=completed elapsedMs=14.570 durationMs=2.831
+19:53:23.327 Log ConnectionDiagnostics utc=14:53:23.326 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=sessions_relay_ngo event=started elapsedMs=16.566 relaySubsteps=unobservable sdkRetries=unobservable
+19:53:23.406 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Creating room...
+19:53:31.578 Log ConnectionDiagnostics utc=14:53:31.577 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=ngo_server event=started elapsedMs=8267.291 source=networkmanager_callback
+19:53:31.580 Log ConnectionDiagnostics utc=14:53:31.580 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=ngo_connection event=connected elapsedMs=8269.853 source=networkmanager_callback
+19:53:31.694 Log TransportProbe utc=14:53:31.693 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+19:53:32.714 Log TransportProbe utc=14:53:32.714 role=host localId=0 event=relay_status from=NotEstablished to=Established
+19:53:32.841 Log ConnectionDiagnostics utc=14:53:32.840 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=sessions_relay_ngo event=completed elapsedMs=9530.780 durationMs=9514.215
+19:53:32.843 Log ConnectionDiagnostics utc=14:53:32.843 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=lobby_admission event=started elapsedMs=9533.380
+19:53:32.855 Log ConnectionDiagnostics utc=14:53:32.854 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=lobby_snapshot event=received elapsedMs=9544.361 durationMs=10.982
+19:53:32.859 Log ConnectionDiagnostics utc=14:53:32.858 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=lobby_admission event=completed elapsedMs=9548.078 durationMs=14.699
+19:53:32.861 Log ConnectionDiagnostics utc=14:53:32.860 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=attempt event=connected elapsedMs=9550.603 durationMs=9550.603
+19:53:33.091 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+19:53:33.092 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) away: 
+19:53:33.479 Log ConnectionDiagnostics utc=14:53:33.478 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=recovery_key event=stored elapsedMs=10167.965
+19:53:49.389 Log TransportProbe utc=14:53:49.389 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+19:53:59.409 Log TransportProbe utc=14:53:59.409 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+19:54:05.745 Log ConnectionDiagnostics utc=14:54:05.745 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=started elapsedMs=42434.817
+19:54:06.076 Log ConnectionDiagnostics utc=14:54:06.074 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=accepted elapsedMs=42764.514 durationMs=329.698
+19:54:06.085 Log ConnectionDiagnostics utc=14:54:06.084 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_admission event=completed elapsedMs=42774.556
+19:54:06.151 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava away: 
+19:54:07.619 Log ConnectionDiagnostics utc=14:54:07.619 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=started elapsedMs=44309.226
+19:54:07.937 Log ConnectionDiagnostics utc=14:54:07.936 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=accepted elapsedMs=44626.172 durationMs=316.947
+19:54:07.944 Log ConnectionDiagnostics utc=14:54:07.943 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_admission event=completed elapsedMs=44633.340
+19:54:08.083 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava 2:Ben away: 
+19:54:09.423 Log TransportProbe utc=14:54:09.423 role=host localId=0 event=summary receivedBytesPerSecond=161 peakBytesPerSecond=544 peers=3 silent=0 rtt1=236 rtt2=234 rtt3=231
+19:54:09.769 Log ConnectionDiagnostics utc=14:54:09.769 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=started elapsedMs=46458.808
+19:54:10.082 Log ConnectionDiagnostics utc=14:54:10.081 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=accepted elapsedMs=46772.048 durationMs=313.240
+19:54:10.093 Log ConnectionDiagnostics utc=14:54:10.092 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_admission event=completed elapsedMs=46782.202
+19:54:10.108 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava 2:Ben 3:Cid away: 
+19:54:19.422 Log TransportProbe utc=14:54:19.422 role=host localId=0 event=summary receivedBytesPerSecond=141 peakBytesPerSecond=264 peers=3 silent=0 rtt1=218 rtt2=219 rtt3=219
+19:54:28.197 Log QA cmd main settings r=3 w=40 rv=10 tt=False/15 ead=False
+19:54:29.436 Log TransportProbe utc=14:54:29.436 role=host localId=0 event=summary receivedBytesPerSecond=124 peakBytesPerSecond=280 peers=3 silent=0 rtt1=234 rtt2=234 rtt3=235
+19:54:30.442 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava(R) 2:Ben 3:Cid away: 
+19:54:32.078 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava(R) 2:Ben(R) 3:Cid away: 
+19:54:33.900 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+19:54:35.593 Log QA cmd main ready:True
+19:54:35.624 Log QA roster ph=Waiting r=0 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+19:54:39.442 Log TransportProbe utc=14:54:39.442 role=host localId=0 event=summary receivedBytesPerSecond=114 peakBytesPerSecond=272 peers=3 silent=0 rtt1=229 rtt2=214 rtt3=213
+19:54:44.228 Log QA cmd main start
+19:54:44.296 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+19:54:44.297 Log QA round n=1 stage=Protected parts=0,1,2,3
+19:54:49.451 Log TransportProbe utc=14:54:49.451 role=host localId=0 event=summary receivedBytesPerSecond=281 peakBytesPerSecond=1656 peers=3 silent=0 rtt1=231 rtt2=230 rtt3=231
+19:54:57.404 Log QA cmd main write:Ohana
+19:54:59.455 Log TransportProbe utc=14:54:59.455 role=host localId=0 event=summary receivedBytesPerSecond=415 peakBytesPerSecond=1736 peers=3 silent=0 rtt1=949 rtt2=218 rtt3=232
+19:55:09.457 Log TransportProbe utc=14:55:09.456 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=233 rtt3=217
+19:55:19.463 Log TransportProbe utc=14:55:19.462 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt2=220 rtt3=234
+19:55:26.454 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+19:55:26.455 Log QA round n=1 stage=Locked parts=0,1,2,3
+19:55:29.465 Log TransportProbe utc=14:55:29.465 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt2=218 rtt3=215
+19:55:39.479 Log TransportProbe utc=14:55:39.478 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=235 rtt2=219 rtt3=235
+19:55:49.493 Log TransportProbe utc=14:55:49.493 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=220 rtt2=234 rtt3=219
+19:55:59.503 Log TransportProbe utc=14:55:59.503 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=229 rtt2=218 rtt3=230
+19:56:07.801 Log TransportProbe utc=14:56:07.801 role=host localId=0 event=silence_started peer=3 lastHeardUtc=14:56:05.289 connected=True
+19:56:09.515 Log TransportProbe utc=14:56:09.515 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=1 rtt1=232 rtt2=231 rtt3=232
+19:56:19.531 Log TransportProbe utc=14:56:19.531 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=231 rtt2=234 rtt3=232
+19:56:26.448 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+19:56:29.532 Log TransportProbe utc=14:56:29.532 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=217 rtt2=234 rtt3=232
+19:56:35.509 Log ConnectionDiagnostics utc=14:56:35.508 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=transport event=disconnected elapsedMs=192198.755 scope=peer code=ProtocolTimeout
+19:56:35.518 Log TransportProbe utc=14:56:35.518 role=host localId=0 event=peer_removed peer=3
+19:56:35.576 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) away: scorer-4:Cid
+19:56:35.576 Log QA round n=1 stage=Locked parts=0,1,2
+19:56:35.884 Log ConnectionDiagnostics utc=14:56:35.882 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=192572.931 entries=1
+19:56:39.536 Log TransportProbe utc=14:56:39.535 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=211 rtt2=212
+19:56:41.462 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) away: scorer-4:Cid
+19:56:41.462 Log QA round n=2 stage=Protected parts=0,1,2
+19:56:49.547 Log TransportProbe utc=14:56:49.547 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=217 rtt2=230
+19:56:54.364 Log ConnectionDiagnostics utc=14:56:54.362 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=started elapsedMs=211052.942
+19:56:54.684 Log ConnectionDiagnostics utc=14:56:54.683 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=accepted elapsedMs=211372.960 durationMs=320.018
+19:56:54.691 Log ConnectionDiagnostics utc=14:56:54.690 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_admission event=completed elapsedMs=211380.100
+19:56:54.828 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 4:Cid away: 
+19:56:54.829 Log QA round n=2 stage=Protected parts=0,1,2,4
+19:56:55.041 Log ConnectionDiagnostics utc=14:56:55.040 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=211729.591 entries=0
+19:56:59.553 Log TransportProbe utc=14:56:59.553 role=host localId=0 event=summary receivedBytesPerSecond=157 peakBytesPerSecond=400 peers=3 silent=0 rtt1=222 rtt2=222 rtt4=221
+19:57:09.561 Log TransportProbe utc=14:57:09.561 role=host localId=0 event=summary receivedBytesPerSecond=104 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt2=219 rtt4=219
+19:57:19.574 Log TransportProbe utc=14:57:19.573 role=host localId=0 event=summary receivedBytesPerSecond=283 peakBytesPerSecond=1792 peers=3 silent=0 rtt1=233 rtt2=212 rtt4=230
+19:57:23.727 Log QA cmd main write:Zhana
+19:57:23.736 Log QA hostdump slots={} ; matchPlayers=CVGWLitP,jv1CEuRt,xmf02hbv,MFfklDar ; awayIds= ; participantIds=0:CVGWLitP,1:jv1CEuRt,2:xmf02hbv,4:MFfklDar ; admitted=0:CVGWLitP,1:jv1CEuRt,2:xmf02hbv,4:MFfklDar ; serverTime=230.94
+19:57:25.024 Log QA roster ph=Review r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 4:Cid away: 
+19:57:25.024 Log QA round n=2 stage=Locked parts=0,1,2,4
+19:57:29.584 Log TransportProbe utc=14:57:29.584 role=host localId=0 event=summary receivedBytesPerSecond=419 peakBytesPerSecond=1776 peers=3 silent=0 rtt1=216 rtt2=228 rtt4=231
+19:57:39.599 Log TransportProbe utc=14:57:39.599 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=232 rtt4=219
+19:57:49.604 Log TransportProbe utc=14:57:49.604 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt2=231 rtt4=234
+19:57:59.616 Log TransportProbe utc=14:57:59.616 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt2=234 rtt4=217
+19:58:04.998 Log TransportProbe utc=14:58:04.998 role=host localId=0 event=silence_started peer=2 lastHeardUtc=14:58:02.489 connected=True
+19:58:09.631 Log TransportProbe utc=14:58:09.630 role=host localId=0 event=summary receivedBytesPerSecond=96 peakBytesPerSecond=120 peers=3 silent=1 rtt1=219 rtt2=233 rtt4=217
+19:58:19.641 Log TransportProbe utc=14:58:19.641 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=213 rtt2=233 rtt4=217
+19:58:25.043 Log QA roster ph=RoundScoreboard r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 4:Cid away: 
+19:58:29.650 Log TransportProbe utc=14:58:29.650 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=220 rtt2=233 rtt4=234
+19:58:33.000 Log ConnectionDiagnostics utc=14:58:33.000 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=transport event=disconnected elapsedMs=309690.193 scope=peer code=ProtocolTimeout
+19:58:33.002 Log TransportProbe utc=14:58:33.001 role=host localId=0 event=peer_removed peer=2
+19:58:33.134 Log QA roster ph=RoundScoreboard r=2 roster: 0:Hana(H)(R) 1:Ava(R) 4:Cid away: scorer-3:Ben
+19:58:33.135 Log QA round n=2 stage=Locked parts=0,1,4
+19:58:33.333 Log ConnectionDiagnostics utc=14:58:33.333 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=310022.896 entries=1
+19:58:39.667 Log TransportProbe utc=14:58:39.667 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=219 rtt4=220
+19:58:40.027 Log QA roster ph=Ongoing r=3 roster: 0:Hana(H)(R) 1:Ava(R) 4:Cid away: scorer-3:Ben
+19:58:40.027 Log QA round n=3 stage=Protected parts=0,1,4
+19:58:49.682 Log TransportProbe utc=14:58:49.682 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=232 rtt4=233
+19:58:55.130 Log ConnectionDiagnostics utc=14:58:55.130 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=started elapsedMs=331820.048
+19:58:55.445 Log ConnectionDiagnostics utc=14:58:55.443 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_identity_verification event=accepted elapsedMs=332133.905 durationMs=313.857
+19:58:55.450 Log ConnectionDiagnostics utc=14:58:55.449 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=peer_admission event=completed elapsedMs=332139.218
+19:58:55.640 Log QA roster ph=Ongoing r=3 roster: 0:Hana(H)(R) 1:Ava(R) 4:Cid 5:Ben away: 
+19:58:55.641 Log QA round n=3 stage=Protected parts=0,1,4,5
+19:58:55.808 Log ConnectionDiagnostics utc=14:58:55.807 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=332497.036 entries=0
+19:58:59.689 Log TransportProbe utc=14:58:59.688 role=host localId=0 event=summary receivedBytesPerSecond=153 peakBytesPerSecond=400 peers=3 silent=0 rtt1=232 rtt4=215 rtt5=213
+19:59:09.703 Log TransportProbe utc=14:59:09.703 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=229 rtt4=211 rtt5=214
+19:59:19.706 Log QA cmd main write:Whana
+19:59:19.715 Log TransportProbe utc=14:59:19.715 role=host localId=0 event=summary receivedBytesPerSecond=139 peakBytesPerSecond=472 peers=3 silent=0 rtt1=231 rtt4=231 rtt5=235
+19:59:23.486 Log QA roster ph=Review r=3 roster: 0:Hana(H)(R) 1:Ava(R) 4:Cid 5:Ben away: 
+19:59:23.487 Log QA round n=3 stage=Locked parts=0,1,4,5
+19:59:29.723 Log TransportProbe utc=14:59:29.723 role=host localId=0 event=summary receivedBytesPerSecond=559 peakBytesPerSecond=2424 peers=3 silent=0 rtt1=236 rtt4=217 rtt5=236
+19:59:39.727 Log TransportProbe utc=14:59:39.727 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=214 rtt4=228 rtt5=229
+19:59:49.729 Log TransportProbe utc=14:59:49.729 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=231 rtt4=231 rtt5=214
+19:59:59.743 Log TransportProbe utc=14:59:59.743 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=233 rtt4=216 rtt5=231
+20:00:09.745 Log TransportProbe utc=15:00:09.745 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt4=217 rtt5=235
+20:00:19.754 Log TransportProbe utc=15:00:19.754 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt4=214 rtt5=217
+20:00:23.583 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 1:Ava(R) 4:Cid 5:Ben away: 
+20:00:29.771 Log TransportProbe utc=15:00:29.771 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=233 rtt4=219 rtt5=219
+20:00:39.776 Log TransportProbe utc=15:00:39.776 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=229 rtt4=216 rtt5=216
+20:00:49.787 Log TransportProbe utc=15:00:49.787 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=160 peers=3 silent=0 rtt1=213 rtt4=214 rtt5=234
+20:00:56.968 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 4:Cid 5:Ben away: 
+20:00:56.970 Log QA round n=3 stage=Locked parts=0,4,5
+20:00:57.159 Log ConnectionDiagnostics utc=15:00:57.158 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=transport event=disconnected elapsedMs=453848.546 scope=peer code=ClosedByRemote
+20:00:57.160 Log TransportProbe utc=15:00:57.159 role=host localId=0 event=peer_removed peer=1
+20:00:57.505 Log ConnectionDiagnostics utc=15:00:57.503 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=454194.065 entries=1
+20:00:58.788 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 4:Cid away: 
+20:00:58.789 Log QA round n=3 stage=Locked parts=0,4
+20:00:58.939 Log ConnectionDiagnostics utc=15:00:58.939 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=transport event=disconnected elapsedMs=455628.733 scope=peer code=ClosedByRemote
+20:00:58.940 Log TransportProbe utc=15:00:58.940 role=host localId=0 event=peer_removed peer=5
+20:00:59.290 Log ConnectionDiagnostics utc=15:00:59.288 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=455978.474 entries=2
+20:00:59.788 Log TransportProbe utc=15:00:59.787 role=host localId=0 event=summary receivedBytesPerSecond=110 peakBytesPerSecond=152 peers=1 silent=0 rtt4=234
+20:01:00.806 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) away: 
+20:01:00.807 Log QA round n=3 stage=Locked parts=0
+20:01:00.887 Log ConnectionDiagnostics utc=15:01:00.887 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=transport event=disconnected elapsedMs=457577.723 scope=peer code=ClosedByRemote
+20:01:00.889 Log TransportProbe utc=15:01:00.889 role=host localId=0 event=peer_removed peer=4
+20:01:01.222 Log ConnectionDiagnostics utc=15:01:01.221 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=host_drops event=saved elapsedMs=457912.223 entries=3
+20:01:08.342 Log QA cmd main leave
+20:01:08.345 Log ConnectionDiagnostics utc=15:01:08.345 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=disconnect event=requested elapsedMs=465035.878 source=leave
+20:01:08.358 Log ConnectionDiagnostics utc=15:01:08.358 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=cleanup event=started elapsedMs=465047.993
+20:01:08.379 Log QA status st=Leaving host=True sendingChat= rejChat= chatErr= matchErr= msg=Leaving session...
+20:01:08.379 Log QA roster ph=Waiting r=0 roster:  away: 
+20:01:08.380 Log QA round none
+20:01:08.390 Log TransportProbe utc=15:01:08.390 role=host localId=0 event=stopped silentPeers=0
+20:01:09.440 Log ConnectionDiagnostics utc=15:01:09.439 attempt=33398c531f894244b15346dfb3ecb5fa operation=host stage=cleanup event=completed elapsedMs=466130.237 durationMs=1082.246
+20:01:09.590 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Host or enter a join code.
+20:01:35.907 Log QA cmd main join:BWTRRR
+20:01:35.911 Log ConnectionDiagnostics utc=15:01:35.911 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=attempt event=started elapsedMs=0.022 trigger=user protocol=DTLS
+20:01:35.914 Log ConnectionDiagnostics utc=15:01:35.913 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.950 state=ready
+20:01:35.915 Log ConnectionDiagnostics utc=15:01:35.915 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=3.706 durationMs=1.757
+20:01:35.933 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Joining room...
+20:01:36.238 Log ConnectionDiagnostics utc=15:01:36.237 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=326.253 relaySubsteps=unobservable sdkRetries=unobservable
+20:01:38.529 Log TransportProbe utc=15:01:38.529 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:01:39.655 Log TransportProbe utc=15:01:39.655 role=client localId=0 event=relay_status from=NotEstablished to=Established
+20:01:39.986 Log ConnectionDiagnostics utc=15:01:39.986 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=connected elapsedMs=4074.211 source=transport_callback
+20:01:40.277 Log ConnectionDiagnostics utc=15:01:40.277 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=ngo_connection event=connected elapsedMs=4365.493 source=networkmanager_callback
+20:01:40.886 Log ConnectionDiagnostics utc=15:01:40.884 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=4973.610 durationMs=4647.358
+20:01:40.888 Log ConnectionDiagnostics utc=15:01:40.887 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=lobby_admission event=started elapsedMs=4975.792
+20:01:40.890 Log ConnectionDiagnostics utc=15:01:40.890 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_verification event=requested elapsedMs=4978.287 source=bootstrap
+20:01:41.017 Log QA status st=Admitting host=False sendingChat= rejChat= chatErr= matchErr= msg=Verifying room identity and synchronizing lobby...
+20:01:41.121 Log ConnectionDiagnostics utc=15:01:41.121 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_proof_write event=started elapsedMs=5209.680
+20:01:41.470 Log ConnectionDiagnostics utc=15:01:41.469 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=5557.572 durationMs=347.892
+20:01:42.071 Log ConnectionDiagnostics utc=15:01:42.071 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=6159.654 durationMs=1183.862
+20:01:42.072 Log ConnectionDiagnostics utc=15:01:42.072 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=6160.879 durationMs=1182.594
+20:01:42.073 Log ConnectionDiagnostics utc=15:01:42.073 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=lobby_admission event=completed elapsedMs=6161.864 durationMs=1186.072
+20:01:42.074 Log ConnectionDiagnostics utc=15:01:42.074 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=attempt event=connected elapsedMs=6162.893 durationMs=6162.893
+20:01:42.233 Log QA status st=Connected host=False sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:01:42.234 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana away: 
+20:01:44.271 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana 2:Ben away: 
+20:01:45.687 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana 2:Ben 3:Cid away: 
+20:01:48.530 Log TransportProbe utc=15:01:48.529 role=client localId=1 event=summary receivedBytesPerSecond=1099 peakBytesPerSecond=3664 peers=1 silent=0 rtt=237
+20:01:58.544 Log TransportProbe utc=15:01:58.543 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=219
+20:02:02.549 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana 2:Ben 3:Cid(R) away: 
+20:02:02.952 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana 2:Ben(R) 3:Cid(R) away: 
+20:02:04.389 Log QA cmd main ready:True
+20:02:04.804 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana(R) 2:Ben(R) 3:Cid(R) away: 
+20:02:06.623 Log QA roster ph=Waiting r=0 roster: 0:Ava(H) 1:Hana 2:Ben 3:Cid away: 
+20:02:08.547 Log TransportProbe utc=15:02:08.547 role=client localId=1 event=summary receivedBytesPerSecond=1503 peakBytesPerSecond=3720 peers=1 silent=0 rtt=217
+20:02:14.360 Log QA roster ph=Waiting r=0 roster: 0:Ava(H)(R) 1:Hana 2:Ben 3:Cid away: 
+20:02:14.918 Log QA cmd main ready:True
+20:02:14.964 Log QA roster ph=Waiting r=0 roster: 0:Ava(H)(R) 1:Hana 2:Ben(R) 3:Cid away: 
+20:02:15.373 Log QA roster ph=Waiting r=0 roster: 0:Ava(H)(R) 1:Hana(R) 2:Ben(R) 3:Cid away: 
+20:02:15.779 Log QA roster ph=Waiting r=0 roster: 0:Ava(H)(R) 1:Hana(R) 2:Ben(R) 3:Cid(R) away: 
+20:02:17.406 Log QA roster ph=Ongoing r=1 roster: 0:Ava(H)(R) 1:Hana(R) 2:Ben(R) 3:Cid(R) away: 
+20:02:17.408 Log QA round n=1 stage=Protected parts=0,1,2,3
+20:02:18.559 Log TransportProbe utc=15:02:18.558 role=client localId=1 event=summary receivedBytesPerSecond=1915 peakBytesPerSecond=7264 peers=1 silent=0 rtt=236
+20:02:28.572 Log TransportProbe utc=15:02:28.571 role=client localId=1 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+20:02:31.956 Log TransportProbe utc=15:02:31.956 role=client localId=1 event=silence_started peer=0 lastHeardUtc=15:02:29.454 connected=True
+20:02:38.573 Log TransportProbe utc=15:02:38.573 role=client localId=1 event=summary receivedBytesPerSecond=15 peakBytesPerSecond=64 peers=1 silent=1 rtt=232
+20:02:48.579 Log TransportProbe utc=15:02:48.579 role=client localId=1 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=232
+20:02:58.594 Log TransportProbe utc=15:02:58.594 role=client localId=1 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=232
+20:02:59.945 Log ConnectionDiagnostics utc=15:02:59.944 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=disconnected elapsedMs=84033.295 scope=local code=ProtocolTimeout
+20:02:59.945 Log ConnectionDiagnostics utc=15:02:59.945 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=84034.368 source=client_callback
+20:02:59.949 Log ConnectionDiagnostics utc=15:02:59.949 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=disconnect event=observed elapsedMs=84037.678 source=client_callback
+20:02:59.950 Log ConnectionDiagnostics utc=15:02:59.950 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=connection_trouble event=marked elapsedMs=84038.529 cause=client_callback
+20:02:59.951 Log ConnectionDiagnostics utc=15:02:59.951 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_loss event=check_started elapsedMs=84039.560
+20:02:59.955 Log TransportProbe utc=15:02:59.955 role=client localId=1 event=stopped silentPeers=1
+20:02:59.999 Log QA status st=Reconnecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Connection lost. Checking whether the host is still there…
+20:03:00.000 Log QA roster ph=Waiting r=0 roster:  away: 
+20:03:00.000 Log QA round none
+20:03:00.359 Log ConnectionDiagnostics utc=15:03:00.359 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_loss event=confirmed_by_peer elapsedMs=84447.672
+20:03:00.407 Log QA status st=WaitingForHost host=False sendingChat= rejChat= chatErr= matchErr= msg=The host stopped responding. Waiting for another player to take over…
+20:03:05.759 Log ConnectionDiagnostics utc=15:03:05.758 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=89847.392
+20:03:05.875 Log QA status st=WaitingForHost host=False sendingChat= rejChat= chatErr= matchErr= msg=The room is reconnecting to the new host.
+20:03:10.225 Warning [Multiplayer]: NetworkManagerSession.StopAsync: Called after dispose.
+20:03:10.799 Log TransportProbe utc=15:03:10.799 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:03:11.922 Log TransportProbe utc=15:03:11.922 role=client localId=0 event=relay_status from=NotEstablished to=Established
+20:03:12.272 Log ConnectionDiagnostics utc=15:03:12.270 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=connected elapsedMs=96360.216 source=transport_callback
+20:03:12.799 Log ConnectionDiagnostics utc=15:03:12.798 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=96886.860
+20:03:12.938 Log QA status st=Admitting host=False sendingChat= rejChat= chatErr= matchErr= msg=Verifying identity with the new host…
+20:03:13.195 Log ConnectionDiagnostics utc=15:03:13.195 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_proof_write event=started elapsedMs=97284.327
+20:03:13.546 Log ConnectionDiagnostics utc=15:03:13.545 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=97634.276 durationMs=349.949
+20:03:15.996 Log ConnectionDiagnostics utc=15:03:15.996 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_migration event=snapshot_admitted elapsedMs=100085.101
+20:03:16.169 Log QA status st=Connected host=False sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:03:16.169 Log QA roster ph=Ongoing r=1 roster: 0:Cid(H) 1:Hana 2:Ben away: scorer-1:Ava
+20:03:16.170 Log QA round n=1 stage=Protected parts=1,2,0
+20:03:16.849 Log TransportProbe utc=15:03:16.849 role=client localId=1 event=receive_burst bytes=16416 events=4
+20:03:20.801 Log TransportProbe utc=15:03:20.801 role=client localId=1 event=summary receivedBytesPerSecond=1726 peakBytesPerSecond=16416 peers=1 silent=0 rtt=232
+20:03:30.818 Log TransportProbe utc=15:03:30.818 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=218
+20:03:40.824 Log TransportProbe utc=15:03:40.824 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=237
+20:03:50.825 Log TransportProbe utc=15:03:50.825 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=217
+20:03:54.013 Log QA roster ph=Ongoing r=1 roster: 0:Cid(H) 1:Hana 2:Ben away: 
+20:04:00.840 Log TransportProbe utc=15:04:00.840 role=client localId=1 event=summary receivedBytesPerSecond=831 peakBytesPerSecond=3920 peers=1 silent=0 rtt=213
+20:04:10.845 Log TransportProbe utc=15:04:10.845 role=client localId=1 event=summary receivedBytesPerSecond=56 peakBytesPerSecond=88 peers=1 silent=0 rtt=219
+20:04:20.861 Log TransportProbe utc=15:04:20.860 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=215
+20:04:30.878 Log TransportProbe utc=15:04:30.878 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=216
+20:04:40.887 Log TransportProbe utc=15:04:40.885 role=client localId=1 event=summary receivedBytesPerSecond=68 peakBytesPerSecond=104 peers=1 silent=0 rtt=214
+20:04:50.900 Log TransportProbe utc=15:04:50.900 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=104 peers=1 silent=0 rtt=219
+20:05:00.904 Log TransportProbe utc=15:05:00.904 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=216
+20:05:07.118 Log QA roster ph=Review r=1 roster: 0:Cid(H) 1:Hana 2:Ben away: 
+20:05:07.118 Log QA round n=1 stage=Locked parts=1,2,0
+20:05:10.905 Log TransportProbe utc=15:05:10.905 role=client localId=1 event=summary receivedBytesPerSecond=992 peakBytesPerSecond=9384 peers=1 silent=0 rtt=216
+20:05:20.922 Log TransportProbe utc=15:05:20.921 role=client localId=1 event=summary receivedBytesPerSecond=679 peakBytesPerSecond=6176 peers=1 silent=0 rtt=216
+20:05:30.936 Log TransportProbe utc=15:05:30.935 role=client localId=1 event=summary receivedBytesPerSecond=817 peakBytesPerSecond=7608 peers=1 silent=0 rtt=218
+20:05:37.587 Log TransportProbe utc=15:05:37.586 role=client localId=1 event=silence_started peer=0 lastHeardUtc=15:05:35.085 connected=True
+20:05:40.952 Log TransportProbe utc=15:05:40.952 role=client localId=1 event=summary receivedBytesPerSecond=34 peakBytesPerSecond=64 peers=1 silent=1 rtt=217
+20:05:50.966 Log TransportProbe utc=15:05:50.966 role=client localId=1 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=217
+20:06:00.967 Log TransportProbe utc=15:06:00.967 role=client localId=1 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=217
+20:06:05.919 Log ConnectionDiagnostics utc=15:06:05.919 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=disconnected elapsedMs=270008.486 scope=local code=ProtocolTimeout
+20:06:05.921 Log ConnectionDiagnostics utc=15:06:05.920 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=270009.842 source=client_callback
+20:06:05.923 Log ConnectionDiagnostics utc=15:06:05.922 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=disconnect event=observed elapsedMs=270011.380 source=client_callback
+20:06:05.923 Log ConnectionDiagnostics utc=15:06:05.923 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=connection_trouble event=marked elapsedMs=270012.731 cause=client_callback
+20:06:05.925 Log ConnectionDiagnostics utc=15:06:05.925 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_loss event=check_started elapsedMs=270014.140
+20:06:05.928 Log TransportProbe utc=15:06:05.928 role=client localId=1 event=stopped silentPeers=1
+20:06:06.112 Log QA status st=Reconnecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Connection lost. Checking whether the host is still there…
+20:06:06.114 Log QA roster ph=Waiting r=0 roster:  away: 
+20:06:06.114 Log QA round none
+20:06:06.890 Log ConnectionDiagnostics utc=15:06:06.888 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_loss event=confirmed_by_peer elapsedMs=270977.541
+20:06:06.926 Log QA status st=WaitingForHost host=False sendingChat= rejChat= chatErr= matchErr= msg=The host stopped responding. Waiting for another player to take over…
+20:06:29.127 Warning [Multiplayer]: NetworkManagerSession.StopAsync: Called after dispose.
+20:06:29.135 Log ConnectionDiagnostics utc=15:06:29.135 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=293223.657
+20:06:29.197 Log QA status st=WaitingForHost host=False sendingChat= rejChat= chatErr= matchErr= msg=The room is reconnecting to the new host.
+20:06:33.090 Log ConnectionDiagnostics utc=15:06:33.090 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=ngo_server event=started elapsedMs=297178.824 source=networkmanager_callback
+20:06:33.094 Log TransportProbe utc=15:06:33.094 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:06:34.218 Log TransportProbe utc=15:06:34.217 role=host localId=0 event=relay_status from=NotEstablished to=Established
+20:06:34.602 Log ConnectionDiagnostics utc=15:06:34.601 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=298689.765
+20:06:34.675 Log QA status st=Admitting host=True sendingChat= rejChat= chatErr= matchErr= msg=Restoring verified players on the new host…
+20:06:36.975 Log ConnectionDiagnostics utc=15:06:36.975 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=connected elapsedMs=301064.561 source=transport_callback
+20:06:38.343 Log ConnectionDiagnostics utc=15:06:38.343 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=302431.312
+20:06:38.827 Log ConnectionDiagnostics utc=15:06:38.826 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=302915.373 durationMs=484.062
+20:06:38.829 Log ConnectionDiagnostics utc=15:06:38.828 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_admission event=completed elapsedMs=302917.376
+20:06:38.933 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:06:38.934 Log QA roster ph=Review r=1 roster: 0:Hana(H) 6:Ben away: scorer-4:Cid
+20:06:38.935 Log QA round n=1 stage=Locked parts=0,6
+20:06:39.978 Log ConnectionDiagnostics utc=15:06:39.976 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=recovery_key event=stored elapsedMs=304065.570
+20:06:43.108 Log TransportProbe utc=15:06:43.108 role=host localId=0 event=summary receivedBytesPerSecond=73 peakBytesPerSecond=392 peers=1 silent=0 rtt6=241
+20:06:53.110 Log TransportProbe utc=15:06:53.110 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt6=232
+20:07:00.344 Log QA hostdump slots={"MFfklDarvkiZSJ1752Ku1d3yTS8f":{"ClientId":18446744073709551614,"Round":1,"Phase":3,"CategoryId":"1607845bc3af4ed5880b679a052e1dac","Deadline":65.779633748084308,"WritingLocked":false,"WritingDone":false,"DoneAt":4.2258692302368583}} ; matchPlayers=jv1CEuRt,CVGWLitP,xmf02hbv,MFfklDar ; awayIds=MFfklDar ; participantIds=18446744073709551615:jv1CEuRt,0:CVGWLitP,6:xmf02hbv,18446744073709551614:MFfklDar ; admitted=0:CVGWLitP,6:xmf02hbv ; serverTime=26.03
+20:07:03.124 Log TransportProbe utc=15:07:03.123 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=80 peers=1 silent=0 rtt6=233
+20:07:13.123 Log TransportProbe utc=15:07:13.123 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt6=229
+20:07:14.540 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H) 6:Ben away: scorer-4:Cid
+20:07:23.129 Log TransportProbe utc=15:07:23.129 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt6=221
+20:07:29.505 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H) 6:Ben away: scorer-4:Cid
+20:07:29.506 Log QA round n=2 stage=Protected parts=0,6
+20:07:33.139 Log TransportProbe utc=15:07:33.139 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt6=216
+20:07:41.121 Log ConnectionDiagnostics utc=15:07:41.121 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=connected elapsedMs=365210.225 source=transport_callback
+20:07:42.424 Log ConnectionDiagnostics utc=15:07:42.424 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=366513.693
+20:07:42.742 Log ConnectionDiagnostics utc=15:07:42.741 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=366829.739 durationMs=316.046
+20:07:42.747 Log ConnectionDiagnostics utc=15:07:42.746 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=peer_admission event=completed elapsedMs=366834.962
+20:07:42.877 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H) 6:Ben 7:Cid away: 
+20:07:42.878 Log QA round n=2 stage=Protected parts=0,6,7
+20:07:43.143 Log TransportProbe utc=15:07:43.142 role=host localId=0 event=summary receivedBytesPerSecond=88 peakBytesPerSecond=320 peers=2 silent=0 rtt6=235 rtt7=230
+20:07:52.561 Log QA hostdump slots={} ; matchPlayers=jv1CEuRt,CVGWLitP,xmf02hbv,MFfklDar ; awayIds= ; participantIds=0:CVGWLitP,6:xmf02hbv,7:MFfklDar ; admitted=0:CVGWLitP,6:xmf02hbv,7:MFfklDar ; serverTime=77.85
+20:07:53.146 Log TransportProbe utc=15:07:53.146 role=host localId=0 event=summary receivedBytesPerSecond=89 peakBytesPerSecond=168 peers=2 silent=0 rtt6=215 rtt7=236
+20:08:03.147 Log TransportProbe utc=15:08:03.147 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt6=232 rtt7=232
+20:08:06.405 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H) 7:Cid away: 
+20:08:06.406 Log QA round n=2 stage=Protected parts=0,7
+20:08:06.449 Log ConnectionDiagnostics utc=15:08:06.448 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=disconnected elapsedMs=390537.216 scope=local code=ClosedByRemote
+20:08:06.450 Log TransportProbe utc=15:08:06.449 role=host localId=0 event=peer_removed peer=6
+20:08:06.799 Log ConnectionDiagnostics utc=15:08:06.797 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=host_drops event=saved elapsedMs=390886.400 entries=1
+20:08:06.808 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H) away: 
+20:08:06.809 Log QA round n=2 stage=Protected parts=0
+20:08:06.856 Log QA cmd main leave
+20:08:06.858 Log ConnectionDiagnostics utc=15:08:06.857 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=disconnect event=requested elapsedMs=390946.196 source=leave
+20:08:06.865 Log ConnectionDiagnostics utc=15:08:06.865 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=cleanup event=started elapsedMs=390953.891
+20:08:06.879 Log ConnectionDiagnostics utc=15:08:06.879 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=transport event=disconnected elapsedMs=390967.149 scope=local code=ClosedByRemote
+20:08:06.880 Log TransportProbe utc=15:08:06.880 role=host localId=0 event=peer_removed peer=7
+20:08:06.881 Log TransportProbe utc=15:08:06.881 role=host localId=0 event=stopped silentPeers=0
+20:08:07.012 Log QA status st=Leaving host=True sendingChat= rejChat= chatErr= matchErr= msg=Leaving session...
+20:08:07.012 Log QA roster ph=Waiting r=0 roster:  away: 
+20:08:07.012 Log QA round none
+20:08:07.600 Warning [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+20:08:07.602 Log ConnectionDiagnostics utc=15:08:07.602 attempt=d86303185ee447788d05aa15cd85f766 operation=join_by_code stage=cleanup event=completed elapsedMs=391690.231 durationMs=736.340
+20:08:07.619 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Host or enter a join code.
+20:08:17.134 Log QA cmd main host:QA Followup C|3
+20:08:17.139 Log ConnectionDiagnostics utc=15:08:17.139 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=attempt event=started elapsedMs=0.020 trigger=user protocol=DTLS
+20:08:17.141 Log ConnectionDiagnostics utc=15:08:17.140 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=services_auth_wait event=started elapsedMs=1.887 state=ready
+20:08:17.143 Log ConnectionDiagnostics utc=15:08:17.142 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=services_auth_wait event=completed elapsedMs=3.585 durationMs=1.700
+20:08:17.144 Log ConnectionDiagnostics utc=15:08:17.144 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=sessions_relay_ngo event=started elapsedMs=5.027 relaySubsteps=unobservable sdkRetries=unobservable
+20:08:17.155 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Creating room...
+20:08:21.198 Log ConnectionDiagnostics utc=15:08:21.197 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=ngo_server event=started elapsedMs=4058.336 source=networkmanager_callback
+20:08:21.200 Log ConnectionDiagnostics utc=15:08:21.199 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=ngo_connection event=connected elapsedMs=4060.486 source=networkmanager_callback
+20:08:21.202 Log TransportProbe utc=15:08:21.202 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+20:08:22.328 Log TransportProbe utc=15:08:22.328 role=host localId=0 event=relay_status from=NotEstablished to=Established
+20:08:22.499 Log ConnectionDiagnostics utc=15:08:22.497 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=sessions_relay_ngo event=completed elapsedMs=5358.660 durationMs=5353.633
+20:08:22.501 Log ConnectionDiagnostics utc=15:08:22.500 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=lobby_admission event=started elapsedMs=5360.892
+20:08:22.503 Log ConnectionDiagnostics utc=15:08:22.502 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=lobby_snapshot event=received elapsedMs=5363.267 durationMs=2.375
+20:08:22.504 Log ConnectionDiagnostics utc=15:08:22.504 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=lobby_admission event=completed elapsedMs=5365.172 durationMs=4.280
+20:08:22.506 Log ConnectionDiagnostics utc=15:08:22.506 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=attempt event=connected elapsedMs=5366.816 durationMs=5366.816
+20:08:22.639 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:08:22.639 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) away: 
+20:08:22.880 Log ConnectionDiagnostics utc=15:08:22.879 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=recovery_key event=stored elapsedMs=5739.853
+20:08:31.217 Log TransportProbe utc=15:08:31.217 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:08:34.712 Log QA cmd main settings r=3 w=150 rv=10 tt=False/15 ead=False
+20:08:41.218 Log TransportProbe utc=15:08:41.218 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:08:45.980 Log ConnectionDiagnostics utc=15:08:45.979 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=started elapsedMs=28840.586
+20:08:46.295 Log ConnectionDiagnostics utc=15:08:46.293 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=accepted elapsedMs=29155.226 durationMs=314.641
+20:08:46.301 Log ConnectionDiagnostics utc=15:08:46.299 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_admission event=completed elapsedMs=29161.165
+20:08:46.467 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 8:Ava away: 
+20:08:47.448 Log ConnectionDiagnostics utc=15:08:47.448 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=started elapsedMs=30309.178
+20:08:47.765 Log ConnectionDiagnostics utc=15:08:47.764 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=accepted elapsedMs=30626.006 durationMs=316.829
+20:08:47.771 Log ConnectionDiagnostics utc=15:08:47.771 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_admission event=completed elapsedMs=30632.192
+20:08:47.895 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 8:Ava 9:Ben away: 
+20:08:51.221 Log TransportProbe utc=15:08:51.221 role=host localId=0 event=summary receivedBytesPerSecond=142 peakBytesPerSecond=504 peers=2 silent=0 rtt8=233 rtt9=246
+20:09:01.224 Log TransportProbe utc=15:09:01.223 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt8=230 rtt9=242
+20:09:05.136 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 8:Ava 9:Ben(R) away: 
+20:09:05.540 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 8:Ava(R) 9:Ben(R) away: 
+20:09:07.219 Log QA cmd main ready:True
+20:09:07.226 Log QA cmd main start
+20:09:07.268 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 8:Ava(R) 9:Ben(R) away: 
+20:09:07.268 Log QA round n=1 stage=Protected parts=0,8,9
+20:09:11.236 Log TransportProbe utc=15:09:11.235 role=host localId=0 event=summary receivedBytesPerSecond=78 peakBytesPerSecond=224 peers=2 silent=0 rtt8=232 rtt9=235
+20:09:21.243 Log TransportProbe utc=15:09:21.243 role=host localId=0 event=summary receivedBytesPerSecond=84 peakBytesPerSecond=120 peers=2 silent=0 rtt8=250 rtt9=231
+20:09:30.457 Log TransportProbe utc=15:09:30.457 role=host localId=0 event=silence_started peer=9 lastHeardUtc=15:09:27.941 connected=True
+20:09:31.258 Log TransportProbe utc=15:09:31.258 role=host localId=0 event=summary receivedBytesPerSecond=68 peakBytesPerSecond=80 peers=2 silent=1 rtt8=252 rtt9=229
+20:09:41.259 Log TransportProbe utc=15:09:41.259 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=2 silent=1 rtt8=233 rtt9=229
+20:09:51.267 Log TransportProbe utc=15:09:51.267 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=2 silent=1 rtt8=233 rtt9=229
+20:09:57.949 Log ConnectionDiagnostics utc=15:09:57.949 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=transport event=disconnected elapsedMs=100809.748 scope=peer code=ProtocolTimeout
+20:09:57.949 Log TransportProbe utc=15:09:57.949 role=host localId=0 event=peer_removed peer=9
+20:09:58.079 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 8:Ava(R) away: scorer-3:Ben
+20:09:58.080 Log QA round n=1 stage=Protected parts=0,8
+20:09:58.300 Log ConnectionDiagnostics utc=15:09:58.299 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=101160.332 entries=1
+20:10:01.283 Log TransportProbe utc=15:10:01.282 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt8=236
+20:10:11.289 Log TransportProbe utc=15:10:11.289 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt8=249
+20:10:15.758 Log ConnectionDiagnostics utc=15:10:15.757 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=started elapsedMs=118619.007
+20:10:16.095 Log ConnectionDiagnostics utc=15:10:16.093 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=accepted elapsedMs=118954.939 durationMs=335.932
+20:10:16.100 Log ConnectionDiagnostics utc=15:10:16.099 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_admission event=completed elapsedMs=118960.965
+20:10:16.114 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 8:Ava(R) 10:Ben away: 
+20:10:16.116 Log QA round n=1 stage=Protected parts=0,8,10
+20:10:16.462 Log ConnectionDiagnostics utc=15:10:16.461 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=119321.884 entries=0
+20:10:21.295 Log TransportProbe utc=15:10:21.295 role=host localId=0 event=summary receivedBytesPerSecond=268 peakBytesPerSecond=1136 peers=2 silent=0 rtt8=249 rtt10=249
+20:10:31.296 Log TransportProbe utc=15:10:31.296 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt8=251 rtt10=238
+20:10:41.306 Log TransportProbe utc=15:10:41.305 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=120 peers=2 silent=0 rtt8=248 rtt10=233
+20:10:51.321 Log TransportProbe utc=15:10:51.321 role=host localId=0 event=summary receivedBytesPerSecond=84 peakBytesPerSecond=120 peers=2 silent=0 rtt8=236 rtt10=234
+20:11:00.791 Log TransportProbe utc=15:11:00.791 role=host localId=0 event=silence_started peer=8 lastHeardUtc=15:10:58.289 connected=True
+20:11:01.323 Log TransportProbe utc=15:11:01.323 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=1 rtt8=233 rtt10=234
+20:11:11.330 Log TransportProbe utc=15:11:11.330 role=host localId=0 event=summary receivedBytesPerSecond=36 peakBytesPerSecond=40 peers=2 silent=1 rtt8=233 rtt10=251
+20:11:21.331 Log TransportProbe utc=15:11:21.331 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=2 silent=1 rtt8=233 rtt10=249
+20:11:28.498 Log ConnectionDiagnostics utc=15:11:28.498 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=transport event=disconnected elapsedMs=191359.295 scope=peer code=ProtocolTimeout
+20:11:28.500 Log TransportProbe utc=15:11:28.499 role=host localId=0 event=peer_removed peer=8
+20:11:28.657 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 10:Ben away: scorer-2:Ava
+20:11:28.657 Log QA round n=1 stage=Protected parts=0,10
+20:11:28.832 Log ConnectionDiagnostics utc=15:11:28.832 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=191692.609 entries=1
+20:11:31.332 Log TransportProbe utc=15:11:31.332 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt10=250
+20:11:39.375 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 10:Ben away: scorer-2:Ava
+20:11:39.376 Log QA round n=1 stage=Locked parts=0,10
+20:11:41.341 Log TransportProbe utc=15:11:41.341 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt10=249
+20:11:51.343 Log TransportProbe utc=15:11:51.343 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt10=255 rtt11=233
+20:11:52.326 Log ConnectionDiagnostics utc=15:11:52.325 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=started elapsedMs=215186.921
+20:11:52.674 Log ConnectionDiagnostics utc=15:11:52.672 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=accepted elapsedMs=215533.796 durationMs=346.876
+20:11:52.675 Log ConnectionDiagnostics utc=15:11:52.675 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_admission event=rejected elapsedMs=215535.738
+20:11:52.685 Log TransportProbe utc=15:11:52.685 role=host localId=0 event=peer_removed peer=11
+20:11:53.049 Log ConnectionDiagnostics utc=15:11:53.047 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=215908.564 entries=2
+20:11:58.261 Log ConnectionDiagnostics utc=15:11:58.261 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=started elapsedMs=221122.687
+20:11:58.580 Log ConnectionDiagnostics utc=15:11:58.580 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_identity_verification event=accepted elapsedMs=221441.520 durationMs=318.833
+20:11:58.587 Log ConnectionDiagnostics utc=15:11:58.585 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=peer_admission event=completed elapsedMs=221447.059
+20:11:58.616 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 10:Ben 12:Ava away: 
+20:11:58.785 Log ConnectionDiagnostics utc=15:11:58.785 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=recovery_upload event=failed elapsedMs=221646.391 error=RateLimited_(16429):_Upload_migration_data_failed
+20:11:58.788 Warning Recovery checkpoint upload failed; retrying: RateLimited (16429): Upload migration data failed
+20:11:58.950 Log ConnectionDiagnostics utc=15:11:58.949 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=221810.275 entries=1
+20:12:01.350 Log TransportProbe utc=15:12:01.350 role=host localId=0 event=summary receivedBytesPerSecond=156 peakBytesPerSecond=424 peers=2 silent=0 rtt10=246 rtt12=233
+20:12:11.365 Log TransportProbe utc=15:12:11.365 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt10=234 rtt12=233
+20:12:21.375 Log TransportProbe utc=15:12:21.375 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt10=232 rtt12=233
+20:12:31.375 Log TransportProbe utc=15:12:31.375 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt10=230 rtt12=232
+20:12:39.399 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 10:Ben 12:Ava away: 
+20:12:41.390 Log TransportProbe utc=15:12:41.389 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=120 peers=2 silent=0 rtt10=249 rtt12=231
+20:12:41.979 Log QA cmd main kick:10
+20:12:42.380 Log TransportProbe utc=15:12:42.380 role=host localId=0 event=peer_removed peer=10
+20:12:42.456 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 12:Ava away: 
+20:12:42.457 Log QA round n=1 stage=Locked parts=0
+20:12:42.895 Log ConnectionDiagnostics utc=15:12:42.893 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=265755.355 entries=2
+20:12:43.984 Log QA flood end sent=60 errors=52
+20:12:51.393 Log TransportProbe utc=15:12:51.393 role=host localId=0 event=summary receivedBytesPerSecond=44 peakBytesPerSecond=80 peers=1 silent=0 rtt12=265
+20:12:54.422 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) 12:Ava away: 
+20:12:54.422 Log QA round n=2 stage=Protected parts=0,12
+20:13:01.408 Log TransportProbe utc=15:13:01.408 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt12=234
+20:13:11.419 Log TransportProbe utc=15:13:11.419 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt12=234
+20:13:17.699 Log QA cmd main kick:12
+20:13:17.845 Log QA round n=2 stage=Protected parts=0
+20:13:21.431 Log TransportProbe utc=15:13:21.431 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=80 peers=1 silent=0 rtt12=236
+20:13:22.199 Log QA flood2 end sent=2991 limited=223
+20:13:31.431 Log TransportProbe utc=15:13:31.431 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt12=236
+20:13:33.695 Log ConnectionDiagnostics utc=15:13:33.694 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=recovery_upload event=failed elapsedMs=316554.861 error=ValidationError_(16000):_Upload_migration_data_failed
+20:13:33.696 Warning Recovery checkpoint upload failed; retrying: ValidationError (16000): Upload migration data failed
+20:13:33.719 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr=Player removal failed. Retrying service removal... msg=Player removal failed. Retry: (0) Request timeout
+20:13:34.285 Log ConnectionDiagnostics utc=15:13:34.285 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=member_removal event=retry elapsedMs=317146.463 trigger=automatic retryNumber=1
+20:13:34.672 Log ConnectionDiagnostics utc=15:13:34.671 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=member_removal event=completed elapsedMs=317532.244 durationMs=385.791 trigger=automatic retryNumber=1
+20:13:34.677 Log TransportProbe utc=15:13:34.677 role=host localId=0 event=peer_removed peer=12
+20:13:34.737 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=
+20:13:34.739 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) away: 
+20:13:35.088 Log ConnectionDiagnostics utc=15:13:35.088 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=host_drops event=saved elapsedMs=317949.503 entries=2
+20:13:41.438 Log TransportProbe utc=15:13:41.438 role=host localId=0 event=summary receivedBytesPerSecond=12 peakBytesPerSecond=40 peers=0 silent=0
+20:13:51.444 Log TransportProbe utc=15:13:51.444 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:14:01.459 Log TransportProbe utc=15:14:01.459 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:14:11.472 Log TransportProbe utc=15:14:11.472 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:14:15.694 Log QA cmd main leave
+20:14:15.696 Log ConnectionDiagnostics utc=15:14:15.695 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=disconnect event=requested elapsedMs=358556.838 source=leave
+20:14:15.703 Log ConnectionDiagnostics utc=15:14:15.702 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=cleanup event=started elapsedMs=358563.830
+20:14:15.705 Log TransportProbe utc=15:14:15.705 role=host localId=0 event=stopped silentPeers=0
+20:14:15.777 Log QA status st=Leaving host=True sendingChat= rejChat= chatErr= matchErr= msg=Leaving session...
+20:14:15.778 Log QA roster ph=Waiting r=0 roster:  away: 
+20:14:15.778 Log QA round none
+20:14:16.433 Log ConnectionDiagnostics utc=15:14:16.432 attempt=3a106d8b8e01441a883963b3cb3da31c operation=host stage=cleanup event=completed elapsedMs=359293.080 durationMs=729.251
+20:14:16.589 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Host or enter a join code.
+20:14:23.616 Log QA cmd main host:QA Followup D|4
+20:14:23.617 Log ConnectionDiagnostics utc=15:14:23.617 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=attempt event=started elapsedMs=0.015 trigger=user protocol=DTLS
+20:14:23.618 Log ConnectionDiagnostics utc=15:14:23.618 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=services_auth_wait event=started elapsedMs=1.454 state=ready
+20:14:23.619 Log ConnectionDiagnostics utc=15:14:23.619 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=services_auth_wait event=completed elapsedMs=2.509 durationMs=1.055
+20:14:23.622 Log ConnectionDiagnostics utc=15:14:23.620 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=sessions_relay_ngo event=started elapsedMs=4.321 relaySubsteps=unobservable sdkRetries=unobservable
+20:14:23.632 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Creating room...
+20:14:27.848 Log ConnectionDiagnostics utc=15:14:27.848 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=ngo_server event=started elapsedMs=4231.370 source=networkmanager_callback
+20:14:27.851 Log ConnectionDiagnostics utc=15:14:27.850 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=ngo_connection event=connected elapsedMs=4233.217 source=networkmanager_callback
+20:14:27.852 Log TransportProbe utc=15:14:27.852 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:14:28.961 Log TransportProbe utc=15:14:28.959 role=host localId=0 event=relay_status from=NotEstablished to=Established
+20:14:29.292 Log ConnectionDiagnostics utc=15:14:29.291 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=sessions_relay_ngo event=completed elapsedMs=5674.480 durationMs=5670.159
+20:14:29.294 Log ConnectionDiagnostics utc=15:14:29.293 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=lobby_admission event=started elapsedMs=5676.352
+20:14:29.296 Log ConnectionDiagnostics utc=15:14:29.295 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=lobby_snapshot event=received elapsedMs=5678.032 durationMs=1.680
+20:14:29.298 Log ConnectionDiagnostics utc=15:14:29.296 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=lobby_admission event=completed elapsedMs=5679.863 durationMs=3.511
+20:14:29.300 Log ConnectionDiagnostics utc=15:14:29.299 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=attempt event=connected elapsedMs=5682.292 durationMs=5682.292
+20:14:29.327 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:14:29.327 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) away: 
+20:14:29.664 Log ConnectionDiagnostics utc=15:14:29.663 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=recovery_key event=stored elapsedMs=6046.316
+20:14:37.862 Log TransportProbe utc=15:14:37.862 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:14:39.362 Log QA cmd main settings r=3 w=30 rv=15 tt=True/60 ead=False
+20:14:47.876 Log TransportProbe utc=15:14:47.876 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:14:53.391 Log ConnectionDiagnostics utc=15:14:53.391 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=started elapsedMs=29774.107
+20:14:53.774 Log ConnectionDiagnostics utc=15:14:53.774 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=accepted elapsedMs=30156.848 durationMs=382.741
+20:14:53.779 Log ConnectionDiagnostics utc=15:14:53.778 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_admission event=completed elapsedMs=30161.495
+20:14:53.794 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava away: 
+20:14:55.361 Log ConnectionDiagnostics utc=15:14:55.361 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=started elapsedMs=31744.083
+20:14:55.679 Log ConnectionDiagnostics utc=15:14:55.678 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=accepted elapsedMs=32061.099 durationMs=317.016
+20:14:55.685 Log ConnectionDiagnostics utc=15:14:55.685 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_admission event=completed elapsedMs=32068.145
+20:14:55.824 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava 14:Ben away: 
+20:14:57.103 Log ConnectionDiagnostics utc=15:14:57.102 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=started elapsedMs=33485.248
+20:14:57.432 Log ConnectionDiagnostics utc=15:14:57.431 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=accepted elapsedMs=33814.762 durationMs=329.514
+20:14:57.439 Log ConnectionDiagnostics utc=15:14:57.439 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_admission event=completed elapsedMs=33822.003
+20:14:57.455 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava 14:Ben 15:Cid away: 
+20:14:57.888 Log TransportProbe utc=15:14:57.888 role=host localId=0 event=summary receivedBytesPerSecond=185 peakBytesPerSecond=496 peers=3 silent=0 rtt13=214 rtt14=231 rtt15=229
+20:15:07.892 Log TransportProbe utc=15:15:07.892 role=host localId=0 event=summary receivedBytesPerSecond=126 peakBytesPerSecond=176 peers=3 silent=0 rtt13=213 rtt14=229 rtt15=222
+20:15:16.336 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava 14:Ben 15:Cid(R) away: 
+20:15:16.743 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava 14:Ben(R) 15:Cid(R) away: 
+20:15:17.147 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 13:Ava(R) 14:Ben(R) 15:Cid(R) away: 
+20:15:17.346 Log QA cmd main ready:True
+20:15:17.356 Log QA cmd main start
+20:15:17.391 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 13:Ava(R) 14:Ben(R) 15:Cid(R) away: 
+20:15:17.392 Log QA round n=1 stage=Protected parts=0,13,14,15
+20:15:17.418 Log QA cmd main write:Khana
+20:15:17.894 Log TransportProbe utc=15:15:17.894 role=host localId=0 event=summary receivedBytesPerSecond=130 peakBytesPerSecond=184 peers=3 silent=0 rtt13=224 rtt14=245 rtt15=218
+20:15:27.903 Log TransportProbe utc=15:15:27.903 role=host localId=0 event=summary receivedBytesPerSecond=627 peakBytesPerSecond=3960 peers=3 silent=0 rtt13=217 rtt14=217 rtt15=214
+20:15:37.917 Log TransportProbe utc=15:15:37.917 role=host localId=0 event=summary receivedBytesPerSecond=145 peakBytesPerSecond=416 peers=3 silent=0 rtt13=210 rtt14=215 rtt15=214
+20:15:47.929 Log TransportProbe utc=15:15:47.929 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=215 rtt14=216 rtt15=213
+20:15:51.040 Log QA round n=1 stage=WaitingForDone parts=0,13,14,15
+20:15:57.333 Log QA round n=1 stage=TickTick parts=0,13,14dL,15
+20:15:57.932 Log TransportProbe utc=15:15:57.932 role=host localId=0 event=summary receivedBytesPerSecond=100 peakBytesPerSecond=120 peers=3 silent=0 rtt13=218 rtt14=238 rtt15=219
+20:16:04.845 Log TransportProbe utc=15:16:04.844 role=host localId=0 event=silence_started peer=14 lastHeardUtc=15:16:02.331 connected=True
+20:16:07.947 Log TransportProbe utc=15:16:07.947 role=host localId=0 event=summary receivedBytesPerSecond=107 peakBytesPerSecond=152 peers=3 silent=1 rtt13=216 rtt14=234 rtt15=219
+20:16:17.966 Log TransportProbe utc=15:16:17.966 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt13=236 rtt14=234 rtt15=228
+20:16:27.967 Log TransportProbe utc=15:16:27.965 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt13=220 rtt14=234 rtt15=219
+20:16:33.283 Log ConnectionDiagnostics utc=15:16:33.282 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=transport event=disconnected elapsedMs=129665.884 scope=peer code=ProtocolTimeout
+20:16:33.285 Log TransportProbe utc=15:16:33.284 role=host localId=0 event=peer_removed peer=14
+20:16:33.393 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 13:Ava(R) 15:Cid(R) away: scorer-3:Ben
+20:16:33.395 Log QA round n=1 stage=TickTick parts=0,13,15
+20:16:33.649 Log ConnectionDiagnostics utc=15:16:33.648 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_drops event=saved elapsedMs=130031.789 entries=1
+20:16:37.969 Log TransportProbe utc=15:16:37.968 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt13=213 rtt15=214
+20:16:47.983 Log TransportProbe utc=15:16:47.983 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt13=221 rtt15=221
+20:16:50.668 Log ConnectionDiagnostics utc=15:16:50.668 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=started elapsedMs=147051.669
+20:16:51.004 Log ConnectionDiagnostics utc=15:16:51.003 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=accepted elapsedMs=147386.263 durationMs=334.594
+20:16:51.009 Log ConnectionDiagnostics utc=15:16:51.008 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_admission event=completed elapsedMs=147391.304
+20:16:51.023 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 13:Ava(R) 15:Cid(R) 16:Ben away: 
+20:16:51.024 Log QA round n=1 stage=TickTick parts=0,13,15,16dL
+20:16:51.371 Log ConnectionDiagnostics utc=15:16:51.370 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_drops event=saved elapsedMs=147753.270 entries=0
+20:16:57.336 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 13:Ava(R) 15:Cid(R) 16:Ben away: 
+20:16:57.336 Log QA round n=1 stage=Locked parts=0,13,15,16dL
+20:16:57.987 Log TransportProbe utc=15:16:57.987 role=host localId=0 event=summary receivedBytesPerSecond=161 peakBytesPerSecond=360 peers=3 silent=0 rtt13=213 rtt15=214 rtt16=216
+20:17:07.333 Log TransportProbe utc=15:17:07.333 role=host localId=0 event=silence_started peer=15 lastHeardUtc=15:17:04.831 connected=True
+20:17:07.998 Log TransportProbe utc=15:17:07.998 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=1 rtt13=220 rtt15=220 rtt16=238
+20:17:18.004 Log TransportProbe utc=15:17:18.004 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt13=214 rtt15=220 rtt16=231
+20:17:28.006 Log TransportProbe utc=15:17:28.006 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt13=233 rtt15=220 rtt16=250
+20:17:35.055 Log ConnectionDiagnostics utc=15:17:35.055 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=transport event=disconnected elapsedMs=191438.166 scope=peer code=ProtocolTimeout
+20:17:35.056 Log TransportProbe utc=15:17:35.056 role=host localId=0 event=peer_removed peer=15
+20:17:35.178 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben away: scorer-4:Cid
+20:17:35.179 Log QA round n=1 stage=Locked parts=0,13,16dL
+20:17:35.406 Log ConnectionDiagnostics utc=15:17:35.405 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_drops event=saved elapsedMs=191788.427 entries=1
+20:17:38.020 Log TransportProbe utc=15:17:38.020 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt13=220 rtt16=216
+20:17:48.032 Log TransportProbe utc=15:17:48.032 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=3 silent=0 rtt13=216 rtt16=215 rtt17=233
+20:17:48.785 Log ConnectionDiagnostics utc=15:17:48.784 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=started elapsedMs=205167.558
+20:17:49.115 Log ConnectionDiagnostics utc=15:17:49.114 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_identity_verification event=accepted elapsedMs=205497.030 durationMs=329.472
+20:17:49.122 Log ConnectionDiagnostics utc=15:17:49.121 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=peer_admission event=completed elapsedMs=205504.488
+20:17:49.142 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:17:49.477 Log ConnectionDiagnostics utc=15:17:49.476 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_drops event=saved elapsedMs=205859.490 entries=0
+20:17:58.048 Log TransportProbe utc=15:17:58.048 role=host localId=0 event=summary receivedBytesPerSecond=169 peakBytesPerSecond=400 peers=3 silent=0 rtt13=217 rtt16=229 rtt17=217
+20:18:08.062 Log TransportProbe utc=15:18:08.062 role=host localId=0 event=summary receivedBytesPerSecond=128 peakBytesPerSecond=280 peers=3 silent=0 rtt13=215 rtt16=229 rtt17=235
+20:18:18.077 Log TransportProbe utc=15:18:18.077 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=219 rtt16=219 rtt17=218
+20:18:27.390 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:18:28.092 Log TransportProbe utc=15:18:28.092 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=219 rtt16=223 rtt17=219
+20:18:38.093 Log TransportProbe utc=15:18:38.093 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=219 rtt16=218 rtt17=218
+20:18:42.407 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:18:42.408 Log QA round n=2 stage=Protected parts=0,13,16,17
+20:18:48.098 Log TransportProbe utc=15:18:48.098 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=232 rtt16=213 rtt17=230
+20:18:57.839 Log QA cmd main write:Uhana
+20:18:58.099 Log TransportProbe utc=15:18:58.099 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=223 rtt16=224 rtt17=235
+20:19:08.106 Log TransportProbe utc=15:19:08.105 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=215 rtt16=217 rtt17=231
+20:19:15.911 Log QA round n=2 stage=WaitingForDone parts=0,13,16,17
+20:19:18.118 Log TransportProbe utc=15:19:18.118 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt13=234 rtt16=218 rtt17=216
+20:19:23.795 Log QA m6 forced: host answer set cleared before lock
+20:19:23.797 Log QA cmd main endvote:True
+20:19:28.127 Log TransportProbe utc=15:19:28.127 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=216 rtt16=217 rtt17=230
+20:19:32.193 Warning Writing locked for round 2 but no answers are stored for it. Retrying.
+20:19:32.326 Log QA roster ph=WritingLocked r=2 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:19:32.328 Log QA round n=2 stage=Locked parts=0,13,16,17
+20:19:37.211 Warning Starting review for round 2 without answers.
+20:19:37.403 Log QA roster ph=Review r=2 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:19:38.136 Log TransportProbe utc=15:19:38.136 role=host localId=0 event=summary receivedBytesPerSecond=118 peakBytesPerSecond=152 peers=3 silent=0 rtt13=217 rtt16=217 rtt17=231
+20:19:48.144 Log TransportProbe utc=15:19:48.144 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=229 rtt16=215 rtt17=227
+20:19:55.298 Log QA roster ph=RoundScoreboard r=2 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:19:58.157 Log TransportProbe utc=15:19:58.157 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=219 rtt16=220 rtt17=220
+20:20:08.173 Log TransportProbe utc=15:20:08.173 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt13=212 rtt16=212 rtt17=231
+20:20:10.321 Log QA roster ph=Ongoing r=3 roster: 0:Hana(H)(R) 13:Ava(R) 16:Ben 17:Cid away: 
+20:20:10.323 Log QA round n=3 stage=Protected parts=0,13,16,17
+20:20:18.189 Log TransportProbe utc=15:20:18.189 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=231 rtt16=215 rtt17=232
+20:20:28.193 Log TransportProbe utc=15:20:28.193 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=221 rtt16=217 rtt17=238
+20:20:34.551 Log QA cmd main write:Yhana
+20:20:37.058 Log QA cmd main kick:13
+20:20:37.229 Log QA round n=3 stage=Protected parts=0,16,17
+20:20:38.211 Log TransportProbe utc=15:20:38.211 role=host localId=0 event=summary receivedBytesPerSecond=124 peakBytesPerSecond=280 peers=3 silent=0 rtt13=220 rtt16=217 rtt17=242
+20:20:43.565 Exception InvalidCastException: Specified cast is not valid. @ MCPDynamicCode+<Execute>c__AnonStorey0.<>m__0 () (at <263b2b730f46436fb2e851a34a4eb1c7>:0)
+20:20:43.781 Log QA round n=3 stage=WaitingForDone parts=0,16,17
+20:20:48.221 Log TransportProbe utc=15:20:48.220 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt13=232 rtt16=218 rtt17=220
+20:20:53.631 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr=Player removal failed. Retrying service removal... msg=Player removal failed. Retry: (0) Request timeout
+20:20:54.551 Log ConnectionDiagnostics utc=15:20:54.551 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=retry elapsedMs=390933.993 trigger=automatic retryNumber=1
+20:20:54.915 Log ConnectionDiagnostics utc=15:20:54.914 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=completed elapsedMs=391297.830 durationMs=363.840 trigger=automatic retryNumber=1
+20:20:54.923 Log TransportProbe utc=15:20:54.923 role=host localId=0 event=peer_removed peer=13
+20:20:55.051 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=
+20:20:55.053 Log QA roster ph=Ongoing r=3 roster: 0:Hana(H)(R) 16:Ben 17:Cid away: 
+20:20:55.265 Log ConnectionDiagnostics utc=15:20:55.265 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_drops event=saved elapsedMs=391648.767 entries=1
+20:20:58.221 Log TransportProbe utc=15:20:58.221 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=2 silent=0 rtt16=214 rtt17=232
+20:21:08.235 Log TransportProbe utc=15:21:08.235 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt16=234 rtt17=235
+20:21:18.236 Log TransportProbe utc=15:21:18.236 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=120 peers=2 silent=0 rtt16=212 rtt17=215
+20:21:23.183 Log QA cmd main kick:16
+20:21:23.360 Log QA round n=3 stage=WaitingForDone parts=0,17
+20:21:23.564 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr=Player removal failed. Retrying service removal... msg=Player removal failed. Retry: request_rate_limited
+20:21:24.410 Log ConnectionDiagnostics utc=15:21:24.409 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=retry elapsedMs=420793.012 trigger=automatic retryNumber=1
+20:21:24.627 Log ConnectionDiagnostics utc=15:21:24.626 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=failed elapsedMs=421009.272 durationMs=216.262 trigger=automatic retryNumber=1
+20:21:26.640 Log ConnectionDiagnostics utc=15:21:26.640 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=retry elapsedMs=423023.549 trigger=automatic retryNumber=2
+20:21:26.857 Log ConnectionDiagnostics utc=15:21:26.857 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=member_removal event=failed elapsedMs=423240.817 durationMs=217.270 trigger=automatic retryNumber=2
+20:21:27.023 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr=Couldn't remove that player. Tap them to try again. msg=Player removal failed. Retry: request_rate_limited
+20:21:27.024 Log QA round n=3 stage=WaitingForDone parts=0,17,16
+20:21:28.241 Log TransportProbe utc=15:21:28.241 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=120 peers=2 silent=0 rtt16=212 rtt17=215
+20:21:29.679 Log QA low11 before freeze pendingKicks=0 pendingRemovals=0 roster=3
+20:21:29.680 Log QA freeze start 120000
+20:23:29.680 Log QA freeze end
+20:23:38.396 Warning Receive queue is full, some packets could be dropped, consider increase its size (1024).
+20:23:38.401 Log ConnectionDiagnostics utc=15:23:38.401 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=connection_trouble event=marked elapsedMs=554784.349 cause=frame_stall
+20:23:38.402 Log TransportProbe utc=15:23:38.402 role=host localId=0 event=summary receivedBytesPerSecond=14 peakBytesPerSecond=1760 peers=2 silent=0 rtt16=217 rtt17=234
+20:23:38.761 Error DTLS handshake failed at step 12 (SERVER_CHANGE_CIPHER_SPEC). Closing connection.
+20:23:38.783 Error Failed to establish connection with the Relay server.
+20:23:38.785 Log TransportProbe utc=15:23:38.785 role=host localId=0 event=relay_status from=Established to=AllocationInvalid
+20:23:38.794 Error Transport failure! Relay allocation needs to be recreated, and NetworkManager restarted. Use NetworkManager.OnTransportFailure to be notified of such events programmatically.
+20:23:38.798 Error [Netcode] Host is shutting down due to network transport failure of UnityTransport!
+20:23:38.801 Log ConnectionDiagnostics utc=15:23:38.801 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=transport event=failed elapsedMs=555183.652 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=True unscaledFrameMs=34.5 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+20:23:38.802 Log TransportProbe utc=15:23:38.802 role=host localId=0 event=stopped silentPeers=0
+20:23:38.812 Error Transport failure! Relay allocation needs to be recreated, and NetworkManager restarted. Use NetworkManager.OnTransportFailure to be notified of such events programmatically.
+20:23:38.813 Error [Netcode] Host is shutting down due to network transport failure of UnityTransport!
+20:23:38.814 Log ConnectionDiagnostics utc=15:23:38.814 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=transport event=failed elapsedMs=555196.843 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=True unscaledFrameMs=17.5 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+20:23:38.852 Log ConnectionDiagnostics utc=15:23:38.851 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=disconnect event=observed elapsedMs=555234.497 source=client_stopped
+20:23:38.853 Log ConnectionDiagnostics utc=15:23:38.853 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=connection_trouble event=marked elapsedMs=555235.967 cause=client_stopped
+20:23:38.855 Log ConnectionDiagnostics utc=15:23:38.854 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_step_down event=started elapsedMs=555237.474
+20:23:38.865 Log QA status st=WaitingForHost host=False sendingChat= rejChat= chatErr= matchErr= msg=Connection lost. Handing the room to another player…
+20:23:38.866 Log QA roster ph=Waiting r=0 roster:  away: 
+20:23:38.867 Log QA round none
+20:23:39.697 Warning [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+20:23:39.700 Log ConnectionDiagnostics utc=15:23:39.700 attempt=9e3cd20779154ea5b98e014210233088 operation=host stage=host_step_down event=completed elapsedMs=556083.029
+20:23:39.886 Log QA status st=Disconnected host=False sendingChat= rejChat= chatErr= matchErr= msg=You lost connection, so another player is now the host. Join again with code CQ89W6 to keep playing.
+20:23:47.773 Log QA cmd main join:CQ89W6
+20:23:47.774 Log ConnectionDiagnostics utc=15:23:47.774 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=attempt event=started elapsedMs=0.013 trigger=user protocol=DTLS
+20:23:47.775 Log ConnectionDiagnostics utc=15:23:47.775 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.503 state=ready
+20:23:47.777 Log ConnectionDiagnostics utc=15:23:47.775 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=services_auth_wait event=completed elapsedMs=2.635 durationMs=1.133
+20:23:47.787 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Joining room...
+20:23:48.136 Log ConnectionDiagnostics utc=15:23:48.135 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=361.657 relaySubsteps=unobservable sdkRetries=unobservable
+20:23:49.091 Error [Multiplayer]: Failed to connect to lobby events. Exception Message: There was an error when trying to connect to the lobby service for events. Ensure a valid Lobby ID was sent. Error Code[23000].
+20:23:49.095 Log ConnectionDiagnostics utc=15:23:49.094 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=sessions_relay_ngo event=failed elapsedMs=1320.588 durationMs=958.931 errorType=SessionException sessionError=Unknown message=There_was_an_error_when_trying_to_connect_to_the_session_service_for_events._Ensure_a_valid_Session_ID_was_sent._Error_C
+20:23:49.098 Log ConnectionDiagnostics utc=15:23:49.096 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=attempt event=failed elapsedMs=1322.866 durationMs=1322.866
+20:23:49.101 Log ConnectionDiagnostics utc=15:23:49.098 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=cleanup event=started elapsedMs=1325.564
+20:23:49.104 Log ConnectionDiagnostics utc=15:23:49.102 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=cleanup event=completed elapsedMs=1328.570 durationMs=3.007
+20:23:49.105 Log ConnectionDiagnostics utc=15:23:49.105 attempt=5de3177f289b4b909c7cf18160fd393f operation=join_by_code stage=attempt event=handover_retry elapsedMs=1331.561 attempt=1
+20:23:49.206 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Couldn't reach the room yet. Joining again…
+20:23:52.109 Log ConnectionDiagnostics utc=15:23:52.109 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=attempt event=started elapsedMs=0.010 trigger=user_after_failure protocol=DTLS
+20:23:52.110 Log ConnectionDiagnostics utc=15:23:52.110 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.120 state=ready
+20:23:52.110 Log ConnectionDiagnostics utc=15:23:52.110 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=1.941 durationMs=0.821
+20:23:52.304 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Joining room...
+20:23:52.806 Log ConnectionDiagnostics utc=15:23:52.806 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=stale_membership event=removed elapsedMs=696.853
+20:23:52.808 Log ConnectionDiagnostics utc=15:23:52.806 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=698.348 relaySubsteps=unobservable sdkRetries=unobservable
+20:23:55.102 Log TransportProbe utc=15:23:55.102 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:23:56.228 Log TransportProbe utc=15:23:56.228 role=client localId=0 event=relay_status from=NotEstablished to=Established
+20:23:56.562 Log ConnectionDiagnostics utc=15:23:56.562 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=transport event=connected elapsedMs=4454.119 source=transport_callback
+20:23:56.811 Log ConnectionDiagnostics utc=15:23:56.811 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=ngo_connection event=connected elapsedMs=4703.258 source=networkmanager_callback
+20:23:57.449 Log ConnectionDiagnostics utc=15:23:57.446 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=5338.590 durationMs=4640.242
+20:23:57.451 Log ConnectionDiagnostics utc=15:23:57.450 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=lobby_admission event=started elapsedMs=5340.812
+20:23:57.452 Log ConnectionDiagnostics utc=15:23:57.452 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=identity_verification event=requested elapsedMs=5343.077 source=bootstrap
+20:23:57.570 Log QA status st=Admitting host=False sendingChat= rejChat= chatErr= matchErr= msg=Verifying room identity and synchronizing lobby...
+20:23:57.679 Log ConnectionDiagnostics utc=15:23:57.679 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=identity_proof_write event=started elapsedMs=5570.472
+20:23:58.032 Log ConnectionDiagnostics utc=15:23:58.031 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=5923.071 durationMs=352.599
+20:23:58.612 Log ConnectionDiagnostics utc=15:23:58.611 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=6502.704 durationMs=1161.892
+20:23:58.613 Log ConnectionDiagnostics utc=15:23:58.612 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=6503.678 durationMs=1160.601
+20:23:58.613 Log ConnectionDiagnostics utc=15:23:58.613 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=lobby_admission event=completed elapsedMs=6504.517 durationMs=1163.706
+20:23:58.615 Log ConnectionDiagnostics utc=15:23:58.614 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=attempt event=connected elapsedMs=6505.511 durationMs=6505.511
+20:23:58.788 Log QA status st=Connected host=False sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:23:58.788 Log QA roster ph=Ongoing r=3 roster: 0:Ben(H) 1:Cid 2:Hana away: 
+20:23:58.790 Log QA round n=3 stage=WaitingForDone parts=1,0,2
+20:24:05.115 Log TransportProbe utc=15:24:05.115 role=client localId=2 event=summary receivedBytesPerSecond=590 peakBytesPerSecond=5080 peers=1 silent=0 rtt=233
+20:24:08.140 Log QA cmd main endvote:True
+20:24:12.013 Log QA roster ph=Review r=3 roster: 0:Ben(H) 1:Cid 2:Hana away: 
+20:24:12.014 Log QA round n=3 stage=Locked parts=1,0,2
+20:24:15.131 Log TransportProbe utc=15:24:15.131 role=client localId=2 event=summary receivedBytesPerSecond=2204 peakBytesPerSecond=11536 peers=1 silent=0 rtt=233
+20:24:25.145 Log TransportProbe utc=15:24:25.145 role=client localId=2 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=233
+20:24:32.847 Log QA exiting play for stale-ban fix
+20:24:32.885 Log ConnectionDiagnostics utc=15:24:32.884 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=transport event=disconnected elapsedMs=40775.859 scope=local code=TransportShutdown
+20:24:32.886 Log ConnectionDiagnostics utc=15:24:32.886 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=40777.151 source=client_callback
+20:24:32.887 Log ConnectionDiagnostics utc=15:24:32.887 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=disconnect event=observed elapsedMs=40778.187 source=client_callback
+20:24:32.888 Log ConnectionDiagnostics utc=15:24:32.888 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=connection_trouble event=marked elapsedMs=40779.260 cause=client_callback
+20:24:32.889 Log ConnectionDiagnostics utc=15:24:32.889 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=relay_recovery_eligibility event=ineligible elapsedMs=40780.213 ngoTransportFailure=False transportTimeout=False relayAllocationInvalid=False attemptHost=False attemptRecovery=False admitted=True attemptFailed=False hasSession=True sessionHost=False hasAllocationId=True hasRemovalReason=False hasServerReason=False
+20:24:32.896 Log ConnectionDiagnostics utc=15:24:32.895 attempt=fe5a5549bc634432aebb3b70ba437738 operation=join_by_code stage=cleanup event=started elapsedMs=40786.247
+20:25:01.195 Log <b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6402. (OS=WindowsEditor, server=10.3.0)
+20:25:02.178 Warning <b><color=#cc7a00>MCP-FOR-UNITY</color></b>: Suppressed duplicate command resent on a new connection; awaiting the in-flight result instead of running it twice.
+20:25:54.567 Log <b><color=#2EA3FF>MCP-FOR-UNITY</color></b>: StdioBridgeHost started on port 6402. (OS=WindowsEditor, server=10.3.0)
+20:25:56.696 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Create a room, browse public rooms, or enter a private code.
+20:25:56.697 Log QA roster ph=Waiting r=0 roster:  away: 
+20:25:56.697 Log QA round none
+20:25:56.817 Log Services preparation: ready in 1.69s.
+20:26:21.195 Log QA cmd main host:QA Followup E|4
+20:26:21.210 Log ConnectionDiagnostics utc=15:26:21.207 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=attempt event=started elapsedMs=0.403 trigger=user protocol=DTLS
+20:26:21.220 Log ConnectionDiagnostics utc=15:26:21.220 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=services_auth_wait event=started elapsedMs=12.448 state=ready
+20:26:21.223 Log ConnectionDiagnostics utc=15:26:21.222 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=services_auth_wait event=completed elapsedMs=14.888 durationMs=2.448
+20:26:21.226 Log ConnectionDiagnostics utc=15:26:21.224 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=sessions_relay_ngo event=started elapsedMs=16.609 relaySubsteps=unobservable sdkRetries=unobservable
+20:26:21.324 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Creating room...
+20:26:26.561 Warning Internal: JobTempAlloc has allocations that are more than the maximum lifespan of 4 frames old - this is not allowed and likely a leak
+20:26:26.561 Warning To Debug, run app with -diag-job-temp-memory-leak-validation cmd line argument. This will output the callstacks of the leaked allocations.
+20:26:28.002 Log ConnectionDiagnostics utc=15:26:28.000 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=ngo_server event=started elapsedMs=6793.079 source=networkmanager_callback
+20:26:28.005 Log ConnectionDiagnostics utc=15:26:28.003 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=ngo_connection event=connected elapsedMs=6795.919 source=networkmanager_callback
+20:26:28.036 Log TransportProbe utc=15:26:28.036 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:26:29.136 Log TransportProbe utc=15:26:29.136 role=host localId=0 event=relay_status from=NotEstablished to=Established
+20:26:29.275 Log ConnectionDiagnostics utc=15:26:29.274 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=sessions_relay_ngo event=completed elapsedMs=8066.747 durationMs=8050.139
+20:26:29.277 Log ConnectionDiagnostics utc=15:26:29.277 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=lobby_admission event=started elapsedMs=8069.357
+20:26:29.288 Log ConnectionDiagnostics utc=15:26:29.287 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=lobby_snapshot event=received elapsedMs=8078.909 durationMs=9.552
+20:26:29.291 Log ConnectionDiagnostics utc=15:26:29.290 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=lobby_admission event=completed elapsedMs=8082.148 durationMs=12.792
+20:26:29.292 Log ConnectionDiagnostics utc=15:26:29.292 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=attempt event=connected elapsedMs=8084.147 durationMs=8084.147
+20:26:29.495 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:26:29.497 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) away: 
+20:26:29.735 Log ConnectionDiagnostics utc=15:26:29.733 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=recovery_key event=stored elapsedMs=8526.501
+20:26:38.044 Log TransportProbe utc=15:26:38.044 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:26:42.770 Log QA cmd main settings r=3 w=35 rv=10 tt=False/15 ead=False
+20:26:48.046 Log TransportProbe utc=15:26:48.046 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:26:53.437 Log ConnectionDiagnostics utc=15:26:53.437 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=started elapsedMs=32228.846
+20:26:54.221 Log ConnectionDiagnostics utc=15:26:54.220 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=accepted elapsedMs=33012.354 durationMs=783.510
+20:26:54.231 Log ConnectionDiagnostics utc=15:26:54.230 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_admission event=completed elapsedMs=33022.606
+20:26:54.378 Log ConnectionDiagnostics utc=15:26:54.376 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=started elapsedMs=33169.510
+20:26:54.419 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Hana away: 
+20:26:54.752 Log ConnectionDiagnostics utc=15:26:54.752 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=rate_limited_retry elapsedMs=33544.016 retryNumber=1 delayMs=1272
+20:26:56.378 Log ConnectionDiagnostics utc=15:26:56.377 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=accepted elapsedMs=35169.874 durationMs=2000.365
+20:26:56.385 Log ConnectionDiagnostics utc=15:26:56.385 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_admission event=completed elapsedMs=35177.085
+20:26:56.450 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Hana 2:Hana away: 
+20:26:57.377 Log ConnectionDiagnostics utc=15:26:57.377 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=started elapsedMs=36168.938
+20:26:57.710 Log ConnectionDiagnostics utc=15:26:57.709 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_identity_verification event=accepted elapsedMs=36501.623 durationMs=332.685
+20:26:57.719 Log ConnectionDiagnostics utc=15:26:57.718 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=peer_admission event=completed elapsedMs=36510.248
+20:26:57.875 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Hana 2:Hana 3:Hana away: 
+20:26:58.052 Log TransportProbe utc=15:26:58.052 role=host localId=0 event=summary receivedBytesPerSecond=201 peakBytesPerSecond=512 peers=3 silent=0 rtt1=216 rtt2=230 rtt3=313
+20:27:08.053 Log TransportProbe utc=15:27:08.053 role=host localId=0 event=summary receivedBytesPerSecond=126 peakBytesPerSecond=176 peers=3 silent=0 rtt1=220 rtt2=220 rtt3=217
+20:27:14.919 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Hana 2:Hana 3:Cid(R) away: 
+20:27:16.751 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Hana 2:Ben(R) 3:Cid(R) away: 
+20:27:18.061 Log TransportProbe utc=15:27:18.061 role=host localId=0 event=summary receivedBytesPerSecond=113 peakBytesPerSecond=184 peers=3 silent=0 rtt1=220 rtt2=229 rtt3=231
+20:27:18.778 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:27:28.065 Log TransportProbe utc=15:27:28.065 role=host localId=0 event=summary receivedBytesPerSecond=122 peakBytesPerSecond=184 peers=3 silent=0 rtt1=233 rtt2=233 rtt3=232
+20:27:38.067 Log TransportProbe utc=15:27:38.067 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt2=234 rtt3=235
+20:27:41.042 Log QA cmd main ready:True
+20:27:41.062 Log QA roster ph=Waiting r=0 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:27:48.482 Log QA clean match start
+20:27:48.484 Log QA cmd main start
+20:27:48.544 Log QA cmd main write:Cmainr1
+20:27:48.546 Log TransportProbe utc=15:27:48.546 role=host localId=0 event=summary receivedBytesPerSecond=115 peakBytesPerSecond=240 peers=3 silent=0 rtt1=237 rtt2=237 rtt3=1748
+20:27:48.570 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:27:48.571 Log QA round n=1 stage=Protected parts=0,1,2,3
+20:27:58.556 Log TransportProbe utc=15:27:58.556 role=host localId=0 event=summary receivedBytesPerSecond=568 peakBytesPerSecond=4728 peers=3 silent=0 rtt1=214 rtt2=228 rtt3=229
+20:28:08.559 Log TransportProbe utc=15:28:08.559 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=232 rtt2=226 rtt3=229
+20:28:18.561 Log TransportProbe utc=15:28:18.561 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=227 rtt3=211
+20:28:25.768 Log QA roster ph=Review r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:28:25.768 Log QA round n=1 stage=Locked parts=0,1,2,3
+20:28:28.576 Log TransportProbe utc=15:28:28.576 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=217 rtt3=227
+20:28:38.594 Log TransportProbe utc=15:28:38.594 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=215 rtt2=217 rtt3=218
+20:28:48.598 Log TransportProbe utc=15:28:48.598 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=237 rtt2=237 rtt3=239
+20:28:58.601 Log TransportProbe utc=15:28:58.600 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=229 rtt2=219 rtt3=364
+20:29:08.613 Log TransportProbe utc=15:29:08.613 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=215 rtt2=232 rtt3=215
+20:29:18.625 Log TransportProbe utc=15:29:18.625 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=232 rtt3=218
+20:29:25.757 Log QA roster ph=RoundScoreboard r=1 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:29:28.638 Log TransportProbe utc=15:29:28.638 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=232 rtt3=232
+20:29:38.641 Log TransportProbe utc=15:29:38.641 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=236 rtt2=228 rtt3=217
+20:29:40.667 Log QA cmd main write:Dmainr2
+20:29:40.799 Log QA roster ph=Ongoing r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:29:40.799 Log QA round n=2 stage=Protected parts=0,1,2,3
+20:29:48.653 Log TransportProbe utc=15:29:48.653 role=host localId=0 event=summary receivedBytesPerSecond=568 peakBytesPerSecond=3192 peers=3 silent=0 rtt1=227 rtt2=228 rtt3=228
+20:29:58.661 Log TransportProbe utc=15:29:58.661 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt2=233 rtt3=222
+20:30:08.681 Log TransportProbe utc=15:30:08.681 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=213 rtt2=229 rtt3=233
+20:30:18.692 Log TransportProbe utc=15:30:18.692 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=228 rtt2=241 rtt3=228
+20:30:19.287 Log QA roster ph=Review r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:30:19.288 Log QA round n=2 stage=Locked parts=0,1,2,3
+20:30:28.696 Log TransportProbe utc=15:30:28.696 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=231 rtt2=223 rtt3=229
+20:30:38.702 Log TransportProbe utc=15:30:38.702 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=233 rtt2=229 rtt3=218
+20:30:48.712 Log TransportProbe utc=15:30:48.712 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=222 rtt2=221 rtt3=220
+20:30:58.719 Log TransportProbe utc=15:30:58.719 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=215 rtt2=219 rtt3=218
+20:31:08.739 Log TransportProbe utc=15:31:08.739 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=235 rtt2=236 rtt3=234
+20:31:18.749 Log TransportProbe utc=15:31:18.748 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=214 rtt2=234 rtt3=215
+20:31:19.277 Log QA roster ph=RoundScoreboard r=2 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:31:28.764 Log TransportProbe utc=15:31:28.764 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=221 rtt2=221 rtt3=219
+20:31:34.253 Log QA cmd main write:Amainr3
+20:31:34.308 Log QA roster ph=Ongoing r=3 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:31:34.308 Log QA round n=3 stage=Protected parts=0,1,2,3
+20:31:38.766 Log TransportProbe utc=15:31:38.766 role=host localId=0 event=summary receivedBytesPerSecond=581 peakBytesPerSecond=4728 peers=3 silent=0 rtt1=223 rtt2=230 rtt3=236
+20:31:48.770 Log TransportProbe utc=15:31:48.770 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=236 rtt3=237
+20:31:58.784 Log TransportProbe utc=15:31:58.784 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=214 rtt2=233 rtt3=231
+20:32:08.790 Log TransportProbe utc=15:32:08.790 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=214 rtt2=235 rtt3=232
+20:32:12.770 Log QA roster ph=Review r=3 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:32:12.771 Log QA round n=3 stage=Locked parts=0,1,2,3
+20:32:18.790 Log TransportProbe utc=15:32:18.790 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=237 rtt2=221 rtt3=238
+20:32:28.804 Log TransportProbe utc=15:32:28.804 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=232 rtt2=215 rtt3=212
+20:32:38.814 Log TransportProbe utc=15:32:38.814 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=222 rtt2=221 rtt3=218
+20:32:48.823 Log TransportProbe utc=15:32:48.822 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt2=215 rtt3=216
+20:32:58.839 Log TransportProbe utc=15:32:58.838 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt2=218 rtt3=221
+20:33:08.845 Log TransportProbe utc=15:33:08.845 role=host localId=0 event=summary receivedBytesPerSecond=124 peakBytesPerSecond=160 peers=3 silent=0 rtt1=219 rtt2=247 rtt3=218
+20:33:12.835 Log QA autowrite end
+20:33:12.956 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 1:Ava(R) 2:Ben(R) 3:Cid(R) away: 
+20:33:18.849 Log TransportProbe utc=15:33:18.849 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=224 rtt3=233
+20:33:28.853 Log TransportProbe utc=15:33:28.853 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=229 rtt3=229
+20:33:38.863 Log TransportProbe utc=15:33:38.861 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=223 rtt2=221 rtt3=221
+20:33:48.876 Log TransportProbe utc=15:33:48.876 role=host localId=0 event=summary receivedBytesPerSecond=132 peakBytesPerSecond=240 peers=3 silent=0 rtt1=217 rtt2=233 rtt3=233
+20:33:58.879 Log TransportProbe utc=15:33:58.879 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=235 rtt3=217
+20:34:08.894 Log TransportProbe utc=15:34:08.893 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt1=230 rtt2=213 rtt3=217
+20:34:09.676 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 2:Ben(R) 3:Cid(R) away: 
+20:34:09.677 Log QA round n=3 stage=Locked parts=0,2,3
+20:34:09.880 Log ConnectionDiagnostics utc=15:34:09.879 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=transport event=disconnected elapsedMs=468671.047 scope=peer code=ClosedByRemote
+20:34:09.895 Log TransportProbe utc=15:34:09.894 role=host localId=0 event=peer_removed peer=1
+20:34:10.242 Log ConnectionDiagnostics utc=15:34:10.240 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=host_drops event=saved elapsedMs=469032.373 entries=1
+20:34:11.528 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) 3:Cid(R) away: 
+20:34:11.529 Log QA round n=3 stage=Locked parts=0,3
+20:34:11.742 Log ConnectionDiagnostics utc=15:34:11.741 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=transport event=disconnected elapsedMs=470533.223 scope=peer code=ClosedByRemote
+20:34:11.743 Log TransportProbe utc=15:34:11.742 role=host localId=0 event=peer_removed peer=2
+20:34:12.074 Log ConnectionDiagnostics utc=15:34:12.074 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=host_drops event=saved elapsedMs=470866.092 entries=2
+20:34:13.346 Log QA roster ph=FinalStandings r=3 roster: 0:Hana(H)(R) away: 
+20:34:13.347 Log QA round n=3 stage=Locked parts=0
+20:34:15.025 Log QA cmd main leave
+20:34:15.029 Log ConnectionDiagnostics utc=15:34:15.029 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=disconnect event=requested elapsedMs=473820.747 source=leave
+20:34:15.042 Log ConnectionDiagnostics utc=15:34:15.042 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=cleanup event=started elapsedMs=473833.930
+20:34:15.067 Log QA status st=Leaving host=True sendingChat= rejChat= chatErr= matchErr= msg=Leaving session...
+20:34:15.068 Log QA roster ph=Waiting r=0 roster:  away: 
+20:34:15.068 Log QA round none
+20:34:15.077 Log ConnectionDiagnostics utc=15:34:15.076 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=transport event=disconnected elapsedMs=473868.255 scope=peer code=ClosedByRemote
+20:34:15.078 Log TransportProbe utc=15:34:15.077 role=host localId=0 event=peer_removed peer=3
+20:34:15.081 Log TransportProbe utc=15:34:15.080 role=host localId=0 event=stopped silentPeers=0
+20:34:16.165 Warning [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+20:34:16.166 Log ConnectionDiagnostics utc=15:34:16.166 attempt=03da61eada8d425d91e945b21291bffd operation=host stage=cleanup event=completed elapsedMs=474958.660 durationMs=1124.731
+20:34:16.292 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=Host or enter a join code.
+20:34:22.944 Log QA cmd main host:QA Followup F|4
+20:34:22.947 Log ConnectionDiagnostics utc=15:34:22.946 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=attempt event=started elapsedMs=0.050 trigger=user protocol=DTLS
+20:34:22.949 Log ConnectionDiagnostics utc=15:34:22.948 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=services_auth_wait event=started elapsedMs=2.137 state=ready
+20:34:22.951 Log ConnectionDiagnostics utc=15:34:22.949 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=services_auth_wait event=completed elapsedMs=4.086 durationMs=1.950
+20:34:22.952 Log ConnectionDiagnostics utc=15:34:22.951 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=sessions_relay_ngo event=started elapsedMs=5.379 relaySubsteps=unobservable sdkRetries=unobservable
+20:34:22.963 Log QA status st=Connecting host=False sendingChat= rejChat= chatErr= matchErr= msg=Creating room...
+20:34:27.040 Log ConnectionDiagnostics utc=15:34:27.040 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=ngo_server event=started elapsedMs=4093.855 source=networkmanager_callback
+20:34:27.043 Log ConnectionDiagnostics utc=15:34:27.042 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=ngo_connection event=connected elapsedMs=4096.147 source=networkmanager_callback
+20:34:27.044 Log TransportProbe utc=15:34:27.044 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+20:34:28.168 Log TransportProbe utc=15:34:28.168 role=host localId=0 event=relay_status from=NotEstablished to=Established
+20:34:28.385 Log ConnectionDiagnostics utc=15:34:28.383 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=sessions_relay_ngo event=completed elapsedMs=5437.757 durationMs=5432.378
+20:34:28.386 Log ConnectionDiagnostics utc=15:34:28.386 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=lobby_admission event=started elapsedMs=5439.866
+20:34:28.389 Log ConnectionDiagnostics utc=15:34:28.388 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=lobby_snapshot event=received elapsedMs=5441.969 durationMs=2.103
+20:34:28.391 Log ConnectionDiagnostics utc=15:34:28.390 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=lobby_admission event=completed elapsedMs=5443.824 durationMs=3.958
+20:34:28.392 Log ConnectionDiagnostics utc=15:34:28.392 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=attempt event=connected elapsedMs=5445.504 durationMs=5445.504
+20:34:28.429 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Connected.
+20:34:28.430 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) away: 
+20:34:28.758 Log ConnectionDiagnostics utc=15:34:28.757 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=recovery_key event=stored elapsedMs=5811.651
+20:34:37.039 Log QA cmd main settings r=3 w=120 rv=10 tt=False/15 ead=False
+20:34:37.058 Log TransportProbe utc=15:34:37.058 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:34:47.069 Log TransportProbe utc=15:34:47.069 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+20:34:55.071 Log ConnectionDiagnostics utc=15:34:55.070 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=started elapsedMs=32124.421
+20:34:55.387 Log ConnectionDiagnostics utc=15:34:55.386 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=accepted elapsedMs=32440.390 durationMs=315.969
+20:34:55.393 Log ConnectionDiagnostics utc=15:34:55.391 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_admission event=completed elapsedMs=32445.436
+20:34:55.525 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava away: 
+20:34:56.644 Log ConnectionDiagnostics utc=15:34:56.644 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=started elapsedMs=33698.219
+20:34:57.072 Log TransportProbe utc=15:34:57.072 role=host localId=0 event=summary receivedBytesPerSecond=99 peakBytesPerSecond=384 peers=2 silent=0 rtt4=233 rtt5=230 rtt6=50
+20:34:57.491 Log ConnectionDiagnostics utc=15:34:57.490 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=accepted elapsedMs=34544.071 durationMs=845.852
+20:34:57.498 Log ConnectionDiagnostics utc=15:34:57.496 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_admission event=completed elapsedMs=34550.653
+20:34:57.561 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava 5:Ben away: 
+20:34:58.363 Log ConnectionDiagnostics utc=15:34:58.363 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=started elapsedMs=35417.189
+20:34:58.682 Log ConnectionDiagnostics utc=15:34:58.680 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_identity_verification event=accepted elapsedMs=35734.486 durationMs=317.297
+20:34:58.689 Log ConnectionDiagnostics utc=15:34:58.687 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=peer_admission event=completed elapsedMs=35741.456
+20:34:58.780 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava 5:Ben 6:Cid away: 
+20:35:07.088 Log TransportProbe utc=15:35:07.088 role=host localId=0 event=summary receivedBytesPerSecond=179 peakBytesPerSecond=448 peers=3 silent=0 rtt4=235 rtt5=249 rtt6=236
+20:35:09.928 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava 5:Ben 6:Cid(R) away: 
+20:35:11.956 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava 5:Ben(R) 6:Cid(R) away: 
+20:35:13.785 Log QA roster ph=Waiting r=0 roster: 0:Hana(H) 4:Ava(R) 5:Ben(R) 6:Cid(R) away: 
+20:35:15.310 Log QA cmd main ready:True
+20:35:15.319 Log QA cmd main start
+20:35:15.366 Log QA roster ph=Ongoing r=1 roster: 0:Hana(H)(R) 4:Ava(R) 5:Ben(R) 6:Cid(R) away: 
+20:35:15.366 Log QA round n=1 stage=Protected parts=0,4,5,6
+20:35:17.104 Log TransportProbe utc=15:35:17.104 role=host localId=0 event=summary receivedBytesPerSecond=113 peakBytesPerSecond=272 peers=3 silent=0 rtt4=235 rtt5=226 rtt6=223
+20:35:25.449 Log QA cmd main write:Jhana
+20:35:25.452 Log QA m11 forced: Leave with successor verification hidden
+20:35:25.453 Log QA cmd main leave
+20:35:25.481 Log QA status st=TransferringHost host=True sendingChat= rejChat= chatErr= matchErr= msg=Saving the match before transferring host…
+20:35:25.820 Log ConnectionDiagnostics utc=15:35:25.819 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=host_transfer event=checkpoint_stored elapsedMs=62872.831 uploads=1 confirmedRevision=9 pausedRevision=8
+20:35:25.859 Log QA m11 verification restored after 0.4 s busy=False msg=Host transfer failed. The match resumed. Could not confirm a final checkpoint or the next host disconnected.
+20:35:25.891 Log QA status st=Connected host=True sendingChat= rejChat= chatErr= matchErr= msg=Host transfer failed. The match resumed. Could not confirm a final checkpoint or the next host disconnected.
+20:35:27.108 Log TransportProbe utc=15:35:27.107 role=host localId=0 event=summary receivedBytesPerSecond=139 peakBytesPerSecond=312 peers=3 silent=0 rtt4=233 rtt5=233 rtt6=236
+20:35:37.121 Log TransportProbe utc=15:35:37.121 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt4=249 rtt5=250 rtt6=232
+20:35:41.021 Log QA cmd main leave
+20:35:41.104 Log QA status st=TransferringHost host=True sendingChat= rejChat= chatErr= matchErr= msg=Saving the match before transferring host…
+20:35:41.346 Log ConnectionDiagnostics utc=15:35:41.345 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=host_transfer event=checkpoint_stored elapsedMs=78399.121 uploads=1 confirmedRevision=13 pausedRevision=12
+20:35:41.702 Log ConnectionDiagnostics utc=15:35:41.702 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=host_migration event=service_host_changed elapsedMs=78755.837
+20:35:41.845 Log ConnectionDiagnostics utc=15:35:41.845 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=transport event=disconnected elapsedMs=78900.067 scope=peer code=ClosedByRemote
+20:35:41.847 Log TransportProbe utc=15:35:41.847 role=host localId=0 event=peer_removed peer=4
+20:35:46.227 Log TransportProbe utc=15:35:46.227 role=host localId=0 event=stopped silentPeers=0
+20:35:46.248 Log ConnectionDiagnostics utc=15:35:46.248 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=disconnect event=observed elapsedMs=83301.599 source=client_stopped
+20:35:46.249 Log ConnectionDiagnostics utc=15:35:46.249 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=connection_trouble event=marked elapsedMs=83302.952 cause=client_stopped
+20:35:46.844 Log TransportProbe utc=15:35:46.844 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+20:35:47.967 Log TransportProbe utc=15:35:47.967 role=client localId=0 event=relay_status from=NotEstablished to=Established
+20:35:48.838 Log ConnectionDiagnostics utc=15:35:48.838 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=host_migration event=network_rebound elapsedMs=85891.738
+20:35:51.101 Log ConnectionDiagnostics utc=15:35:51.101 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=cleanup event=started elapsedMs=88155.313
+20:35:51.102 Log TransportProbe utc=15:35:51.102 role=client localId=3 event=stopped silentPeers=0
+20:35:51.106 Log ConnectionDiagnostics utc=15:35:51.106 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=transport event=disconnected elapsedMs=88159.932 scope=peer code=TransportShutdown
+20:35:51.107 Log ConnectionDiagnostics utc=15:35:51.107 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=ngo_connection event=disconnected elapsedMs=88160.905 source=client_callback
+20:35:51.797 Warning [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+20:35:51.800 Log ConnectionDiagnostics utc=15:35:51.799 attempt=842efb1934c04d8ba548b20d0f98e0c3 operation=host stage=cleanup event=completed elapsedMs=88853.026 durationMs=697.713
+20:35:51.841 Log QA status st=Entry host=False sendingChat= rejChat= chatErr= matchErr= msg=You left the room. Someone else is now the host.
+20:35:51.842 Log QA roster ph=Waiting r=0 roster:  away: 
+20:35:51.844 Log QA round none
+20:36:52.990 Log QA live session end

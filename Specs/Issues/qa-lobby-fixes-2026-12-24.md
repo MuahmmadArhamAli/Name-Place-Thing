@@ -161,7 +161,7 @@ The Unity editor and the MPPM players were not used. They belong to the network 
   1. Ready now blocks only the target. `TryGetAdmittedIdentity` already refuses them.
   2. **Suspension during the kick.** `SuspendForKick` removes the target from round and review participation as soon as the kick is requested: their live Done flag and votes stop counting and decisions are recomputed. This matches implementation.md rule 6 for departing players.
      - Their saved answers stay, as for any departure.
-     - If the service removal fails, `ResumeAfterFailedKick` restores their seat (`RoundRules.RestoreParticipant` or `ReviewSystem.RestoreParticipant`) without the old flags.
+     - If the service removal fails, `ResumeAfterFailedKick` restores their seat (`RoundRules.RestoreParticipant` or `ReviewSystem.RestoreParticipant`). **Updated 2026-12-24 (decision after the retest, R7):** the kick didn't happen, so the target is unaffected: a writing seat comes back with its own Writing Done and writing lock (the suspension reuses `RoundReturnSlot`, which carries them since the network fix M1). End votes and invalid votes are not given back.
      - If the round or category has moved on, they can't be restored mid-category, which is the same limit as a reconnect. They rejoin at the next round or category they can enter.
   3. `BeginNextRound` waits while a kick is pending. `AdvanceMatch` retries it every frame, and the pending window is about 1–3 s.
   4. Start says: "A player is still being removed. Try again in a moment."
@@ -193,7 +193,7 @@ An independent reviewer, which had not written the code, read the diff. It found
 
 **Accepted or noted, not changed:**
 - **"A player is still being removed" isn't visible during a pending kick.** The Start button is already disabled, because `CanStart` is false, so the server-side message can't be reached from the UI. The waiting text then says "Waiting for everyone to tap Ready."
-- **A failed kick restores the seat but not the target's earlier Done flag or votes.** If the suspension met the end-vote threshold or completed "all Done", the lock stands. This is the same as any departure.
+- **A failed kick restores the seat with the target's Writing Done and writing lock, but not their votes** (updated 2026-12-24, R7: the kick didn't happen, so the target keeps Done and the lock). If the suspension met the end-vote threshold or completed "all Done", the lock stands. This is the same as any departure.
 - **Players who drop during a paused host transfer that is then cancelled get no away row.**
 - **A host migration during a pending kick loses the suspension**, because it isn't in the recovery export. This joins Low 11, which belongs to the network session.
 
