@@ -1574,6 +1574,8 @@ namespace NamePlaceThing.Session
         {
             var session = _session;
             if (session == null || !session.IsHost || !_admitted || _hostWaitDeadline > 0 || string.IsNullOrEmpty(identity)) return;
+            // A host whose own server is stopping drops everyone at once; those are not member outages.
+            if (_steppingDown || _networkManager.ShutdownInProgress || !_networkManager.IsListening) return;
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _hostDrops[identity] = now;
             var expired = new List<string>();
