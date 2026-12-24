@@ -15,6 +15,9 @@
     <Compile Include="$(Game)/History/Core/*.cs" Exclude="$(Game)/History/Core/HistorySystem.cs" />
     <Compile Include="$(Game)/Recovery/Core/RecoveryJson.cs" />
     <Compile Include="$(Game)/Session/Core/RoomListingStatus.cs" />
+    <Compile Include="$(Game)/Session/Core/RoomCapacity.cs" />
+    <Compile Include="$(Game)/Session/Core/RejoinRecord.cs" />
+    <Compile Include="$(Game)/Session/Core/RemovalMessage.cs" />
     <Compile Include="$(Game)/Bootstrap/Core/RoomStatusPublication.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>

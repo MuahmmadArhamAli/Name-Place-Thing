@@ -8,6 +8,7 @@ namespace NamePlaceThing.Bootstrap
         void Join(string code);
         void RefreshRooms();
         void JoinRoom(string roomId);
+        void Rejoin();
         void Leave();
         void SetReady(bool ready);
         void UpdateSettings(LobbySettings settings);

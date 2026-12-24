@@ -7,6 +7,9 @@
     <Compile Include="../../../../Assets/Game/Answers/Interfaces/*.cs" />
     <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryJson.cs" />
     <Compile Include="../../../../Assets/Game/Match/Core/RoundRules.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundReturnSlot.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/SeatHolds.cs" />
+    <Compile Include="../../../../Assets/Game/Session/Core/RoomCapacity.cs" />
     <Compile Include="../../../../Assets/Game/Match/Core/RoundSnapshot.cs" />
     <Compile Include="../../../../Assets/Game/Match/Core/RoundParticipant.cs" />
     <Compile Include="../../../../Assets/Game/Match/Core/WritingStage.cs" />

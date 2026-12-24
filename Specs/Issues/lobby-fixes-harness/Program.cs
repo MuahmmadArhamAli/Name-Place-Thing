@@ -20,6 +20,11 @@ internal static class Program
         RoomListing();
         PendingKickWriting();
         PendingKickReview();
+        JoinableRoomList();
+        HeldSeatEnforcement();
+        SeatHoldRules();
+        RejoinOffer();
+        KickMessage();
         Console.WriteLine($"\n{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -200,6 +205,93 @@ internal static class Program
         Check("suspended: the target's own answer stays in review", Find(review, "Apricot") != null);
         Check("failed kick: the target can review again", review.RestoreParticipant(1, 3, "target", 2) && review.HasParticipant(3));
         Check("failed kick: the old vote is not restored", Find(review, "Apple").IsValid && Find(review, "Apple").EligibleOthers == 2);
+    }
+
+    // Request 14: the public list shows only rooms with a free seat once held seats count.
+    private static void JoinableRoomList()
+    {
+        Console.WriteLine("== Request 14: joinable-only room list ==");
+        Check("a room with a free seat is listed", RoomCapacity.IsListedJoinable(2, 0, 4, false, false));
+        Check("players plus held seats at the cap hide the room", !RoomCapacity.IsListedJoinable(3, 1, 4, false, false));
+        Check("one held seat below the cap still lists", RoomCapacity.IsListedJoinable(2, 1, 4, false, false));
+        Check("a full room is hidden", !RoomCapacity.IsListedJoinable(4, 0, 4, false, false));
+        Check("a locked room is hidden", !RoomCapacity.IsListedJoinable(1, 0, 4, true, false));
+        Check("a finished room is hidden", !RoomCapacity.IsListedJoinable(1, 0, 4, false, true));
+        Equal("held count round-trips", "2", RoomCapacity.FormatHeld(RoomCapacity.ParseHeld(RoomCapacity.FormatHeld(2))));
+        Check("a room without the property holds nothing", RoomCapacity.ParseHeld(null) == 0 && RoomCapacity.ParseHeld("x") == 0);
+        Check("a negative held count is read as none", RoomCapacity.ParseHeld("-3") == 0);
+        Check("the joiner's full message is the old wording", RoomCapacity.FULL_REASON == "That room is full. Try again later." &&
+            RoomCapacity.IsFullReason("That room is full. Try again later."));
+    }
+
+    // Request 14: held seats count against joiners; a held player still in the room service is counted once.
+    private static void HeldSeatEnforcement()
+    {
+        Console.WriteLine("== Request 14: held seats count as taken ==");
+        var members = new HashSet<string> { "host", "ava", "ben" };
+        var held = new[] { "ben", "cid" };
+        Check("a held player still in the room service is not counted twice",
+            RoomCapacity.CountHeldOutside(held, members.Contains) == 1);
+        Check("4-seat room, 3 members, 1 held outside: no excess",
+            RoomCapacity.CountExcessMembers(3, 1, 4) == 0);
+        members.Add("outsider");
+        Check("an outsider who takes the held seat is one too many",
+            RoomCapacity.CountExcessMembers(members.Count, RoomCapacity.CountHeldOutside(held, members.Contains), 4) == 1);
+        Check("the returning held player is no excess",
+            RoomCapacity.CountExcessMembers(4, RoomCapacity.CountHeldOutside(new[] { "cid" }, new HashSet<string> { "host", "ava", "ben", "cid" }.Contains), 4) == 0);
+        Check("an expired hold frees the seat", RoomCapacity.CountExcessMembers(4, 0, 4) == 0);
+    }
+
+    // Request 14: a drop holds the seat for 2 minutes; a voluntary leave, a transfer and a kick hold nothing.
+    private static void SeatHoldRules()
+    {
+        Console.WriteLine("== Request 14: 2-minute held seats ==");
+        Check("the hold is 120 s", SeatHolds.HOLD_SECONDS == 120 && RoomCapacity.SEAT_HOLD_SECONDS == 120);
+        Check("a drop holds the seat until now + 120 s", SeatHolds.HoldUntil(true, 10) == 130);
+        Check("a voluntary leave holds nothing", SeatHolds.HoldUntil(false, 10) == 10);
+        var slots = new Dictionary<string, RoundReturnSlot>
+        {
+            ["dropped"] = new RoundReturnSlot(5, 1, MatchPhase.Waiting, null, SeatHolds.HoldUntil(true, 0), false, false, 0),
+            ["left"] = new RoundReturnSlot(6, 1, MatchPhase.Ongoing, null, SeatHolds.HoldUntil(false, 0), true, true, 0),
+            ["back"] = new RoundReturnSlot(7, 1, MatchPhase.Waiting, null, SeatHolds.HoldUntil(true, 0), false, false, 0)
+        };
+        Func<string, bool> admitted = identity => identity == "back";
+        Equal("only the dropped, absent player holds a seat", "dropped", string.Join(",", SeatHolds.HeldIdentities(slots, admitted, 1)));
+        Equal("the waiting-room hold still runs at 119 s", "dropped", string.Join(",", SeatHolds.HeldIdentities(slots, admitted, 119)));
+        Equal("the hold ends at 120 s", "", string.Join(",", SeatHolds.HeldIdentities(slots, admitted, 120)));
+        Check("a crashed host gets a held seat on the successor", SeatHolds.HoldsAfterResume("oldhost", "oldhost", false));
+        Check("a host that handed over on purpose gets none", !SeatHolds.HoldsAfterResume("oldhost", "oldhost", true));
+        Check("other missing players keep theirs during a voluntary transfer", SeatHolds.HoldsAfterResume("ben", "oldhost", true));
+    }
+
+    // Request 14: the Rejoin offer lasts while the seat is held and survives an app restart.
+    private static void RejoinOffer()
+    {
+        Console.WriteLine("== Request 14: Rejoin record ==");
+        var record = new RejoinRecord("room-1", "Fun | room %", 1000);
+        Check("a record round-trips, odd characters included",
+            RejoinRecord.TryParse(record.Format(), out var read) && read.RoomId == "room-1" && read.RoomName == "Fun | room %" &&
+            read.LastConnectedAt == 1000);
+        Check("offered right after the drop", record.SecondsLeft(1000) == 120);
+        Check("still offered at 119 s", record.SecondsLeft(1119) == 1);
+        Check("gone at 120 s", record.SecondsLeft(1120) == 0);
+        Check("gone long after", record.SecondsLeft(5000) == 0);
+        Check("an empty or broken record offers nothing", !RejoinRecord.TryParse("", out _) && !RejoinRecord.TryParse("a|b", out _) &&
+            !RejoinRecord.TryParse("|name|5", out _) && default(RejoinRecord).SecondsLeft(0) == 0);
+    }
+
+    // Request 14, follow-up "kick shown as a drop".
+    private static void KickMessage()
+    {
+        Console.WriteLine("== Request 14: a kick is never shown as a drop ==");
+        Equal("a kick within 200 s of a stall shows the kick", RemovalMessage.KICKED, RemovalMessage.ForServiceRemoval(true, 5, "ABC123"));
+        Check("a real drop still says dropped", RemovalMessage.ForServiceRemoval(false, 120, "ABC123").StartsWith("The room dropped you"));
+        Equal("a removal long after any trouble is a removal", RemovalMessage.BANNED, RemovalMessage.ForServiceRemoval(false, 500, "ABC123"));
+        Check("a fresh notice is active", RemovalMessage.IsKickNoticeActive(0) && RemovalMessage.IsKickNoticeActive(59));
+        Check("a 61 s old notice is stale", !RemovalMessage.IsKickNoticeActive(61));
+        Check("no notice is inactive", !RemovalMessage.IsKickNoticeActive(double.PositiveInfinity));
+        Check("kick and ban texts end the Rejoin offer", RemovalMessage.IsKickOrBan(RemovalMessage.KICKED) &&
+            RemovalMessage.IsKickOrBan(RemovalMessage.BANNED) && !RemovalMessage.IsKickOrBan("Lost connection to the game."));
     }
 
     private static ReviewAnswerSnapshot Find(ReviewSystem review, string text) =>

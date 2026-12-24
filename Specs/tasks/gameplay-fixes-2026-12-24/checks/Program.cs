@@ -221,6 +221,25 @@ var backward = scoring.ScoreLockedCategory(new LockedCategoryResult(1, "thing", 
 Check(forward.Awards[0].SelectedAnswer == "Vole" && backward.Awards[0].SelectedAnswer == "Vole",
     "Low 8 a player's own case variants resolve the same way in any order");
 
+// ---------- Request 14: the 2-minute hold keeps R1 and M1 returns working ----------
+// A writer who is Done and locked drops at 20 s; its slot is held 120 s and still gives back Done and the lock (M1).
+var holdSettings = new LobbySettings { Rounds = 3, WritingSeconds = 600, TickTickEnabled = false, TickTickSeconds = 10 };
+var holdRules = new RoundRules(holdSettings, count => 0);
+holdRules.BeginNextRound(new Dictionary<ulong, string> { [1] = "ava", [2] = "ben", [3] = "cid" }, 0);
+var holdWriting = RoundRules.ROUND_INTRO_SECONDS + 1;
+holdRules.Advance(holdWriting);
+var benSlot = new RoundReturnSlot(2, 1, MatchPhase.Ongoing, null, SeatHolds.HoldUntil(true, holdWriting), true, true, holdWriting);
+holdRules.RemoveParticipant(2, holdWriting);
+var holdReturn = holdWriting + 110;
+Check(SeatHolds.IsHeld(benSlot, holdReturn), "R14 the seat is still held 110 s after the drop");
+Check(!SeatHolds.IsHeld(benSlot, holdWriting + 120), "R14 the hold ends 120 s after the drop");
+Check(holdRules.RestoreParticipant(benSlot.Round, benSlot.ClientId, 12, "ben", benSlot.WritingLocked, benSlot.WritingDone, benSlot.DoneAt, holdReturn),
+    "R14 a return inside the hold gets its seat back");
+var benBack = holdRules.Snapshot().Participants.FirstOrDefault(participant => participant.ClientId == 12);
+Check(benBack != null && benBack.Done && benBack.IsWritingLocked, "R14 the return keeps Done and the writing lock (M1)");
+var leftSlot = new RoundReturnSlot(3, 1, MatchPhase.Ongoing, null, SeatHolds.HoldUntil(false, holdWriting), false, false, 0);
+Check(!SeatHolds.IsHeld(leftSlot, holdWriting), "R14 a voluntary leave holds no seat");
+
 // ---------- Low 16: absent sections are null again after a JsonUtility round-trip ----------
 // JsonUtility (not available outside Unity) turns a null section into a default object; build that shape directly.
 var roundTripped = new LobbySnapshot { Round = new RoundSnapshot(), Review = new ReviewSnapshot() };

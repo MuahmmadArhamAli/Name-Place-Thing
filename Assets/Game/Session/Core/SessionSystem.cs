@@ -84,14 +84,36 @@ namespace NamePlaceThing.Session
         // Relay transport protocol. UDP/DTLS keeps no TCP, TLS or WebSocket stream that can fail underneath Relay.
         private const RelayProtocol RELAY_PROTOCOL = RelayProtocol.DTLS;
         private const int RECOVERY_SECONDS = 20;
-        // A client's own outage: the host keeps the room, so the client keeps trying to return for this long.
-        private const int CLIENT_RETURN_SECONDS = 60;
+        // A client's own outage: the host holds its seat this long, so the client keeps trying to return that long.
+        private const int CLIENT_RETURN_SECONDS = RoomCapacity.SEAT_HOLD_SECONDS;
         private const int CLIENT_RETURN_RETRY_MS = 2000;
-        // After a room turns this player away as full, joins to it wait this long. Each try holds a Lobby seat for
-        // a few seconds before the host refuses it, which can keep a returning player out (QA R4).
-        private const double FULL_ROOM_RETRY_SECONDS = 15;
-        private string _fullRoomTarget;
-        private double _fullRoomRetryAt;
+        // Request 14: the host publishes how many held seats are outside the room service, so the public list counts
+        // them, and removes an outsider who joins past the cap at once instead of at NGO admission (replaces the R4
+        // back-off).
+        private const string HELD_KEY = "nptHeld";
+        // Members only: who the held seats belong to, so a returning player never counts its own seat against itself.
+        private const string HELD_IDS_KEY = "nptHeldIds";
+        private const double HELD_SEATS_CHECK_SECONDS = 1;
+        private const double CAPACITY_REFUSAL_SECONDS = 30;
+        private readonly HashSet<string> _heldIdentities = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, double> _capacityRefusals = new(StringComparer.Ordinal);
+        private string _publishedHeld;
+        private string _heldToPublish;
+        private bool _savingHeld;
+        private bool _removingOutsiders;
+        private double _nextHeldSeatsCheck;
+        // Request 14: the room this player was last seated in, for the Rejoin button.
+        private const double REJOIN_SAVE_SECONDS = 5;
+        private readonly RejoinStore _rejoinStore = new RejoinStore();
+        private double _nextRejoinSave;
+        // False once the match reached its final standings: nothing is held after that, so nothing is offered.
+        private bool _rejoinAllowed = true;
+        // Set while the Rejoin button's join runs, and when a join found the room already full of held seats.
+        private bool _rejoining;
+        private bool _joinOverCapacity;
+        private string _returningRoomId;
+        // When the host last announced that it is kicking this player; see RemovalMessage.
+        private double _kickNoticeAt = double.NegativeInfinity;
         // After a long stall the host may already have dropped this client while its Relay link still looks fine;
         // the room's host-drop record says so long before the transport times out (QA R5).
         private const double STALL_CHECK_SECONDS = 8;
@@ -173,10 +195,6 @@ namespace NamePlaceThing.Session
         private int _leaveRequests;
         private CancellationTokenSource _recoveryCancellation;
         private double _pausedAt = -1;
-        // The room service removes a member about 140 s after losing it. A removal this soon after this client's own
-        // connection trouble (a stalled frame loop, an app pause, a lost host) is that, not a kick: the SDK stops NGO
-        // with the removal, so a kick's reason never arrives to tell the two apart.
-        private const double SERVICE_REMOVAL_WINDOW_SECONDS = 200;
         private const double FRAME_STALL_SECONDS = 10;
         private double _connectionTroubleAt = double.NegativeInfinity;
         private double _lastFrameAt = -1;
@@ -193,7 +211,10 @@ namespace NamePlaceThing.Session
         public int RecoverySecondsRemaining => Math.Max(0, (int)Math.Ceiling(
             Math.Max(_recoveryDeadline, _hostWaitDeadline) - Time.realtimeSinceStartupAsDouble));
         public bool IsExpiredReturnCleaningUp => _expiredReturnCleanup;
-        public string LocalPlayerIdentity => AuthenticationService.Instance.IsSignedIn ? AuthenticationService.Instance.PlayerId : string.Empty;
+        // Empty until the services are initialized and signed in; also read before that, by the Rejoin offer.
+        public string LocalPlayerIdentity =>
+            UnityServices.State == ServicesInitializationState.Initialized && AuthenticationService.Instance.IsSignedIn
+                ? AuthenticationService.Instance.PlayerId : string.Empty;
         internal ConnectionAttempt CurrentAttempt { get; private set; }
 
         public void Initialize(ISessionHandler handler, NetworkManager networkManager)
@@ -239,6 +260,7 @@ namespace NamePlaceThing.Session
             options.SessionProperties[GAME_KEY] = new SessionProperty(GAME_VALUE, VisibilityPropertyOptions.Public, PropertyIndex.String1);
             options.SessionProperties[STATUS_KEY] = new SessionProperty("Waiting", VisibilityPropertyOptions.Public);
             options.SessionProperties[ROUND_KEY] = new SessionProperty("0", VisibilityPropertyOptions.Public);
+            options.SessionProperties[HELD_KEY] = new SessionProperty(RoomCapacity.FormatHeld(0), VisibilityPropertyOptions.Public);
             options.WithRelayNetwork();
             if (_migrationData != null)
                 options.WithHostMigration(_migrationData, SDK_UPLOAD_INTERVAL, SDK_DATA_TIMEOUT);
@@ -256,24 +278,7 @@ namespace NamePlaceThing.Session
                 return;
             }
             code = code.Trim().ToUpperInvariant();
-            if (IsWaitingForFullRoom(code)) return;
             await JoinWithHandoverRetryAsync(code, null);
-        }
-
-        private bool IsWaitingForFullRoom(string target)
-        {
-            var wait = _fullRoomRetryAt - Time.realtimeSinceStartupAsDouble;
-            if (target != _fullRoomTarget || wait <= 0) return false;
-            Publish(ConnectionStatus.Error, "That room is full. Try again in " +
-                Math.Ceiling(wait).ToString(CultureInfo.InvariantCulture) + " s.");
-            return true;
-        }
-
-        private void RememberFullRoom(string target)
-        {
-            if (string.IsNullOrEmpty(target)) return;
-            _fullRoomTarget = target;
-            _fullRoomRetryAt = Time.realtimeSinceStartupAsDouble + FULL_ROOM_RETRY_SECONDS;
         }
 
         // A join that reaches the room while its host is handing over finds no NGO host to connect to yet. That room
@@ -312,8 +317,18 @@ namespace NamePlaceThing.Session
                 Publish(ConnectionStatus.Error, "That room is full or closed. Tap Refresh to see what's open.");
                 return;
             }
-            if (IsWaitingForFullRoom(roomId)) return;
             await JoinWithHandoverRetryAsync(null, roomId);
+        }
+
+        // Request 14: the dropped player's way back while the host still holds the seat. Identity and points come
+        // back at admission (request 13), as for any return.
+        public async Task RejoinAsync()
+        {
+            if (_busy || _recoveryDeadline > 0 || _expiredReturnCleanup || _session != null || _disposed) return;
+            if (!TryGetRejoinRecord(out var record)) return;
+            _rejoining = true;
+            try { await JoinWithHandoverRetryAsync(null, record.RoomId); }
+            finally { _rejoining = false; }
         }
 
         // Has its own flag, so Host and Join stay available while the list loads.
@@ -334,15 +349,21 @@ namespace NamePlaceThing.Session
                 var results = await query;
                 if (_disposed) return;
                 var rooms = new List<RoomSummary>();
+                // The dropped player rejoins through its own button; its room is not offered here (request 14).
+                TryGetRejoinRecord(out var rejoin);
                 foreach (var result in results.Sessions)
                 {
+                    if (!rejoin.IsEmpty && result.Id == rejoin.RoomId) continue;
                     var status = ReadProperty(result.Properties, STATUS_KEY);
                     var ongoing = status == nameof(RoomListingStatus.Ongoing);
                     var finished = status == nameof(RoomListingStatus.Finished);
                     int.TryParse(ReadProperty(result.Properties, ROUND_KEY), NumberStyles.Integer, CultureInfo.InvariantCulture, out var round);
-                    rooms.Add(new RoomSummary(result.Id, result.Name, result.MaxPlayers - result.AvailableSlots,
-                        result.MaxPlayers, ongoing, ongoing ? Math.Max(1, round) : 0,
-                        !result.IsLocked && result.AvailableSlots > 0 && !finished, finished));
+                    var players = result.MaxPlayers - result.AvailableSlots;
+                    var held = RoomCapacity.ParseHeld(ReadProperty(result.Properties, HELD_KEY));
+                    // Request 14: only rooms a player can join right now are listed; held seats count as taken.
+                    if (!RoomCapacity.IsListedJoinable(players, held, result.MaxPlayers, result.IsLocked, finished)) continue;
+                    rooms.Add(new RoomSummary(result.Id, result.Name, players, result.MaxPlayers, ongoing,
+                        ongoing ? Math.Max(1, round) : 0, true, false));
                 }
                 _rooms = rooms.ToArray();
                 _handler?.OnPublicRoomsChanged(_rooms, false, string.Empty);
@@ -439,6 +460,9 @@ namespace NamePlaceThing.Session
                 _verifiedIdentities.Clear();
                 _pendingRemovals.Clear();
                 _removalReason = null;
+                _kickNoticeAt = double.NegativeInfinity;
+                _joinOverCapacity = false;
+                _rejoinAllowed = true;
                 var networkOptions = new NetworkOptions { RelayProtocol = RELAY_PROTOCOL };
                 if (options != null) options.WithNetworkOptions(networkOptions);
                 var joinOptions = new JoinSessionOptions();
@@ -466,6 +490,13 @@ namespace NamePlaceThing.Session
                 }
                 _session = created;
                 cancellation.Token.ThrowIfCancellationRequested();
+                // Request 14: the host would remove this joiner at once; say so now instead of waiting for NGO.
+                if (options == null && !isRecovery && IsJoinOverCapacity(created))
+                {
+                    _joinOverCapacity = true;
+                    attempt.Record("held_seats", "joined_over_capacity");
+                    throw new InvalidOperationException(RoomCapacity.FULL_REASON);
+                }
                 _clientAllocation = options == null ? GetClientAllocation() : null;
                 // The storage limit is read by the checkpoint uploader, which retries until it succeeds.
                 if (options != null && _migrationData != null) _ = PersistRecoveryKeyAsync(_session, generation);
@@ -479,6 +510,8 @@ namespace NamePlaceThing.Session
                 }
                 attempt.Record(stage, "completed", stageStartedAt);
                 _session.RemovedFromSession += OnRemovedFromSession;
+                _session.PlayerJoined += OnSessionMembersChanged;
+                _session.PlayerHasLeft += OnSessionMembersChanged;
                 _roomAuthority = _session.Host;
                 _session.SessionHostChanged += OnSessionHostChanged;
                 _session.SessionMigrated += OnSessionMigrated;
@@ -502,8 +535,9 @@ namespace NamePlaceThing.Session
                     {
                         attempt.Record(stage, "rejected", stageStartedAt);
                         attempt.Finish("rejected");
+                        var refusedRoom = _session?.Id;
+                        if (RemovalMessage.IsKickOrBan(rejection)) ForgetRejoin(refusedRoom);
                         if (isRecovery) return rejection;
-                        if (RoomCapacity.IsFullReason(rejection)) RememberFullRoom(code ?? roomId);
                         await ReleaseSessionAsync();
                         Publish(ConnectionStatus.Disconnected, rejection);
                     }
@@ -523,6 +557,9 @@ namespace NamePlaceThing.Session
                 attempt.Record(stage, outcome, stageStartedAt, ConnectionAttempt.ExceptionDetail(exception));
                 attempt.SetOutcome(outcome);
                 attempt.Finish(outcome);
+                // A room that no longer exists can't be rejoined.
+                if (roomId != null && exception is SessionException { Error: SessionError.SessionNotFound or SessionError.SessionDeleted })
+                    ForgetRejoin(roomId);
                 if (isRecovery)
                 {
                     if (exception is SessionException serviceError)
@@ -544,7 +581,7 @@ namespace NamePlaceThing.Session
                     return null;
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
-                var roomFull = options == null && IsRoomFullFailure(exception);
+                var roomFull = options == null && (_joinOverCapacity || IsRoomFullFailure(exception));
                 var hostUnreachable = !roomFull && options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
                 var transientJoinFailure = !roomFull && options == null && IsLobbyEventsFailure(exception);
                 if ((hostUnreachable || transientJoinFailure) && retryableJoin)
@@ -552,8 +589,7 @@ namespace NamePlaceThing.Session
                     _lastJoinRetryable = true;
                     return null;
                 }
-                if (roomFull) RememberFullRoom(code ?? roomId);
-                Publish(ConnectionStatus.Error, roomFull ? "That room is full. Try again later." :
+                Publish(ConnectionStatus.Error, roomFull ? RoomCapacity.FULL_REASON :
                     DescribeConnectFailure(exception, options != null, roomId != null, hostUnreachable, transientJoinFailure));
                 return null;
             }
@@ -984,6 +1020,8 @@ namespace NamePlaceThing.Session
             if (!IsRecoveryHost || _busy || !IsSessionMember(successor)) return false;
             _busy = true;
             _voluntaryTransfer = true;
+            // Handing the room over is a voluntary leave (request 14).
+            ForgetRejoin(session.Id);
             var revision = generatedRevision;
             var deadline = Time.realtimeSinceStartupAsDouble + TRANSFER_CONFIRMATION_SECONDS;
             pause();
@@ -1112,6 +1150,8 @@ namespace NamePlaceThing.Session
         {
             if (_disposed) return;
             _leaveRequests++;
+            // Leaving on purpose gives up the seat: no Rejoin button for this room (request 14).
+            ForgetRejoin(_session?.Id ?? _returningRoomId);
             if (_expiredReturnCleanup)
             {
                 _leftExpiredReturn = true;
@@ -1193,6 +1233,7 @@ namespace NamePlaceThing.Session
             _verifiedIdentities.Clear();
             _pendingRemovals.Clear();
             _hostDrops.Clear();
+            ClearHeldSeats();
             _storageInfo = null;
             _connected = false;
             _admitted = false;
@@ -1203,6 +1244,8 @@ namespace NamePlaceThing.Session
             if (session != null)
             {
                 session.RemovedFromSession -= OnRemovedFromSession;
+                session.PlayerJoined -= OnSessionMembersChanged;
+                session.PlayerHasLeft -= OnSessionMembersChanged;
                 session.SessionHostChanged -= OnSessionHostChanged;
                 session.SessionMigrated -= OnSessionMigrated;
                 session.Network.MigrationFailed -= OnMigrationFailed;
@@ -1289,6 +1332,7 @@ namespace NamePlaceThing.Session
             _pendingHost = hostId;
             _verifiedIdentities.Clear();
             _pendingRemovals.Clear();
+            ClearHeldSeats();
             // A new host has been elected: whatever wait was running, the restore itself gets the full grace period.
             if (_hostWaitDeadline > 0)
                 _hostWaitDeadline = Math.Max(_hostWaitDeadline, Time.realtimeSinceStartupAsDouble + RECOVERY_SECONDS);
@@ -1323,7 +1367,11 @@ namespace NamePlaceThing.Session
                 CompleteStepDown(_session);
                 return;
             }
-            if (_hostWaitDeadline > 0) FailHostWait("The room ended before a host could restore the match.");
+            if (_hostWaitDeadline > 0)
+            {
+                ForgetRejoin(_session?.Id);
+                FailHostWait("The room ended before a host could restore the match.");
+            }
             else if (_connected) HandleDisconnect("session_removed");
             // HandleDisconnect is probing the room; make sure it ends with the removal, not a wait or a rejoin.
             else if (_probingHostLoss && string.IsNullOrEmpty(_removalReason))
@@ -1484,6 +1532,17 @@ namespace NamePlaceThing.Session
             var allocationId = _clientAllocation;
             var detectedAt = Time.realtimeSinceStartupAsDouble;
             var networkStopped = source == "client_callback" || source == "client_stopped";
+            // A kick the host announced decides the outcome when the room service removed this player or stopped its
+            // network without a transport failure, whichever reaches this client first (request 14, follow-up "kick
+            // shown as a drop"). A real drop or a host crash in the same moment keeps its normal handling.
+            var cleanStop = networkStopped && !transportTimeout && !relayAllocationInvalid && !_transportFailed;
+            if (IsKickNoticeActive() && string.IsNullOrEmpty(_removalReason) &&
+                (source == "session_removed" || serverReason || cleanStop))
+            {
+                _removalReason = RemovalMessage.KICKED;
+                attempt?.Record("kick_notice", "applied", detail: " source=" + source);
+            }
+            if (!string.IsNullOrEmpty(_removalReason) && RemovalMessage.IsKickOrBan(_removalReason)) ForgetRejoin(session?.Id);
             if (networkStopped && (_voluntaryTransfer || _hostWaitDeadline > 0)) return;
             if (networkStopped && _admitted && session != null && session.IsHost)
             {
@@ -1548,8 +1607,10 @@ namespace NamePlaceThing.Session
                     _admission.TrySetResult(_removalReason);
                 else if (serverReason)
                     _admission.TrySetResult(networkReason);
+                // Before admission the host removes a joiner that took a held seat (request 14).
                 else if (source == "session_removed")
-                    _admission.TrySetResult("The room removed this player. Head back to the menu to play again.");
+                    _admission.TrySetResult(session != null && IsJoinOverCapacity(session) ? RoomCapacity.FULL_REASON :
+                        "The room removed this player. Head back to the menu to play again.");
                 else
                     _admission.TrySetException(new InvalidOperationException("The transport disconnected before room admission."));
                 return;
@@ -1580,13 +1641,26 @@ namespace NamePlaceThing.Session
             _busy = false;
         }
 
-        // A removal soon after this client's own connection trouble is the room service dropping it, not a kick.
+        // A removal soon after this client's own connection trouble is the room service dropping it, not a kick,
+        // unless the host announced a kick.
         private string DescribeServiceRemoval(ISession session)
         {
             var sinceTrouble = Time.realtimeSinceStartupAsDouble - _connectionTroubleAt;
-            if (session == null || sinceTrouble > SERVICE_REMOVAL_WINDOW_SECONDS) return "The host removed you from the room.";
-            return "The room dropped you after a long connection loss. Join again with code " + session.Code +
-                " to keep playing.";
+            var message = RemovalMessage.ForServiceRemoval(IsKickNoticeActive(), sinceTrouble, session?.Code);
+            if (RemovalMessage.IsKickOrBan(message)) ForgetRejoin(session?.Id);
+            return message;
+        }
+
+        private bool IsKickNoticeActive() =>
+            RemovalMessage.IsKickNoticeActive(Time.realtimeSinceStartupAsDouble - _kickNoticeAt);
+
+        // The host announced (pending) or withdrew (a failed kick) this player's removal.
+        public void SetKickNotice(bool pending)
+        {
+            if (_disposed || _session == null || _session.IsHost) return;
+            _kickNoticeAt = pending ? Time.realtimeSinceStartupAsDouble : double.NegativeInfinity;
+            CurrentAttempt?.Record("kick_notice", pending ? "received" : "withdrawn");
+            if (pending) ForgetRejoin(_session.Id);
         }
 
         // Decides whether the host is gone or this client lost its own link. Evidence, strongest first:
@@ -1767,6 +1841,7 @@ namespace NamePlaceThing.Session
             ConnectionAttempt interrupted, string source, double detectedAt)
         {
             _recoveryDeadline = detectedAt + CLIENT_RETURN_SECONDS;
+            _returningRoomId = roomId;
             var secondsLeft = Math.Max(0, _recoveryDeadline - Time.realtimeSinceStartupAsDouble);
             using var grace = new CancellationTokenSource(TimeSpan.FromSeconds(secondsLeft));
             _recoveryCancellation = grace;
@@ -1789,7 +1864,9 @@ namespace NamePlaceThing.Session
                     $" sinceDetectionMs={(Time.realtimeSinceStartupAsDouble - detectedAt) * 1000:F1}"));
             _recoveryDeadline = 0;
             _recoveryCancellation = null;
+            _returningRoomId = null;
             if (_disposed) return;
+            if (failure == "That room has closed." || RemovalMessage.IsKickOrBan(failure)) ForgetRejoin(roomId);
             if (failure != null)
             {
                 var leftByUser = _connectionCancelledByLeave;
@@ -1892,6 +1969,204 @@ namespace NamePlaceThing.Session
         }
         #endregion
 
+        #region Held seats
+        // Host only. Match reports every identity whose seat it holds (a live return slot, not admitted).
+        public void UpdateHeldSeats(IReadOnlyCollection<string> identities)
+        {
+            _heldIdentities.Clear();
+            if (identities != null)
+                foreach (var identity in identities)
+                    if (!string.IsNullOrEmpty(identity)) _heldIdentities.Add(identity);
+            CurrentAttempt?.Record("held_seats", "updated", detail: " held=" + _heldIdentities.Count.ToString(CultureInfo.InvariantCulture));
+            EvaluateHeldSeats();
+        }
+
+        // A joiner removed because held seats left no room for it; its failed verification then reads "full".
+        public bool WasRefusedForCapacity(string identity)
+        {
+            if (string.IsNullOrEmpty(identity) || !_capacityRefusals.TryGetValue(identity, out var refusedAt)) return false;
+            return Time.realtimeSinceStartupAsDouble - refusedAt <= CAPACITY_REFUSAL_SECONDS;
+        }
+
+        private bool IsHeldSeat(string identity) => !string.IsNullOrEmpty(identity) && _heldIdentities.Contains(identity);
+
+        private void ClearHeldSeats()
+        {
+            _heldIdentities.Clear();
+            _capacityRefusals.Clear();
+            _publishedHeld = null;
+            _heldToPublish = null;
+        }
+
+        // A joiner whose own seat is held is a returning player, never one too many.
+        private bool IsJoinOverCapacity(ISession session)
+        {
+            var heldIds = ReadProperty(session.Properties, HELD_IDS_KEY);
+            if (!string.IsNullOrEmpty(heldIds) && Array.IndexOf(heldIds.Split(','), LocalPlayerIdentity) >= 0) return false;
+            var held = RoomCapacity.ParseHeld(ReadProperty(session.Properties, HELD_KEY));
+            return RoomCapacity.CountExcessMembers(session.PlayerCount, held, session.MaxPlayers) > 0;
+        }
+
+        private void OnSessionMembersChanged(string playerId) { EvaluateHeldSeats(); }
+
+        private void TickHeldSeats()
+        {
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (now < _nextHeldSeatsCheck) return;
+            _nextHeldSeatsCheck = now + HELD_SEATS_CHECK_SECONDS;
+            EvaluateHeldSeats();
+        }
+
+        private bool CanManageSeats(ISession session) =>
+            !_disposed && session != null && session == _session && session.IsHost && _networkManager.IsServer &&
+            _admitted && _hostWaitDeadline == 0 && !_voluntaryTransfer && !IsMigrating;
+
+        // Publishes the held seats outside the room service for the list, and removes outsiders past the cap.
+        private void EvaluateHeldSeats()
+        {
+            var session = _session;
+            if (!CanManageSeats(session)) return;
+            var outside = RoomCapacity.CountHeldOutside(_heldIdentities, IsSessionMember);
+            var ids = new List<string>(_heldIdentities);
+            ids.Sort(StringComparer.Ordinal);
+            var publication = RoomCapacity.FormatHeld(outside) + "|" + string.Join(",", ids);
+            if (publication != _publishedHeld)
+            {
+                _heldToPublish = publication;
+                SaveHeldSeatsAsync(session, _roomGeneration);
+            }
+            var excess = RoomCapacity.CountExcessMembers(session.PlayerCount, outside, session.MaxPlayers);
+            if (excess > 0) RemoveOutsidersAsync(session, _roomGeneration, excess);
+        }
+
+        private async void SaveHeldSeatsAsync(ISession session, int generation)
+        {
+            if (_savingHeld) return;
+            _savingHeld = true;
+            try
+            {
+                while (CanManageSeats(session) && generation == _roomGeneration && _heldToPublish != _publishedHeld)
+                {
+                    var publication = _heldToPublish;
+                    var separator = publication.IndexOf('|');
+                    var count = publication.Substring(0, separator);
+                    var ids = publication.Substring(separator + 1);
+                    try
+                    {
+                        await SaveHostPropertiesAsync(session, host =>
+                        {
+                            host.SetProperty(HELD_KEY, new SessionProperty(count, VisibilityPropertyOptions.Public));
+                            host.SetProperty(HELD_IDS_KEY, new SessionProperty(ids, VisibilityPropertyOptions.Member));
+                        });
+                        if (_session != session || generation != _roomGeneration) return;
+                        _publishedHeld = publication;
+                        CurrentAttempt?.Record("held_seats", "published", detail: " outside=" + count +
+                            " held=" + _heldIdentities.Count.ToString(CultureInfo.InvariantCulture));
+                    }
+                    catch (Exception exception)
+                    {
+                        CurrentAttempt?.Record("held_seats", "publish_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                        await Task.Delay(TimeSpan.FromSeconds(2));
+                    }
+                }
+            }
+            finally { _savingHeld = false; }
+        }
+
+        // The newest members that are neither admitted, held nor the host are the outsiders who took a held seat.
+        // An outsider already on NGO is refused at identity verification, which no longer finds it in the room.
+        private async void RemoveOutsidersAsync(ISession session, int generation, int excess)
+        {
+            if (_removingOutsiders) return;
+            _removingOutsiders = true;
+            try
+            {
+                var candidates = new List<IReadOnlyPlayer>();
+                foreach (var player in session.Players)
+                {
+                    if (player.Id == LocalPlayerIdentity || IsHeldSeat(player.Id) || FindVerifiedConnection(player.Id).HasValue ||
+                        _pendingRemovals.Contains(player.Id)) continue;
+                    candidates.Add(player);
+                }
+                candidates.Sort((first, second) => second.Joined.CompareTo(first.Joined));
+                var count = Math.Min(excess, candidates.Count);
+                for (var index = 0; index < count; index++)
+                {
+                    if (!CanManageSeats(session) || generation != _roomGeneration) return;
+                    var identity = candidates[index].Id;
+                    _capacityRefusals[identity] = Time.realtimeSinceStartupAsDouble;
+                    try
+                    {
+                        // Not a kick: no ban, so the player can join once a seat opens.
+                        await session.AsHost().RemovePlayerAsync(identity);
+                        CurrentAttempt?.Record("held_seats", "outsider_removed", detail: " excess=" + excess.ToString(CultureInfo.InvariantCulture));
+                    }
+                    catch (Exception exception)
+                    {
+                        CurrentAttempt?.Record("held_seats", "outsider_removal_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                    }
+                }
+            }
+            finally { _removingOutsiders = false; }
+        }
+        #endregion
+
+        #region Rejoin record
+        // Shown on the main screen while the seat in this player's last room is still held (request 14).
+        public bool TryGetRejoinOffer(out string roomName, out int secondsLeft)
+        {
+            roomName = string.Empty;
+            secondsLeft = 0;
+            if (_busy || _recoveryDeadline > 0 || _expiredReturnCleanup || _session != null || _disposed) return false;
+            if (!TryGetRejoinRecord(out var record)) return false;
+            roomName = record.RoomName;
+            secondsLeft = record.SecondsLeft(DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            return secondsLeft > 0;
+        }
+
+        private bool TryGetRejoinRecord(out RejoinRecord record)
+        {
+            record = _rejoinStore.Load(LocalPlayerIdentity);
+            if (record.SecondsLeft(DateTimeOffset.UtcNow.ToUnixTimeSeconds()) > 0) return true;
+            record = default;
+            return false;
+        }
+
+        // Bootstrap reports the match phase: after the final standings nothing is held, so nothing is offered.
+        public void SetRejoinAllowed(bool allowed)
+        {
+            if (_rejoinAllowed == allowed) return;
+            _rejoinAllowed = allowed;
+            if (!allowed) ForgetRejoin(_session?.Id);
+        }
+
+        // While seated, the record's time is kept current, so after a drop or a closed app it says when the player
+        // was last connected. A host wait counts as seated; a host stepping down has lost its connection.
+        private void TickRejoinRecord()
+        {
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (now < _nextRejoinSave) return;
+            var session = _session;
+            var seated = _admitted && _connected && !_busy || _hostWaitDeadline > 0 && !_steppingDown;
+            if (session == null || !seated || !_rejoinAllowed || _voluntaryTransfer || IsKickNoticeActive()) return;
+            var identity = LocalPlayerIdentity;
+            if (string.IsNullOrEmpty(identity)) return;
+            _nextRejoinSave = now + REJOIN_SAVE_SECONDS;
+            var record = new RejoinRecord(session.Id, session.Name, DateTimeOffset.UtcNow.ToUnixTimeSeconds());
+            _rejoinStore.Save(identity, record, now);
+        }
+
+        // A voluntary leave, a kick or a closed room: no Rejoin for that room.
+        private void ForgetRejoin(string roomId)
+        {
+            var identity = LocalPlayerIdentity;
+            if (string.IsNullOrEmpty(roomId) || _rejoinStore.Load(identity).RoomId != roomId) return;
+            _rejoinStore.Forget(identity);
+            _nextRejoinSave = 0;
+            CurrentAttempt?.Record("rejoin", "forgotten");
+        }
+        #endregion
+
         #region Presentation
         private void Publish(ConnectionStatus status, string message)
         {
@@ -1906,6 +2181,8 @@ namespace NamePlaceThing.Session
             _transportProbe.Tick();
             TickHostWait();
             TickCheckpointUploads();
+            TickHeldSeats();
+            TickRejoinRecord();
         }
 
         // A long gap between frames (a hang, a debugger, a suspended process) lets the room service lose this client.
@@ -1964,6 +2241,7 @@ namespace NamePlaceThing.Session
             if (paused)
             {
                 _pausedAt = now;
+                _rejoinStore.Flush();
                 CurrentAttempt?.Record("application", "paused", detail: " host=" + IsRecoveryHost);
                 if (_session != null) MarkConnectionTrouble("application_paused");
                 if (IsRecoveryHost) RequestCheckpointUpload();
@@ -2051,7 +2329,10 @@ namespace NamePlaceThing.Session
             _admitted = false;
             _clientAllocation = null;
             _session = null;
+            ClearHeldSeats();
             session.RemovedFromSession -= OnRemovedFromSession;
+            session.PlayerJoined -= OnSessionMembersChanged;
+            session.PlayerHasLeft -= OnSessionMembersChanged;
             session.SessionHostChanged -= OnSessionHostChanged;
             session.SessionMigrated -= OnSessionMigrated;
             session.Network.MigrationFailed -= OnMigrationFailed;

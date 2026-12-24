@@ -62,6 +62,7 @@ namespace NamePlaceThing.Bootstrap
         [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
         private int _shownRecoverySeconds;
+        private int _shownRejoinSeconds;
         private readonly ChatTranscript _chat = new();
         private string _chatError;
         private uint _chatRequest;
@@ -118,6 +119,7 @@ namespace NamePlaceThing.Bootstrap
         public async void Join(string code) { if (_initialized) { _recovery.Reset(); await Session.JoinByCodeAsync(code); } }
         public async void JoinRoom(string roomId) { if (_initialized) { _recovery.Reset(); await Session.JoinPublicAsync(roomId); } }
         public async void RefreshRooms() { if (_initialized) await Session.RefreshPublicRoomsAsync(); }
+        public async void Rejoin() { if (_initialized) { _recovery.Reset(); await Session.RejoinAsync(); } }
         public async void Leave()
         {
             if (!_initialized || _leaving) return;
@@ -182,6 +184,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
+            else if (_status != ConnectionStatus.Connected && _shownRejoinSeconds != ReadRejoinSeconds()) Render();
             SubmitPendingProfile();
             if (!CanSendIntent()) return;
             var round = _lobby.Round;
@@ -601,6 +604,8 @@ namespace NamePlaceThing.Bootstrap
                 _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
+            // Request 14: nothing is held once the match is over, so no Rejoin is offered for it.
+            if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) Session.SetRejoinAllowed(snapshot.Phase != MatchPhase.FinalStandings);
             ConfigureAnswers();
             CompleteLobbyConnection();
             if (_status == ConnectionStatus.Connected) PublishRoomStatus();
@@ -737,7 +742,8 @@ namespace NamePlaceThing.Bootstrap
             attempt?.Record("peer_identity_verification", "started");
             var accepted = false;
             ulong? previousClientId = null;
-            var error = Session.IsIdentityBanned(identity) ? "The host removed you from this room." :
+            var error = Session.IsIdentityBanned(identity) ? RemovalMessage.BANNED :
+                Session.WasRefusedForCapacity(identity) ? RoomCapacity.FULL_REASON :
                 "Something went wrong joining. Please leave and join again.";
             try
             {
@@ -782,6 +788,8 @@ namespace NamePlaceThing.Bootstrap
         }
 
         public void OnRemovalReason(string reason) { Session.SetRemovalReason(reason); OnMatchError(reason); }
+        public void OnKickNotice(bool pending) { Session.SetKickNotice(pending); }
+        public void OnHeldSeatsChanged(string[] identities) { Session.UpdateHeldSeats(identities); }
 
         public bool IsRoomMember(string serviceIdentity) => Session.IsSessionMember(serviceIdentity);
 
@@ -816,6 +824,8 @@ namespace NamePlaceThing.Bootstrap
                 Match.CompleteKick(clientId, identity, false);
                 return;
             }
+            // Request 14: the target hears of the kick first, so the room service's removal is not read as a drop.
+            Match.SendKickNotice(clientId, true);
             var removed = await Session.RemovePlayerAsync(serviceIdentity);
             if (generation != Session.RoomGeneration) return;
             if (!removed)
@@ -824,6 +834,7 @@ namespace NamePlaceThing.Bootstrap
                 removed = await Session.RetryPendingRemovalAsync(serviceIdentity);
                 if (generation != Session.RoomGeneration) return;
             }
+            if (!removed) Match.SendKickNotice(clientId, false);
             if (removed && NetworkManager.IsServer && NetworkManager.ConnectedClients.ContainsKey(clientId))
             {
                 Match.SendRemovalReason(clientId, reason);
@@ -879,13 +890,22 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_initialized) return;
             _shownRecoverySeconds = _status == ConnectionStatus.Connected ? 0 : Session.RecoverySecondsRemaining;
+            _shownRejoinSeconds = ReadRejoinSeconds();
+            Session.TryGetRejoinOffer(out var rejoinRoom, out _);
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
                 _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
                 _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
-                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile);
+                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile,
+                rejoinRoom, _shownRejoinSeconds);
             View.Render(presentation);
+        }
+
+        private int ReadRejoinSeconds()
+        {
+            if (_status == ConnectionStatus.Connected || !Session.TryGetRejoinOffer(out _, out var seconds)) return 0;
+            return seconds;
         }
         #endregion
         #region Private recovery ownership

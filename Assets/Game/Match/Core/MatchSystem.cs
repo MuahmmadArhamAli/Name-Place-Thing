@@ -36,7 +36,6 @@ namespace NamePlaceThing.Match
         private LobbySnapshot _snapshot = new();
         private int _maximumPlayers = 2;
         private readonly HashSet<ulong> _pendingKicks = new();
-        private const string KICK_REASON = "You were removed by the host and cannot rejoin this room.";
         // Round participation a pending kick took away, given back if the service removal fails (QA Low 10).
         private readonly Dictionary<ulong, RoundReturnSlot> _kickSuspensions = new();
         // Players who dropped without leaving, by gameplay identity, so the host can still kick them (QA Low 9).
@@ -52,9 +51,17 @@ namespace NamePlaceThing.Match
         private const double PROFILE_CHANGE_SECONDS = 3;
         private const double PROFILE_FLUSH_SECONDS = 0.25;
         private readonly Dictionary<string, RoundReturnSlot> _roundReturnSlots = new(StringComparer.Ordinal);
-        // Matches the client's own return window (SessionSystem.CLIENT_RETURN_SECONDS), so a player who gets back in
-        // time also gets back into the current round.
-        private const double ROUND_RETURN_SECONDS = 60;
+        // How long a dropped player's seat is held (request 14). Matches the client's own return window
+        // (SessionSystem.CLIENT_RETURN_SECONDS) and its Rejoin button.
+        private const double ROUND_RETURN_SECONDS = SeatHolds.HOLD_SECONDS;
+        // Request 14: the held seats last reported to the session, which lists and enforces them.
+        private string _reportedHeldSeats;
+        private double _nextHeldSeatsReport;
+        private const double HELD_SEATS_REPORT_SECONDS = 0.5;
+        // Set while this host pauses to hand the room over; exported so the successor holds no seat for it.
+        private bool _hostLeavingVoluntarily;
+        // Read from the checkpoint: the previous host handed the room over on purpose.
+        private bool _previousHostLeftVoluntarily;
         // Identities that started a round or were away holding a seat when one started. A returning one may join the
         // round open now while writing is still open (QA R1); a first-time late joiner still waits for the next round.
         private readonly HashSet<string> _matchPlayers = new(StringComparer.Ordinal);
@@ -106,6 +113,9 @@ namespace NamePlaceThing.Match
                 ClearModeration();
                 _roundReturnSlots.Clear();
                 _matchPlayers.Clear();
+                _reportedHeldSeats = null;
+                _hostLeavingVoluntarily = false;
+                _previousHostLeftVoluntarily = false;
                 _admittedIdentities.Clear();
                 _roundRules = null;
                 _review = null;
@@ -565,6 +575,19 @@ namespace NamePlaceThing.Match
             _leaveConfirmation?.TrySetResult(true);
         }
 
+        // Request 14: told before the room service removes the target, whose network the removal stops at once.
+        public void SendKickNotice(ulong clientId, bool pending)
+        {
+            if (IsSpawned && IsServer && NetworkManager.ConnectedClients.ContainsKey(clientId))
+                ReceiveKickNoticeRpc(pending, RpcTarget.Single(clientId, RpcTargetUse.Temp));
+        }
+
+        [Rpc(SendTo.SpecifiedInParams, InvokePermission = RpcInvokePermission.Server)]
+        private void ReceiveKickNoticeRpc(bool pending, RpcParams rpcParams = default)
+        {
+            _handler?.OnKickNotice(pending);
+        }
+
         public void SendRemovalReason(ulong clientId, string reason)
         {
             if (IsSpawned && IsServer) ReceiveRemovalReasonRpc(reason, RpcTarget.Single(clientId, RpcTargetUse.Temp));
@@ -772,7 +795,7 @@ namespace NamePlaceThing.Match
             { _pendingKicks.Remove(clientId); Reject(sender, "The selected player's room identity is no longer verified. Refresh the roster and try again."); return; }
             SuspendForKick(clientId);
             PublishState();
-            _handler.OnKickRequested(clientId, identity, KICK_REASON);
+            _handler.OnKickRequested(clientId, identity, NamePlaceThing.Session.RemovalMessage.KICKED);
         }
 
         public void CompleteKick(ulong clientId, string identity, bool removed)
@@ -913,6 +936,18 @@ namespace NamePlaceThing.Match
             var result = new LobbyPlayer[rows.Count];
             for (var index = 0; index < rows.Count; index++) result[index] = rows[index].Row;
             return result;
+        }
+
+        // Request 14: the session publishes the held seats for the room list and removes outsiders who take one.
+        private void ReportHeldSeats(double now)
+        {
+            if (_handler == null || now < _nextHeldSeatsReport) return;
+            _nextHeldSeatsReport = now + HELD_SEATS_REPORT_SECONDS;
+            var held = SeatHolds.HeldIdentities(_roundReturnSlots, IsAdmittedIdentity, now);
+            var key = string.Join(",", held);
+            if (key == _reportedHeldSeats) return;
+            _reportedHeldSeats = key;
+            _handler.OnHeldSeatsChanged(held);
         }
 
         private bool ValidateHost(ulong sender, bool waitingOnly, bool settingsCommand = false)
@@ -1153,6 +1188,7 @@ namespace NamePlaceThing.Match
                 AdvanceMatch(now);
                 ApplyHeldProfiles(now);
                 PruneAwayPlayers(now);
+                ReportHeldSeats(now);
             }
             if (IsSpawned && !IsServer && _identityVerificationRequested && _minimumEpoch > _snapshot.AuthorityEpoch &&
                 Time.realtimeSinceStartupAsDouble >= _nextRecoveryIdentityRequest)
@@ -1679,6 +1715,7 @@ namespace NamePlaceThing.Match
         {
             _recoveryPausedAt = ServerTime;
             _recoveryPaused = true;
+            _hostLeavingVoluntarily = true;
             NotifyHostTransferRpc();
         }
 
@@ -1686,6 +1723,7 @@ namespace NamePlaceThing.Match
         {
             ShiftRecoveryClock();
             _recoveryPaused = false;
+            _hostLeavingVoluntarily = false;
             foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))
                 if (!NetworkManager.ConnectedClients.ContainsKey(clientId)) RemovePlayer(clientId, allowReturn: true);
             ApplyPendingProfiles();
@@ -1741,7 +1779,7 @@ namespace NamePlaceThing.Match
             return RecoveryJson.Capture(new { Snapshot = snapshot, MaximumPlayers = _maximumPlayers,
                 Admitted = _admittedIdentities, Participants = _roundParticipantIdentities,
                 ScorerKeys = _publicScorerKeys, Profiles = _publicProfiles, JoinOrder = _joinOrder,
-                ReturnSlots = slots, MatchPlayers = _matchPlayers, NotifiedLockedRound = _notifiedLockedRound, ResultPublished = _roundResultPublished,
+                ReturnSlots = slots, MatchPlayers = _matchPlayers, SourceHostLeaving = _hostLeavingVoluntarily, NotifiedLockedRound = _notifiedLockedRound, ResultPublished = _roundResultPublished,
                 Round = _roundRules?.ExportRecovery(now), Review = _review?.ExportRecovery(now),
                 Chat = _chat.ExportRecovery(), History = _history.ExportRecovery() });
         }
@@ -1774,6 +1812,9 @@ namespace NamePlaceThing.Match
             if (snapshot.Round != null && snapshot.Round.Number > 0) snapshot.Round.WritingStartsAt += now;
             if (snapshot.Review != null) snapshot.Review.Deadline += now;
             _maximumPlayers = RecoveryJson.Read<int>(state, "MaximumPlayers");
+            // Checkpoints from before request 14 have no flag: the previous host is treated as dropped.
+            _previousHostLeftVoluntarily = state["SourceHostLeaving"] != null && RecoveryJson.Read<bool>(state, "SourceHostLeaving");
+            _reportedHeldSeats = null;
             _notifiedLockedRound = RecoveryJson.Read<int>(state, "NotifiedLockedRound");
             _roundResultPublished = RecoveryJson.Read<bool>(state, "ResultPublished");
             RecoveryJson.Replace(_joinOrder, RecoveryJson.Read<Dictionary<string, long>>(state, "JoinOrder"));
@@ -1857,11 +1898,14 @@ namespace NamePlaceThing.Match
             }
             // Players who were in the match but didn't come back to this host (the crashed host among them) get the
             // same return slot as a player who dropped now (Low 12). The clock shift below moves it past the pause.
+            // A host that handed the room over on purpose left voluntarily: its slot holds no seat and it gets no away
+            // row, but a rejoin in the same round still gets its own Done and lock back (request 14).
             foreach (var pair in missing)
             {
                 if (isBanned(pair.Value) || _roundReturnSlots.ContainsKey(pair.Value) ||
                     !historical.TryGetValue(pair.Key, out var placeholder)) continue;
-                if (TryCreateRoundSlot(pair.Key, _recoveryPausedAt + ROUND_RETURN_SECONDS, out var slot))
+                var dropped = SeatHolds.HoldsAfterResume(pair.Value, previousHost, _previousHostLeftVoluntarily);
+                if (TryCreateRoundSlot(pair.Key, SeatHolds.HoldUntil(dropped, _recoveryPausedAt), out var slot))
                     _roundReturnSlots[pair.Value] = slot.WithClient(placeholder);
             }
             // A banned player never returns, so it must not hold a seat (M5).
