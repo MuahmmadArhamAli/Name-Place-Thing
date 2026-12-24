@@ -1,10 +1,14 @@
 using System;
 using System.Collections.Generic;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace NamePlaceThing.Match
 {
     public sealed class LobbyRules
     {
+        private static readonly Regex _tags = new("<[^<>]*>", RegexOptions.CultureInvariant);
+
         public LobbySettings CreateDefaults(int maximumPlayers)
         {
             var names = new[] { "Name", "Place", "Thing", "Animal", "Food", "Entertainment" };
@@ -44,9 +48,9 @@ namespace NamePlaceThing.Match
             {
                 var category = proposed.Categories[index];
                 if (category == null) { error = "Category is missing."; return false; }
-                var name = (category.Name ?? "").Trim();
-                var description = (category.Description ?? "").Trim();
-                var examples = (category.Examples ?? "").Trim();
+                var name = StripMarkup(category.Name);
+                var description = StripMarkup(category.Description);
+                var examples = StripMarkup(category.Examples);
                 if (name.Length == 0 || name.Length > 40 || !names.Add(name))
                 { error = "Category names must be unique and contain 1–40 characters."; return false; }
                 if (description.Length > 160 || examples.Length > 160)
@@ -64,6 +68,48 @@ namespace NamePlaceThing.Match
                 EditAfterDone = proposed.EditAfterDone, MaskVulgarWords = proposed.MaskVulgarWords, Categories = categories
             };
             return true;
+        }
+
+        // Ready means "I accept these settings", so only an actual change clears it (QA M21).
+        public static bool HaveSameSettings(LobbySettings first, LobbySettings second)
+        {
+            if (first == null || second == null) return first == second;
+            if (first.MaximumPlayers != second.MaximumPlayers || first.Rounds != second.Rounds ||
+                first.WritingSeconds != second.WritingSeconds || first.ReviewSeconds != second.ReviewSeconds ||
+                first.TickTickEnabled != second.TickTickEnabled || first.TickTickSeconds != second.TickTickSeconds ||
+                first.EditAfterDone != second.EditAfterDone || first.MaskVulgarWords != second.MaskVulgarWords) return false;
+            var firstCategories = first.Categories ?? Array.Empty<CategorySettings>();
+            var secondCategories = second.Categories ?? Array.Empty<CategorySettings>();
+            if (firstCategories.Length != secondCategories.Length) return false;
+            for (var index = 0; index < firstCategories.Length; index++)
+            {
+                var a = firstCategories[index];
+                var b = secondCategories[index];
+                if (a == null || b == null)
+                {
+                    if (a != b) return false;
+                    continue;
+                }
+                if (a.Id != b.Id || a.Name != b.Name || a.Description != b.Description || a.Examples != b.Examples)
+                    return false;
+            }
+            return true;
+        }
+
+        // Category text is shown in rich-text labels. Remove whole tags such as <b> or </color=red>, then any stray
+        // bracket, line break or control character, as player names already do (QA Low 5).
+        public static string StripMarkup(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return string.Empty;
+            var text = _tags.Replace(value, string.Empty);
+            var builder = new StringBuilder(text.Length);
+            foreach (var character in text)
+            {
+                if (character == '<' || character == '>' || char.IsControl(character) ||
+                    character == '\u2028' || character == '\u2029') continue;
+                builder.Append(character);
+            }
+            return builder.ToString().Trim();
         }
 
         public bool CanStart(LobbySnapshot snapshot)

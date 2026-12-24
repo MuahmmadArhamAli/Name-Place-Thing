@@ -306,11 +306,13 @@ namespace NamePlaceThing.Session
                 var rooms = new List<RoomSummary>();
                 foreach (var result in results.Sessions)
                 {
-                    var ongoing = ReadProperty(result.Properties, STATUS_KEY) == "Ongoing";
+                    var status = ReadProperty(result.Properties, STATUS_KEY);
+                    var ongoing = status == nameof(RoomListingStatus.Ongoing);
+                    var finished = status == nameof(RoomListingStatus.Finished);
                     int.TryParse(ReadProperty(result.Properties, ROUND_KEY), NumberStyles.Integer, CultureInfo.InvariantCulture, out var round);
                     rooms.Add(new RoomSummary(result.Id, result.Name, result.MaxPlayers - result.AvailableSlots,
                         result.MaxPlayers, ongoing, ongoing ? Math.Max(1, round) : 0,
-                        !result.IsLocked && result.AvailableSlots > 0));
+                        !result.IsLocked && result.AvailableSlots > 0 && !finished, finished));
                 }
                 _rooms = rooms.ToArray();
                 _handler?.OnPublicRoomsChanged(_rooms, false, string.Empty);
@@ -334,16 +336,17 @@ namespace NamePlaceThing.Session
             await task;
         }
 
-        public async Task<bool> PublishRoomStatusAsync(bool ongoing, int currentRound)
+        public async Task<bool> PublishRoomStatusAsync(RoomListingStatus status, int currentRound)
         {
             if (_disposed || _publishing || _session == null || !_session.IsHost || !_networkManager.IsServer) return false;
+            var ongoing = status == RoomListingStatus.Ongoing;
             if ((ongoing && (currentRound < 1 || currentRound > 26)) || (!ongoing && currentRound != 0)) return false;
             _publishing = true;
             try
             {
                 await SaveHostPropertiesAsync(_session, host =>
                 {
-                    host.SetProperty(STATUS_KEY, new SessionProperty(ongoing ? "Ongoing" : "Waiting", VisibilityPropertyOptions.Public));
+                    host.SetProperty(STATUS_KEY, new SessionProperty(status.ToString(), VisibilityPropertyOptions.Public));
                     host.SetProperty(ROUND_KEY, new SessionProperty(currentRound.ToString(CultureInfo.InvariantCulture),
                         VisibilityPropertyOptions.Public));
                 });
@@ -862,6 +865,16 @@ namespace NamePlaceThing.Session
             if (_session == null || !_session.IsHost || !_networkManager.IsServer || identities == null) return false;
             foreach (var identity in identities)
                 if (!string.IsNullOrEmpty(identity)) _bannedIdentities.Add(identity);
+            return true;
+        }
+
+        // For a kicked player who has already left the room service: there is nothing to remove there, so the
+        // ban is the whole kick (QA Low 9). It is exported with the other kick bans.
+        public bool BanIdentity(string identity)
+        {
+            if (_disposed || _session == null || !_session.IsHost || !_networkManager.IsServer ||
+                string.IsNullOrEmpty(identity) || identity == LocalPlayerIdentity) return false;
+            _bannedIdentities.Add(identity);
             return true;
         }
 

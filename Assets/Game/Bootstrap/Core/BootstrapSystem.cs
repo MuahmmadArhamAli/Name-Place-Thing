@@ -35,7 +35,10 @@ namespace NamePlaceThing.Bootstrap
         private bool _roomsRefreshFailed;
         private bool _publicationFailed;
         private bool _publicationBusy;
-        private bool _publishedOngoing;
+        // Room-list status this host last published, as RoomStatusPublication.Key; null when none (QA M7).
+        private string _publishedStatus;
+        // The status whose publication failed; a later status is tried automatically, this one via Try Again.
+        private string _failedStatus;
         private LobbySnapshot _lobby = new();
         private long _lastAuthorityEpoch = 1;
         private long _transferSourceEpoch;
@@ -105,7 +108,8 @@ namespace NamePlaceThing.Bootstrap
             { OnSessionChanged(ConnectionStatus.Error, "Choose between 2 and 20 players.", string.Empty, false); return; }
             if (_status == ConnectionStatus.Connected || _status == ConnectionStatus.Connecting || _status == ConnectionStatus.Leaving) return;
             _isPrivate = isPrivate;
-            _publishedOngoing = false;
+            _publishedStatus = null;
+            _failedStatus = null;
             _publicationFailed = false;
             _recovery.Reset();
             Match.ConfigureRoom(maximumPlayers);
@@ -178,8 +182,8 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
-            if (!CanSendIntent()) return;
             SubmitPendingProfile();
+            if (!CanSendIntent()) return;
             var round = _lobby.Round;
             var writingOpen = round == null || round.Number == 0 || Match.ServerTime >= round.WritingStartsAt;
             _drafts.SetWritingOpen(writingOpen);
@@ -208,6 +212,7 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         public void Kick(ulong clientId) { if (CanSendIntent()) Match.Kick(clientId); }
+        public void KickAway(string playerKey) { if (CanSendIntent()) Match.KickAway(playerKey); }
         public void SendChat(string text)
         {
             if (!CanSendIntent() || _sendingChatText != null) return;
@@ -240,7 +245,12 @@ namespace NamePlaceThing.Bootstrap
             Match.LoadHistoryRound(round);
             Render();
         }
-        public void RetryPublication() { if (_publicationFailed) PublishOngoing(); }
+        public void RetryPublication()
+        {
+            if (!_publicationFailed) return;
+            _failedStatus = null;
+            PublishRoomStatus();
+        }
         public void SetProfile(PlayerProfile profile)
         {
             if (!_initialized) return;
@@ -278,7 +288,11 @@ namespace NamePlaceThing.Bootstrap
 
         private void SubmitPendingProfile()
         {
-            if (!_profileSubmissionPending || !CanSendIntent() || !Match.IsSpawned) return;
+            // Also sent while Admitting: the server holds it and applies it at admission, so the first roster
+            // snapshot already shows the saved name instead of "Player" (QA Low 2).
+            var canSend = CanSendIntent() || _initialized && _status == ConnectionStatus.Admitting &&
+                NetworkManager.IsConnectedClient;
+            if (!_profileSubmissionPending || !canSend || !Match.IsSpawned) return;
             _profileSubmissionPending = false;
             Match.SubmitProfile(_localProfile);
         }
@@ -328,8 +342,9 @@ namespace NamePlaceThing.Bootstrap
                 }
                 Match.AdmitHost();
                 Match.BeginIdentityVerification();
+                _profileSubmissionPending = true;
                 CompleteLobbyConnection();
-                if (_lobby.Phase != MatchPhase.Waiting && !_publishedOngoing) PublishOngoing();
+                PublishRoomStatus();
             }
             else if (status == ConnectionStatus.WaitingForHost || status == ConnectionStatus.TransferringHost)
             {
@@ -374,7 +389,8 @@ namespace NamePlaceThing.Bootstrap
                     _drafts.Suspend();
                 else
                     ResetLocalDrafts();
-                _publishedOngoing = false;
+                _publishedStatus = null;
+                _failedStatus = null;
                 _publicationFailed = false;
                 if (lostChat != null)
                 {
@@ -584,8 +600,7 @@ namespace NamePlaceThing.Bootstrap
             _editableSettings = editableSettings;
             ConfigureAnswers();
             CompleteLobbyConnection();
-            if (_status == ConnectionStatus.Connected && _lobby.Phase != MatchPhase.Waiting && !_publishedOngoing && !_publicationFailed)
-                PublishOngoing();
+            if (_status == ConnectionStatus.Connected) PublishRoomStatus();
             Render();
         }
 
@@ -765,6 +780,30 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnRemovalReason(string reason) { Session.SetRemovalReason(reason); OnMatchError(reason); }
 
+        public bool IsRoomMember(string serviceIdentity) => Session.IsSessionMember(serviceIdentity);
+
+        // Kicks a player who dropped and has not returned (QA Low 9). While they are still a room-service member
+        // they are removed there, which commits the ban; once they have left the service, the ban alone is the kick.
+        public async void OnAwayKickRequested(string serviceIdentity, string identity)
+        {
+            var generation = Session.RoomGeneration;
+            var removed = false;
+            if (Session.IsSessionMember(serviceIdentity))
+            {
+                removed = await Session.RemovePlayerAsync(serviceIdentity);
+                if (generation != Session.RoomGeneration) return;
+                if (!removed && Session.IsSessionMember(serviceIdentity))
+                {
+                    OnMatchError("Player removal failed. Retrying service removal...");
+                    removed = await Session.RetryPendingRemovalAsync(serviceIdentity);
+                    if (generation != Session.RoomGeneration) return;
+                }
+            }
+            if (!removed && !Session.IsSessionMember(serviceIdentity)) removed = Session.BanIdentity(serviceIdentity);
+            Match.CompleteAwayKick(identity, removed);
+            if (!removed) OnMatchError("Couldn't remove that player. Tap them to try again.");
+        }
+
         public async void OnKickRequested(ulong clientId, string identity, string reason)
         {
             var generation = Session.RoomGeneration;
@@ -792,19 +831,24 @@ namespace NamePlaceThing.Bootstrap
         #endregion
 
         #region Publication and presentation
-        private async void PublishOngoing()
+        // Republishes whenever the listed status or round differs from the match, not only once (QA M7).
+        private async void PublishRoomStatus()
         {
-            if (!_isHost || _publicationBusy || _lobby.Phase == MatchPhase.Waiting) return;
+            if (!_isHost || _publicationBusy ||
+                !RoomStatusPublication.TryDescribe(_lobby.Phase, _lobby.CurrentRound, out var status, out var round)) return;
+            var key = RoomStatusPublication.Key(status, round);
+            if (key == _publishedStatus || key == _failedStatus) return;
             _publicationBusy = true;
             _publicationFailed = false;
             var generation = Session.RoomGeneration;
-            var publication = Session.PublishRoomStatusAsync(true, _lobby.CurrentRound);
+            var publication = Session.PublishRoomStatusAsync(status, round);
             Render();
             try
             {
                 var published = await publication;
                 if (generation != Session.RoomGeneration) return;
-                _publishedOngoing = published;
+                if (published) _publishedStatus = key;
+                _failedStatus = published ? null : key;
                 _publicationFailed = !published;
             }
             finally
@@ -812,6 +856,8 @@ namespace NamePlaceThing.Bootstrap
                 _publicationBusy = false;
                 Render();
             }
+            // The match may have moved on while this request was in flight.
+            if (generation == Session.RoomGeneration) PublishRoomStatus();
         }
 
         private void Render()

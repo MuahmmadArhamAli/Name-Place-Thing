@@ -36,6 +36,21 @@ namespace NamePlaceThing.Match
         private LobbySnapshot _snapshot = new();
         private int _maximumPlayers = 2;
         private readonly HashSet<ulong> _pendingKicks = new();
+        private const string KICK_REASON = "You were removed by the host and cannot rejoin this room.";
+        // Round participation a pending kick took away, given back if the service removal fails (QA Low 10).
+        private readonly Dictionary<ulong, RoundReturnSlot> _kickSuspensions = new();
+        // Players who dropped without leaving, by gameplay identity, so the host can still kick them (QA Low 9).
+        private readonly Dictionary<string, LobbyPlayer> _awayPlayers = new(StringComparer.Ordinal);
+        private readonly HashSet<string> _pendingAwayKicks = new(StringComparer.Ordinal);
+        // A pending-kick target who drops meanwhile; becomes an away row if the kick then fails.
+        private readonly Dictionary<ulong, (string Identity, LobbyPlayer Row)> _droppedKickTargets = new();
+        private double _nextAwayPrune;
+        private const double AWAY_PRUNE_SECONDS = 2;
+        // One applied profile change per player per window; later submissions wait, latest wins (QA Low 15).
+        private readonly Dictionary<string, double> _nextProfileChange = new(StringComparer.Ordinal);
+        private double _nextProfileFlush;
+        private const double PROFILE_CHANGE_SECONDS = 3;
+        private const double PROFILE_FLUSH_SECONDS = 0.25;
         private readonly Dictionary<string, RoundReturnSlot> _roundReturnSlots = new(StringComparer.Ordinal);
         // Matches the client's own return window (SessionSystem.CLIENT_RETURN_SECONDS), so a player who gets back in
         // time also gets back into the current round.
@@ -85,6 +100,7 @@ namespace NamePlaceThing.Match
                     Settings = _rules.CreateDefaults(_maximumPlayers)
                 };
                 _pendingKicks.Clear();
+                ClearModeration();
                 _roundReturnSlots.Clear();
                 _admittedIdentities.Clear();
                 _roundRules = null;
@@ -123,6 +139,7 @@ namespace NamePlaceThing.Match
                 NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
             }
             _pendingKicks.Clear();
+            ClearModeration();
             _roundReturnSlots.Clear();
             _leaveConfirmation?.TrySetResult(false);
             _admittedIdentities.Clear();
@@ -168,7 +185,19 @@ namespace NamePlaceThing.Match
             _verifyingIdentities.Remove(clientId);
             _pendingProfiles.Remove(clientId);
             if (_connectionProbes.Remove(clientId, out var probe)) probe.Response.TrySetResult(false);
+            RememberAway(clientId);
             RemovePlayer(clientId, allowReturn: true);
+        }
+
+        private void ClearModeration()
+        {
+            _kickSuspensions.Clear();
+            _droppedKickTargets.Clear();
+            _awayPlayers.Clear();
+            _pendingAwayKicks.Clear();
+            _nextProfileChange.Clear();
+            _nextAwayPrune = 0;
+            _nextProfileFlush = 0;
         }
 
         private void RemovePlayer(ulong clientId, bool allowReturn)
@@ -190,6 +219,11 @@ namespace NamePlaceThing.Match
                 _roundReturnSlots.Remove(identity);
 
             _admittedIdentities.Remove(clientId);
+            // A drop during a pending kick keeps the seat the suspension took, as a return slot.
+            if (_kickSuspensions.Remove(clientId, out var suspended) && allowReturn &&
+                suspended.Round == _snapshot.CurrentRound && suspended.Phase == _snapshot.Phase)
+                _roundReturnSlots[identity] = new RoundReturnSlot(clientId, suspended.Round, suspended.Phase,
+                    suspended.CategoryId, now + ROUND_RETURN_SECONDS, suspended.WritingLocked, suspended.WritingDone, suspended.DoneAt);
             _handler?.OnPlayerDeparted(identity);
             _chat?.Remove(clientId);
             var players = new List<LobbyPlayer>(_snapshot.Players);
@@ -281,6 +315,7 @@ namespace NamePlaceThing.Match
             if (_admittedIdentities.ContainsKey(clientId) || _pendingKicks.Contains(clientId) || _handler == null ||
                 !_handler.TryGetPlayerIdentity(clientId, out var identity) || string.IsNullOrEmpty(identity)) return false;
             if (IsAdmittedIdentity(identity)) return false;
+            if (_pendingAwayKicks.Contains(identity)) return false;
             var seatsTaken = _snapshot.Players.Length;
             if (!_recoveryPaused) seatsTaken += CountReservedSeats(identity, ServerTime);
             if (seatsTaken >= _maximumPlayers) return false;
@@ -299,12 +334,12 @@ namespace NamePlaceThing.Match
             _admittedIdentities.Add(clientId, identity);
             if (!_joinOrder.ContainsKey(identity)) _joinOrder.Add(identity, _joinOrder.Count + 1);
             _snapshot.Players = players.ToArray();
+            _awayPlayers.Remove(identity);
+            // A profile sent before admission is applied here, so the first published row already has the name.
             ApplyPendingProfile(clientId);
-            if (!_recoveryPaused)
-            {
-                RestoreRoundSlot(clientId, identity, ServerTime);
-                ClearReady();
-            }
+            // Joining or reconnecting no longer clears anyone's Ready (QA M21). The new row starts not Ready,
+            // which already holds Start until that player taps Ready.
+            if (!_recoveryPaused) RestoreRoundSlot(clientId, identity, ServerTime);
             return true;
         }
 
@@ -503,22 +538,43 @@ namespace NamePlaceThing.Match
             ReceiveProfile(rpcParams.Receive.SenderClientId, PlayerProfileRules.Sanitize(profile));
         }
 
+        // Only the latest submission per connection is kept, so a flood of RPCs costs one dictionary write each.
         private void ReceiveProfile(ulong clientId, PlayerProfile profile)
         {
             _pendingProfiles[clientId] = profile;
-            if (ApplyPendingProfile(clientId)) PublishState();
+            if (ApplyPendingProfile(clientId, throttled: true)) PublishState();
         }
 
-        // Returns true when the public state changed. An unadmitted sender's profile stays held.
-        private bool ApplyPendingProfile(ulong clientId)
+        // Returns true when the public state changed. An unadmitted sender's profile stays held, and so does a
+        // throttled change made too soon after the last one; ApplyHeldProfiles applies it when its window opens.
+        // Admission and recovery apply immediately (throttled: false) so a joining player's name is never late.
+        private bool ApplyPendingProfile(ulong clientId, bool throttled = false)
         {
             if (!_pendingProfiles.TryGetValue(clientId, out var profile) ||
                 !TryGetAdmittedIdentity(clientId, out var identity)) return false;
-            _pendingProfiles.Remove(clientId);
             var current = ProfileFor(identity);
-            if (current.Name == profile.Name && current.Face == profile.Face && current.Color == profile.Color) return false;
+            if (current.Name == profile.Name && current.Face == profile.Face && current.Color == profile.Color)
+            {
+                _pendingProfiles.Remove(clientId);
+                return false;
+            }
+            var now = ServerTime;
+            if (throttled && _nextProfileChange.TryGetValue(identity, out var next) && now < next) return false;
+            _pendingProfiles.Remove(clientId);
+            _nextProfileChange[identity] = now + PROFILE_CHANGE_SECONDS;
             StoreProfile(identity, profile);
             return true;
+        }
+
+        private void ApplyHeldProfiles(double now)
+        {
+            if (_pendingProfiles.Count == 0 || now < _nextProfileFlush) return;
+            _nextProfileFlush = now + PROFILE_FLUSH_SECONDS;
+            var changed = false;
+            foreach (var clientId in new List<ulong>(_pendingProfiles.Keys))
+                changed |= ApplyPendingProfile(clientId, throttled: true);
+            // One snapshot for every change that came due together.
+            if (changed) PublishState();
         }
 
         private void ApplyPendingProfiles()
@@ -595,8 +651,8 @@ namespace NamePlaceThing.Match
         {
             var sender = rpcParams.Receive.SenderClientId;
             var player = FindPlayer(sender);
-            if (_snapshot.Phase != MatchPhase.Waiting || player == null || _pendingKicks.Count > 0 ||
-                !TryGetAdmittedIdentity(sender, out _))
+            // A pending kick blocks only its target, through TryGetAdmittedIdentity (QA Low 10).
+            if (_snapshot.Phase != MatchPhase.Waiting || player == null || !TryGetAdmittedIdentity(sender, out _))
             { Reject(sender, "Ready is only available in the waiting lobby."); return; }
             player.IsReady = ready;
             PublishState();
@@ -615,8 +671,9 @@ namespace NamePlaceThing.Match
             { Reject(sender, error, true); return; }
             var maskingChanged = _snapshot.Settings.MaskVulgarWords != accepted.MaskVulgarWords;
             if (maskingChanged) _snapshot.ChatProjectionRevision = _snapshot.Revision + 1;
+            // Ready means "I accept these settings": only an actual change asks everyone again (QA M21).
+            if (!LobbyRules.HaveSameSettings(_snapshot.Settings, accepted)) ClearReady();
             _snapshot.Settings = accepted;
-            ClearReady();
             PublishState();
             if (maskingChanged) RepublishChat();
             _handler?.OnSettingsAccepted();
@@ -627,7 +684,9 @@ namespace NamePlaceThing.Match
         {
             var sender = rpcParams.Receive.SenderClientId;
             if (!ValidateHost(sender, true)) return;
-            if (!_rules.CanStart(_snapshot) || _pendingKicks.Count > 0)
+            if (_pendingKicks.Count > 0)
+            { Reject(sender, "A player is still being removed. Try again in a moment."); return; }
+            if (!_rules.CanStart(_snapshot))
             { Reject(sender, "At least two players must be present and everyone, including the host, must be Ready."); return; }
             var participants = AuthenticatedParticipants();
             if (participants.Count != _snapshot.Players.Length)
@@ -654,24 +713,147 @@ namespace NamePlaceThing.Match
             { Reject(sender, "Choose a connected non-host player."); return; }
             if (!_handler.TryGetPlayerIdentity(clientId, out var identity))
             { _pendingKicks.Remove(clientId); Reject(sender, "The selected player's room identity is no longer verified. Refresh the roster and try again."); return; }
+            SuspendForKick(clientId);
             PublishState();
-            _handler.OnKickRequested(clientId, identity, "You were removed by the host and cannot rejoin this room.");
+            _handler.OnKickRequested(clientId, identity, KICK_REASON);
         }
 
         public void CompleteKick(ulong clientId, string identity, bool removed)
         {
             if (!IsSpawned || !IsServer) return;
             _pendingKicks.Remove(clientId);
+            var dropped = _droppedKickTargets.Remove(clientId, out var droppedTarget);
             if (removed)
             {
                 _roundReturnSlots.Remove(identity);
+                if (dropped) _roundReturnSlots.Remove(droppedTarget.Identity);
                 RemovePlayer(clientId, allowReturn: false);
                 return;
             }
+            // The target dropped while the kick was pending: list them as away so the host can try again.
+            if (dropped && !_admittedIdentities.ContainsValue(droppedTarget.Identity))
+                _awayPlayers[droppedTarget.Identity] = droppedTarget.Row;
+            ResumeAfterFailedKick(clientId);
             ApplyPendingProfile(clientId);
             PublishState();
             if (TryGetAdmittedIdentity(clientId, out _) && _chat.TryGetStart(clientId, out var start))
                 SendChatRange(start, _chat.Count, new List<ulong> { clientId });
+        }
+
+        // While the room service removes the target, their live Done flags and votes stop counting, as for any
+        // departure (implementation.md rule 6). Their saved answers stay. A failed kick gives the seat back.
+        private void SuspendForKick(ulong clientId)
+        {
+            if (_recoveryPaused || !_admittedIdentities.ContainsKey(clientId)) return;
+            var now = ServerTime;
+            if (_snapshot.Phase == MatchPhase.Ongoing && _roundRules.Advance(now)) SynchronizeRound();
+            AdvanceReview(now);
+            var inRound = (_snapshot.Phase == MatchPhase.Ongoing || _snapshot.Phase == MatchPhase.WritingLocked) &&
+                _roundRules.HasParticipant(clientId);
+            var inReview = _snapshot.Phase == MatchPhase.Review && _review.HasParticipant(clientId);
+            if (!inRound && !inReview) return;
+            var writingLocked = false;
+            var writingDone = false;
+            var doneAt = 0d;
+            if (inRound) _roundRules.TryGetReturnState(clientId, out writingLocked, out writingDone, out doneAt);
+            _kickSuspensions[clientId] = new RoundReturnSlot(clientId, _snapshot.CurrentRound, _snapshot.Phase,
+                inReview ? _review.OpenCategoryId : null, 0, writingLocked, writingDone, doneAt);
+            if (inRound) _roundRules.RemoveParticipant(clientId, now);
+            if (inReview) _review.RemoveParticipant(clientId);
+            SynchronizeRound();
+            AdvanceReview(now);
+            if (_snapshot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
+        }
+
+        private void ResumeAfterFailedKick(ulong clientId)
+        {
+            if (!_kickSuspensions.Remove(clientId, out var slot) || !_admittedIdentities.TryGetValue(clientId, out var identity) ||
+                slot.Round != _snapshot.CurrentRound) return;
+            var now = ServerTime;
+            if (_snapshot.Phase == MatchPhase.Ongoing && slot.Phase == MatchPhase.Ongoing)
+                _roundRules.RestoreParticipant(slot.Round, clientId, clientId, identity, slot.WritingLocked, slot.WritingDone, slot.DoneAt, now);
+            else if (_snapshot.Phase == MatchPhase.Review && _review.IsOpen)
+                _review.RestoreParticipant(slot.Round, clientId, identity, now);
+            SynchronizeRound();
+            if (_snapshot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
+        }
+
+        public void KickAway(string playerKey) { if (IsSpawned) KickAwayRpc(playerKey); }
+
+        [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+        private void KickAwayRpc(string playerKey, RpcParams rpcParams = default)
+        {
+            var sender = rpcParams.Receive.SenderClientId;
+            if (!ValidateHost(sender, false)) return;
+            var identity = FindAwayIdentity(playerKey);
+            if (identity == null || !_pendingAwayKicks.Add(identity))
+            { Reject(sender, "That player is no longer away. Check the roster and try again."); return; }
+            PublishState();
+            _handler.OnAwayKickRequested(identity, identity);
+        }
+
+        public void CompleteAwayKick(string identity, bool removed)
+        {
+            if (!IsSpawned || !IsServer || identity == null || !_pendingAwayKicks.Remove(identity)) return;
+            if (removed)
+            {
+                _awayPlayers.Remove(identity);
+                _roundReturnSlots.Remove(identity);
+            }
+            PublishState();
+        }
+
+        private string FindAwayIdentity(string playerKey)
+        {
+            if (string.IsNullOrEmpty(playerKey)) return null;
+            foreach (var pair in _awayPlayers)
+                if (pair.Value.PlayerKey == playerKey) return pair.Key;
+            return null;
+        }
+
+        // Only a drop is remembered: voluntary leave and kicks remove the player before NGO reports the disconnect.
+        private void RememberAway(ulong clientId)
+        {
+            if (_recoveryPaused || clientId == Unity.Netcode.NetworkManager.ServerClientId ||
+                !_admittedIdentities.TryGetValue(clientId, out var identity)) return;
+            var row = FindPlayer(clientId);
+            if (row == null) return;
+            var away = new LobbyPlayer { PlayerKey = row.PlayerKey, DisplayName = row.DisplayName,
+                AvatarFace = row.AvatarFace, AvatarColor = row.AvatarColor };
+            if (_pendingKicks.Contains(clientId)) _droppedKickTargets[clientId] = (identity, away);
+            else _awayPlayers[identity] = away;
+        }
+
+        // An away player who has also left the room service can no longer return, so the host no longer needs them.
+        private void PruneAwayPlayers(double now)
+        {
+            if (_awayPlayers.Count == 0 || now < _nextAwayPrune) return;
+            _nextAwayPrune = now + AWAY_PRUNE_SECONDS;
+            var changed = false;
+            foreach (var identity in new List<string>(_awayPlayers.Keys))
+            {
+                if (_pendingAwayKicks.Contains(identity) || _handler.IsRoomMember(identity)) continue;
+                _awayPlayers.Remove(identity);
+                changed = true;
+            }
+            if (changed) PublishState();
+        }
+
+        private LobbyPlayer[] AwayRows()
+        {
+            var rows = new List<(long Order, LobbyPlayer Row)>(_awayPlayers.Count);
+            foreach (var pair in _awayPlayers)
+            {
+                if (_pendingAwayKicks.Contains(pair.Key)) continue;
+                var order = _joinOrder.TryGetValue(pair.Key, out var joined) ? joined : long.MaxValue;
+                var profile = ProfileFor(pair.Key);
+                rows.Add((order, new LobbyPlayer { PlayerKey = pair.Value.PlayerKey, DisplayName = profile.Name,
+                    AvatarFace = profile.Face, AvatarColor = profile.Color }));
+            }
+            rows.Sort((first, second) => first.Order.CompareTo(second.Order));
+            var result = new LobbyPlayer[rows.Count];
+            for (var index = 0; index < rows.Count; index++) result[index] = rows[index].Row;
+            return result;
         }
 
         private bool ValidateHost(ulong sender, bool waitingOnly, bool settingsCommand = false)
@@ -906,7 +1088,13 @@ namespace NamePlaceThing.Match
         #region Authoritative writing
         private void Update()
         {
-            if (IsSpawned && IsServer && !_recoveryPaused) AdvanceMatch(ServerTime);
+            if (IsSpawned && IsServer && !_recoveryPaused)
+            {
+                var now = ServerTime;
+                AdvanceMatch(now);
+                ApplyHeldProfiles(now);
+                PruneAwayPlayers(now);
+            }
             if (IsSpawned && !IsServer && _identityVerificationRequested && _minimumEpoch > _snapshot.AuthorityEpoch &&
                 Time.realtimeSinceStartupAsDouble >= _nextRecoveryIdentityRequest)
             {
@@ -1108,6 +1296,9 @@ namespace NamePlaceThing.Match
             // Scoring integration must explicitly release this gate after publishing the round result.
             if (!IsSpawned || !IsServer || _roundRules == null || _snapshot.Phase != MatchPhase.RoundScoreboard ||
                 !_roundResultPublished || ServerTime < _snapshot.ScoreboardDeadline) return false;
+            // A pending kick target is not an authenticated participant; wait so a failed kick does not leave
+            // them watching the next round (QA Low 10). AdvanceMatch retries every frame.
+            if (_pendingKicks.Count > 0) return false;
             var participants = AuthenticatedParticipants();
             // QA Low 4: a lone player's answers can't be reviewed by anyone, so the next round waits on the
             // scoreboard until a second player joins or returns (request 13 keeps their points).
@@ -1346,6 +1537,7 @@ namespace NamePlaceThing.Match
                 ChatProjectionRevision = _snapshot.ChatProjectionRevision,
                 Settings = _snapshot.Settings,
                 Players = _snapshot.Players,
+                AwayPlayers = AwayRows(),
                 Phase = _snapshot.Phase,
                 CurrentRound = _snapshot.CurrentRound,
                 CanStart = _snapshot.CanStart,
@@ -1525,6 +1717,7 @@ namespace NamePlaceThing.Match
             _savedAdmissions = admitted;
             _admittedIdentities.Clear();
             snapshot.Players = Array.Empty<LobbyPlayer>();
+            snapshot.AwayPlayers = Array.Empty<LobbyPlayer>();
             snapshot.AuthorityEpoch = epoch;
             chat.ClearRecipients();
             RecoveryJson.Replace(_roundParticipantIdentities, participants);

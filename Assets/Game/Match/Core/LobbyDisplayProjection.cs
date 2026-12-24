@@ -19,6 +19,13 @@ namespace NamePlaceThing.Match
                 player.AvatarFace = VulgarWordMask.Apply(player.AvatarFace);
             }
 
+            if (snapshot.AwayPlayers != null)
+                foreach (var player in snapshot.AwayPlayers)
+                {
+                    player.DisplayName = VulgarWordMask.Apply(player.DisplayName);
+                    player.AvatarFace = VulgarWordMask.Apply(player.AvatarFace);
+                }
+
             if (snapshot.Review != null)
             {
                 foreach (var answer in snapshot.Review.Answers)

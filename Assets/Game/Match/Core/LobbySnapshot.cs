@@ -14,6 +14,8 @@ namespace NamePlaceThing.Match
         public long ChatProjectionRevision;
         public LobbySettings Settings;
         public LobbyPlayer[] Players = Array.Empty<LobbyPlayer>();
+        // Players who dropped and may still return. Not in the roster; shown so the host can kick them (QA Low 9).
+        public LobbyPlayer[] AwayPlayers = Array.Empty<LobbyPlayer>();
         public MatchPhase Phase;
         public int CurrentRound;
         public bool CanStart;

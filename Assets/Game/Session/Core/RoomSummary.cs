@@ -9,9 +9,10 @@ namespace NamePlaceThing.Session
         public readonly bool IsOngoing;
         public readonly int CurrentRound;
         public readonly bool IsJoinable;
+        public readonly bool IsFinished;
 
         public RoomSummary(string id, string name, int playerCount, int maximumPlayers,
-            bool isOngoing, int currentRound, bool isJoinable)
+            bool isOngoing, int currentRound, bool isJoinable, bool isFinished = false)
         {
             Id = id;
             Name = name;
@@ -20,6 +21,7 @@ namespace NamePlaceThing.Session
             IsOngoing = isOngoing;
             CurrentRound = currentRound;
             IsJoinable = isJoinable;
+            IsFinished = isFinished;
         }
     }
 }
