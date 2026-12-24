@@ -1,0 +1,66 @@
+18:41:14.874 [Log] ConnectionDiagnostics utc=18:41:14.872 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=attempt event=started elapsedMs=0.987 trigger=user protocol=DTLS
+18:41:14.886 [Log] ConnectionDiagnostics utc=18:41:14.885 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=services_auth_wait event=started elapsedMs=13.397 state=ready
+18:41:14.888 [Log] ConnectionDiagnostics utc=18:41:14.888 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=16.019 durationMs=2.630
+18:41:15.715 [Log] ConnectionDiagnostics utc=18:41:15.714 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=843.008 relaySubsteps=unobservable sdkRetries=unobservable
+18:41:19.635 [Log] TransportProbe utc=18:41:19.634 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+18:41:20.752 [Log] TransportProbe utc=18:41:20.752 role=client localId=0 event=relay_status from=NotEstablished to=Established
+18:41:21.101 [Log] ConnectionDiagnostics utc=18:41:21.101 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=transport event=connected elapsedMs=6229.841 source=transport_callback
+18:41:21.546 [Log] ConnectionDiagnostics utc=18:41:21.546 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=ngo_connection event=connected elapsedMs=6674.143 source=networkmanager_callback
+18:41:22.776 [Log] ConnectionDiagnostics utc=18:41:22.776 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=7904.024 durationMs=7061.018
+18:41:22.779 [Log] ConnectionDiagnostics utc=18:41:22.778 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=lobby_admission event=started elapsedMs=7906.509
+18:41:22.780 [Log] ConnectionDiagnostics utc=18:41:22.780 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=identity_verification event=requested elapsedMs=7908.558 source=bootstrap
+18:41:23.055 [Log] ConnectionDiagnostics utc=18:41:23.054 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=identity_proof_write event=started elapsedMs=8183.156
+18:41:23.472 [Log] ConnectionDiagnostics utc=18:41:23.471 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8599.311 durationMs=416.155
+18:41:24.087 [Log] ConnectionDiagnostics utc=18:41:24.087 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9215.759 durationMs=1309.251
+18:41:24.089 [Log] ConnectionDiagnostics utc=18:41:24.089 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9217.699 durationMs=1309.141
+18:41:24.091 [Log] ConnectionDiagnostics utc=18:41:24.089 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=lobby_admission event=completed elapsedMs=9218.692 durationMs=1312.184
+18:41:24.091 [Log] ConnectionDiagnostics utc=18:41:24.091 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=attempt event=connected elapsedMs=9219.850 durationMs=9219.850
+18:41:29.644 [Log] TransportProbe utc=18:41:29.644 role=client localId=1 event=summary receivedBytesPerSecond=2089 peakBytesPerSecond=9552 peers=1 silent=0 rtt=233
+18:41:39.655 [Log] TransportProbe utc=18:41:39.655 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=243
+18:41:49.656 [Log] TransportProbe utc=18:41:49.656 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:41:59.671 [Log] TransportProbe utc=18:41:59.671 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=247
+18:42:09.681 [Log] TransportProbe utc=18:42:09.681 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=247
+18:42:19.685 [Log] TransportProbe utc=18:42:19.685 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=250
+18:42:29.687 [Log] TransportProbe utc=18:42:29.687 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:42:39.690 [Log] TransportProbe utc=18:42:39.690 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=249
+18:42:49.694 [Log] TransportProbe utc=18:42:49.694 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=249
+18:42:59.710 [Log] TransportProbe utc=18:42:59.710 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=243
+18:43:09.713 [Log] TransportProbe utc=18:43:09.713 role=client localId=1 event=summary receivedBytesPerSecond=398 peakBytesPerSecond=3400 peers=1 silent=0 rtt=250
+18:43:19.720 [Log] TransportProbe utc=18:43:19.719 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+18:43:29.725 [Log] TransportProbe utc=18:43:29.724 role=client localId=1 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=64 peers=1 silent=0 rtt=243
+18:43:39.731 [Log] TransportProbe utc=18:43:39.730 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=251
+18:43:49.734 [Log] TransportProbe utc=18:43:49.734 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=238
+18:43:59.744 [Log] TransportProbe utc=18:43:59.744 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=251
+18:44:09.750 [Log] TransportProbe utc=18:44:09.750 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=232
+18:44:19.766 [Log] TransportProbe utc=18:44:19.766 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=245
+18:44:29.773 [Log] TransportProbe utc=18:44:29.773 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=252
+18:44:39.791 [Log] TransportProbe utc=18:44:39.790 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=249
+18:44:49.801 [Log] TransportProbe utc=18:44:49.801 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+18:44:59.815 [Log] TransportProbe utc=18:44:59.815 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=242
+18:45:09.815 [Log] TransportProbe utc=18:45:09.815 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+18:45:19.827 [Log] TransportProbe utc=18:45:19.826 role=client localId=1 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=64 peers=1 silent=0 rtt=231
+18:45:29.834 [Log] TransportProbe utc=18:45:29.833 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=249
+18:45:39.836 [Log] TransportProbe utc=18:45:39.835 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=251
+18:45:49.837 [Log] TransportProbe utc=18:45:49.837 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=233
+18:45:59.848 [Log] TransportProbe utc=18:45:59.848 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=250
+18:46:09.863 [Log] TransportProbe utc=18:46:09.863 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=248
+18:46:19.865 [Log] TransportProbe utc=18:46:19.865 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:46:29.870 [Log] TransportProbe utc=18:46:29.870 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=252
+18:46:39.876 [Log] TransportProbe utc=18:46:39.876 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=244
+18:46:49.892 [Log] TransportProbe utc=18:46:49.892 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=253
+18:46:59.911 [Log] TransportProbe utc=18:46:59.909 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=231
+18:47:09.912 [Log] TransportProbe utc=18:47:09.911 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=250
+18:47:19.912 [Log] TransportProbe utc=18:47:19.912 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+18:47:29.915 [Log] TransportProbe utc=18:47:29.915 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=232
+18:47:39.916 [Log] TransportProbe utc=18:47:39.916 role=client localId=1 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=64 peers=1 silent=0 rtt=251
+18:47:49.922 [Log] TransportProbe utc=18:47:49.922 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=248
+18:47:59.926 [Log] TransportProbe utc=18:47:59.926 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=230
+18:48:09.942 [Log] TransportProbe utc=18:48:09.942 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:48:19.959 [Log] TransportProbe utc=18:48:19.958 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=248
+18:48:29.964 [Log] TransportProbe utc=18:48:29.964 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=236
+18:48:33.345 [Log] ConnectionDiagnostics utc=18:48:33.345 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=transport event=disconnected elapsedMs=438472.828 scope=local code=TransportShutdown
+18:48:33.347 [Log] ConnectionDiagnostics utc=18:48:33.347 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=438475.929 source=client_callback
+18:48:33.351 [Log] ConnectionDiagnostics utc=18:48:33.351 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=disconnect event=observed elapsedMs=438479.829 source=client_callback
+18:48:33.353 [Log] ConnectionDiagnostics utc=18:48:33.353 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=relay_recovery_eligibility event=ineligible elapsedMs=438481.194 ngoTransportFailure=False transportTimeout=False relayAllocationInvalid=False attemptHost=False attemptRecovery=False admitted=True attemptFailed=False hasSession=True sessionHost=False hasAllocationId=True hasRemovalReason=False hasServerReason=False
+18:48:33.409 [Log] ConnectionDiagnostics utc=18:48:33.407 attempt=7695095e382c491b86fd4bb4ec419d74 operation=join_by_code stage=cleanup event=started elapsedMs=438536.844
+18:48:33.889 [Log] [Wire - ws#]: [12/23/2026 11:48:33 PM] FATAL <>c__DisplayClass169_0.<startReceiving>b__2:2577 The header part of a frame could not be read.

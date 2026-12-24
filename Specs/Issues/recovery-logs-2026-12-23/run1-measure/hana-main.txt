@@ -1,0 +1,58 @@
+18:31:22.867 [Log] QA logcap installed main
+18:33:06.637 [Log] ConnectionDiagnostics utc=18:33:06.635 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=attempt event=started elapsedMs=0.742 trigger=user protocol=DTLS
+18:33:06.645 [Log] ConnectionDiagnostics utc=18:33:06.645 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=services_auth_wait event=started elapsedMs=9.919 state=ready
+18:33:06.648 [Log] ConnectionDiagnostics utc=18:33:06.647 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=12.437 durationMs=2.525
+18:33:07.548 [Log] ConnectionDiagnostics utc=18:33:07.547 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=912.032 relaySubsteps=unobservable sdkRetries=unobservable
+18:33:11.443 [Log] TransportProbe utc=18:33:11.442 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+18:33:12.535 [Log] TransportProbe utc=18:33:12.535 role=client localId=0 event=relay_status from=NotEstablished to=Established
+18:33:12.883 [Log] ConnectionDiagnostics utc=18:33:12.883 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=transport event=connected elapsedMs=6248.883 source=transport_callback
+18:33:13.216 [Log] ConnectionDiagnostics utc=18:33:13.216 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=ngo_connection event=connected elapsedMs=6580.976 source=networkmanager_callback
+18:33:13.610 [Log] ConnectionDiagnostics utc=18:33:13.609 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=6974.706 durationMs=6062.675
+18:33:13.612 [Log] ConnectionDiagnostics utc=18:33:13.611 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=lobby_admission event=started elapsedMs=6976.994
+18:33:13.614 [Log] ConnectionDiagnostics utc=18:33:13.613 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_verification event=requested elapsedMs=6978.618 source=bootstrap
+18:33:13.855 [Log] ConnectionDiagnostics utc=18:33:13.854 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_proof_write event=started elapsedMs=7220.022
+18:33:14.240 [Log] ConnectionDiagnostics utc=18:33:14.240 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=7605.393 durationMs=385.372
+18:33:14.842 [Log] ConnectionDiagnostics utc=18:33:14.842 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=8207.000 durationMs=1230.008
+18:33:14.844 [Log] ConnectionDiagnostics utc=18:33:14.844 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=8209.351 durationMs=1230.735
+18:33:14.845 [Log] ConnectionDiagnostics utc=18:33:14.845 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=lobby_admission event=completed elapsedMs=8210.336 durationMs=1233.344
+18:33:14.846 [Log] ConnectionDiagnostics utc=18:33:14.846 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=attempt event=connected elapsedMs=8211.257 durationMs=8211.257
+18:33:21.454 [Log] TransportProbe utc=18:33:21.454 role=client localId=3 event=summary receivedBytesPerSecond=806 peakBytesPerSecond=7232 peers=1 silent=0 rtt=231
+18:33:30.737 [Log] TransportProbe utc=18:33:30.737 role=client localId=3 event=silence_started peer=0 lastHeardUtc=18:33:28.235 connected=True
+18:33:31.469 [Log] TransportProbe utc=18:33:31.469 role=client localId=3 event=summary receivedBytesPerSecond=51 peakBytesPerSecond=64 peers=1 silent=1 rtt=219
+18:33:41.481 [Log] TransportProbe utc=18:33:41.480 role=client localId=3 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=219
+18:33:51.497 [Log] TransportProbe utc=18:33:51.497 role=client localId=3 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=219
+18:33:58.423 [Log] ConnectionDiagnostics utc=18:33:58.422 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=transport event=disconnected elapsedMs=51787.497 scope=local code=ProtocolTimeout
+18:33:58.426 [Log] ConnectionDiagnostics utc=18:33:58.426 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=51790.978 source=client_callback
+18:33:58.430 [Log] ConnectionDiagnostics utc=18:33:58.429 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=disconnect event=observed elapsedMs=51794.771 source=client_callback
+18:33:58.431 [Log] ConnectionDiagnostics utc=18:33:58.431 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=host_loss event=probe_started elapsedMs=51796.432
+18:33:58.448 [Log] TransportProbe utc=18:33:58.448 role=client localId=3 event=stopped silentPeers=1
+18:33:58.817 [Log] ConnectionDiagnostics utc=18:33:58.816 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=host_loss event=room_reachable elapsedMs=52181.114
+18:36:15.676 [Log] ConnectionDiagnostics utc=18:36:15.675 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=189040.569
+18:36:21.176 [Warning] [Multiplayer]: NetworkManagerSession.StopAsync: Called after dispose.
+18:36:22.161 [Log] TransportProbe utc=18:36:22.161 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+18:36:23.284 [Log] TransportProbe utc=18:36:23.284 role=client localId=0 event=relay_status from=NotEstablished to=Established
+18:36:23.616 [Log] ConnectionDiagnostics utc=18:36:23.616 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=transport event=connected elapsedMs=196981.801 source=transport_callback
+18:36:24.151 [Log] ConnectionDiagnostics utc=18:36:24.150 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=197515.727
+18:36:24.384 [Log] ConnectionDiagnostics utc=18:36:24.384 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_proof_write event=started elapsedMs=197750.184
+18:36:25.186 [Log] ConnectionDiagnostics utc=18:36:25.185 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=198550.647 durationMs=800.463
+18:36:27.349 [Log] ConnectionDiagnostics utc=18:36:27.349 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=host_migration event=snapshot_admitted elapsedMs=200714.376
+18:36:32.166 [Log] TransportProbe utc=18:36:32.166 role=client localId=1 event=summary receivedBytesPerSecond=1449 peakBytesPerSecond=13584 peers=1 silent=0 rtt=231
+18:36:42.167 [Log] TransportProbe utc=18:36:42.167 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:36:52.179 [Log] TransportProbe utc=18:36:52.179 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=216
+18:37:02.187 [Log] TransportProbe utc=18:37:02.187 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=216
+18:37:12.205 [Log] TransportProbe utc=18:37:12.205 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=212
+18:37:22.218 [Log] TransportProbe utc=18:37:22.218 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=215
+18:37:32.226 [Log] TransportProbe utc=18:37:32.226 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+18:37:42.229 [Log] TransportProbe utc=18:37:42.228 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=232
+18:37:52.242 [Log] TransportProbe utc=18:37:52.242 role=client localId=1 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=64 peers=1 silent=0 rtt=234
+18:38:02.248 [Log] TransportProbe utc=18:38:02.248 role=client localId=1 event=summary receivedBytesPerSecond=60 peakBytesPerSecond=64 peers=1 silent=0 rtt=232
+18:38:12.249 [Log] TransportProbe utc=18:38:12.248 role=client localId=1 event=summary receivedBytesPerSecond=68 peakBytesPerSecond=104 peers=1 silent=0 rtt=215
+18:38:21.663 [Log] ConnectionDiagnostics utc=18:38:21.661 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=transport event=disconnected elapsedMs=315027.051 scope=local code=TransportShutdown
+18:38:21.664 [Log] ConnectionDiagnostics utc=18:38:21.664 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=315028.594 source=client_callback
+18:38:21.665 [Log] ConnectionDiagnostics utc=18:38:21.665 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=disconnect event=observed elapsedMs=315029.725 source=client_callback
+18:38:21.667 [Log] ConnectionDiagnostics utc=18:38:21.666 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=relay_recovery_eligibility event=ineligible elapsedMs=315031.172 ngoTransportFailure=False transportTimeout=False relayAllocationInvalid=False attemptHost=False attemptRecovery=False admitted=True attemptFailed=False hasSession=True sessionHost=False hasAllocationId=True hasRemovalReason=False hasServerReason=False
+18:38:21.746 [Log] ConnectionDiagnostics utc=18:38:21.746 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=cleanup event=started elapsedMs=315111.295
+18:38:21.775 [Log] TransportProbe utc=18:38:21.775 role=client localId=0 event=stopped silentPeers=0
+18:38:22.429 [Log] [Wire - ws#]: [12/23/2026 11:38:22 PM] FATAL <>c__DisplayClass169_0.<startReceiving>b__2:2577 The header part of a frame could not be read.
+18:38:22.433 [Warning] [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+18:38:22.435 [Log] ConnectionDiagnostics utc=18:38:22.434 attempt=f953b5775dcb44e1a48ebce4595b23d6 operation=join_by_code stage=cleanup event=completed elapsedMs=315798.996 durationMs=687.703

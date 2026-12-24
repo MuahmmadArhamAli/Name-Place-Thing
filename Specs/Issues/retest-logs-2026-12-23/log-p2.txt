@@ -1,0 +1,733 @@
+16:03:42.798 [Log] QA log capture started
+16:04:34.757 [Log] ConnectionDiagnostics utc=16:04:34.754 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=attempt event=started elapsedMs=0.732 trigger=user protocol=DTLS
+16:04:34.767 [Log] ConnectionDiagnostics utc=16:04:34.766 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=services_auth_wait event=started elapsedMs=12.131 state=ready
+16:04:34.770 [Log] ConnectionDiagnostics utc=16:04:34.769 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=14.751 durationMs=2.628
+16:04:34.772 [Log] ConnectionDiagnostics utc=16:04:34.772 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=17.650 relaySubsteps=unobservable sdkRetries=unobservable
+16:04:39.547 [Log] TransportProbe utc=16:04:39.546 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:04:40.759 [Log] TransportProbe utc=16:04:40.759 role=client localId=0 event=relay_status from=NotEstablished to=Established
+16:04:41.126 [Log] ConnectionDiagnostics utc=16:04:41.125 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=connected elapsedMs=6371.846 source=transport_callback
+16:04:41.704 [Log] ConnectionDiagnostics utc=16:04:41.703 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=ngo_connection event=connected elapsedMs=6948.816 source=networkmanager_callback
+16:04:42.312 [Log] ConnectionDiagnostics utc=16:04:42.311 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=7556.908 durationMs=7539.259
+16:04:42.315 [Log] ConnectionDiagnostics utc=16:04:42.314 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=lobby_admission event=started elapsedMs=7559.472
+16:04:42.316 [Log] ConnectionDiagnostics utc=16:04:42.315 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=identity_verification event=requested elapsedMs=7561.287 source=bootstrap
+16:04:42.614 [Log] ConnectionDiagnostics utc=16:04:42.614 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=identity_proof_write event=started elapsedMs=7859.595
+16:04:43.008 [Log] ConnectionDiagnostics utc=16:04:43.006 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8252.975 durationMs=393.382
+16:04:43.619 [Log] ConnectionDiagnostics utc=16:04:43.619 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=8864.669 durationMs=1305.198
+16:04:43.622 [Log] ConnectionDiagnostics utc=16:04:43.621 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=8867.003 durationMs=1305.717
+16:04:43.622 [Log] ConnectionDiagnostics utc=16:04:43.622 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=lobby_admission event=completed elapsedMs=8867.797 durationMs=1308.326
+16:04:43.623 [Log] ConnectionDiagnostics utc=16:04:43.623 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=attempt event=connected elapsedMs=8868.874 durationMs=8868.874
+16:04:45.741 [Log] TransportProbe utc=16:04:45.741 role=client localId=1 event=silence_started peer=0 lastHeardUtc=16:04:42.810 connected=True
+16:04:47.412 [Log] TransportProbe utc=16:04:47.412 role=client localId=1 event=silence_ended peer=0 gapMs=4600 probeSeq=24 probeAgeMs=3708
+16:04:49.558 [Log] TransportProbe utc=16:04:49.558 role=client localId=1 event=summary receivedBytesPerSecond=709 peakBytesPerSecond=3328 peers=1 silent=0 rtt=248
+16:05:00.608 [Log] TransportProbe utc=16:05:00.608 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=256 peers=1 silent=0 rtt=247
+16:05:10.624 [Log] TransportProbe utc=16:05:10.623 role=client localId=1 event=summary receivedBytesPerSecond=60 peakBytesPerSecond=88 peers=1 silent=0 rtt=234
+16:05:20.639 [Log] TransportProbe utc=16:05:20.639 role=client localId=1 event=summary receivedBytesPerSecond=66 peakBytesPerSecond=88 peers=1 silent=0 rtt=250
+16:05:30.646 [Log] TransportProbe utc=16:05:30.646 role=client localId=1 event=summary receivedBytesPerSecond=732 peakBytesPerSecond=6712 peers=1 silent=0 rtt=235
+16:05:40.657 [Log] TransportProbe utc=16:05:40.657 role=client localId=1 event=summary receivedBytesPerSecond=774 peakBytesPerSecond=3728 peers=1 silent=0 rtt=235
+16:05:50.658 [Log] TransportProbe utc=16:05:50.658 role=client localId=1 event=summary receivedBytesPerSecond=59 peakBytesPerSecond=80 peers=1 silent=0 rtt=248
+16:06:00.659 [Log] TransportProbe utc=16:06:00.659 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+16:06:10.661 [Log] TransportProbe utc=16:06:10.661 role=client localId=1 event=summary receivedBytesPerSecond=761 peakBytesPerSecond=7032 peers=1 silent=0 rtt=245
+16:06:20.678 [Log] TransportProbe utc=16:06:20.678 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=235
+16:06:22.559 [Log] TransportProbe utc=16:06:22.559 role=client localId=1 event=silence_started peer=0 lastHeardUtc=16:06:20.058 connected=True
+16:06:22.626 [Log] TransportProbe utc=16:06:22.625 role=client localId=1 event=silence_ended peer=0 gapMs=2567 probeSeq=119 probeAgeMs=126
+16:06:30.691 [Log] TransportProbe utc=16:06:30.691 role=client localId=1 event=summary receivedBytesPerSecond=56 peakBytesPerSecond=88 peers=1 silent=0 rtt=231
+16:06:40.706 [Log] TransportProbe utc=16:06:40.706 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=248
+16:06:50.730 [Log] TransportProbe utc=16:06:50.730 role=client localId=1 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=244
+16:07:00.740 [Log] TransportProbe utc=16:07:00.740 role=client localId=1 event=summary receivedBytesPerSecond=60 peakBytesPerSecond=152 peers=1 silent=0 rtt=248
+16:07:10.755 [Log] TransportProbe utc=16:07:10.755 role=client localId=1 event=summary receivedBytesPerSecond=60 peakBytesPerSecond=88 peers=1 silent=0 rtt=248
+16:07:20.756 [Log] TransportProbe utc=16:07:20.756 role=client localId=1 event=summary receivedBytesPerSecond=426 peakBytesPerSecond=3664 peers=1 silent=0 rtt=250
+16:07:31.298 [Log] TransportProbe utc=16:07:31.298 role=client localId=1 event=summary receivedBytesPerSecond=67 peakBytesPerSecond=384 peers=1 silent=0 rtt=247
+16:07:41.316 [Log] TransportProbe utc=16:07:41.316 role=client localId=1 event=summary receivedBytesPerSecond=61 peakBytesPerSecond=96 peers=1 silent=0 rtt=230
+16:07:44.053 [Log] ConnectionDiagnostics utc=16:07:44.053 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=189298.969
+16:07:44.075 [Log] ConnectionDiagnostics utc=16:07:44.075 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=disconnected elapsedMs=189320.854 scope=local code=TransportShutdown
+16:07:44.078 [Log] ConnectionDiagnostics utc=16:07:44.078 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=189323.924 source=client_callback
+16:07:44.125 [Log] TransportProbe utc=16:07:44.125 role=client localId=0 event=stopped silentPeers=0
+16:07:48.541 [Log] ConnectionDiagnostics utc=16:07:48.540 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=ngo_server event=started elapsedMs=193785.991 source=networkmanager_callback
+16:07:48.545 [Log] TransportProbe utc=16:07:48.545 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+16:07:49.669 [Log] TransportProbe utc=16:07:49.669 role=host localId=0 event=relay_status from=NotEstablished to=Established
+16:07:49.881 [Log] ConnectionDiagnostics utc=16:07:49.878 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=195124.919
+16:07:51.004 [Exception] SessionException: Upload migration data failed
+   Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:804)
+   Unity.Services.Multiplayer.HostMigrationHandler.UploadHostData () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Session/Migration/HostMigrationHandler.cs:151)
+   System.Runtime.CompilerServices.AsyncMethodBuilderCore+<>c.<ThrowAsync>b__7_0 (System.Object state) (at <932fbe8ac5a946808aa5d7b95844e18c>:0)
+   UnityEngine.UnitySynchronizationContext+WorkRequest.Invoke () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.Exec () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.ExecuteTasks () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   
+16:07:51.884 [Log] ConnectionDiagnostics utc=16:07:51.884 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=connected elapsedMs=197129.652 source=transport_callback
+16:07:52.516 [Log] ConnectionDiagnostics utc=16:07:52.516 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=connected elapsedMs=197761.808 source=transport_callback
+16:07:52.533 [Log] ConnectionDiagnostics utc=16:07:52.533 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=connected elapsedMs=197778.104 source=transport_callback
+16:07:53.299 [Log] ConnectionDiagnostics utc=16:07:53.298 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=198543.980
+16:07:53.612 [Log] ConnectionDiagnostics utc=16:07:53.611 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=198856.608 durationMs=312.630
+16:07:53.615 [Log] ConnectionDiagnostics utc=16:07:53.613 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_admission event=completed elapsedMs=198859.577
+16:07:54.430 [Log] ConnectionDiagnostics utc=16:07:54.429 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=199675.423
+16:07:54.761 [Log] ConnectionDiagnostics utc=16:07:54.759 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=200005.810 durationMs=330.387
+16:07:54.763 [Log] ConnectionDiagnostics utc=16:07:54.762 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_admission event=completed elapsedMs=200007.850
+16:07:55.167 [Log] ConnectionDiagnostics utc=16:07:55.165 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=recovery_key event=stored elapsedMs=200411.088
+16:07:55.548 [Log] ConnectionDiagnostics utc=16:07:55.548 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=disconnected elapsedMs=200794.043 scope=local code=ClosedByRemote
+16:07:55.555 [Log] TransportProbe utc=16:07:55.555 role=host localId=0 event=peer_removed peer=3
+16:07:58.547 [Log] TransportProbe utc=16:07:58.546 role=host localId=0 event=summary receivedBytesPerSecond=194 peakBytesPerSecond=904 peers=2 silent=0 rtt1=236 rtt2=217
+16:08:08.565 [Log] TransportProbe utc=16:08:08.564 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=219 rtt2=220
+16:08:17.970 [Log] TransportProbe utc=16:08:17.970 role=host localId=0 event=silence_started peer=1 lastHeardUtc=16:08:15.107 connected=True
+16:08:18.016 [Log] TransportProbe utc=16:08:18.016 role=host localId=0 event=silence_started peer=2 lastHeardUtc=16:08:15.511 connected=True
+16:08:18.067 [Log] TransportProbe utc=16:08:18.067 role=host localId=0 event=silence_ended peer=1 gapMs=2959 probeSeq=89 probeAgeMs=108
+16:08:18.085 [Log] TransportProbe utc=16:08:18.084 role=host localId=0 event=silence_ended peer=2 gapMs=2573 probeSeq=172 probeAgeMs=114
+16:08:18.567 [Log] TransportProbe utc=16:08:18.567 role=host localId=0 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=80 peers=2 silent=0 rtt1=228 rtt2=230
+16:08:19.752 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+16:08:19.753 [Log] ConnectionDiagnostics utc=16:08:19.753 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=recovery_upload event=manual_mode elapsedMs=224998.464
+16:08:28.568 [Log] TransportProbe utc=16:08:28.568 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=216 rtt2=236
+16:08:31.338 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:08:34.436 [Log] ConnectionDiagnostics utc=16:08:34.435 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=transport event=connected elapsedMs=239681.654 source=transport_callback
+16:08:36.087 [Log] ConnectionDiagnostics utc=16:08:36.087 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=241332.618
+16:08:36.588 [Log] ConnectionDiagnostics utc=16:08:36.586 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=241832.817 durationMs=500.199
+16:08:36.598 [Log] ConnectionDiagnostics utc=16:08:36.597 attempt=9ae78c9fd6b348dda12ef12d60f6a2a6 operation=join_by_code stage=peer_admission event=completed elapsedMs=241842.654
+16:08:38.577 [Log] TransportProbe utc=16:08:38.577 role=host localId=0 event=summary receivedBytesPerSecond=137 peakBytesPerSecond=360 peers=3 silent=0 rtt1=233 rtt2=216 rtt4=215
+16:08:48.588 [Log] TransportProbe utc=16:08:48.588 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=218 rtt4=233
+16:08:52.835 [Log] TransportProbe utc=16:08:52.835 role=host localId=0 event=silence_started peer=4 lastHeardUtc=16:08:50.319 connected=True
+16:08:52.854 [Log] TransportProbe utc=16:08:52.853 role=host localId=0 event=silence_ended peer=4 gapMs=2535 probeSeq=228 probeAgeMs=110
+16:08:58.603 [Log] TransportProbe utc=16:08:58.602 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=220 rtt4=218
+16:17:38.312 [Log] QA log capture started (relaunched)
+16:18:03.787 [Log] ConnectionDiagnostics utc=16:18:03.784 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=attempt event=started elapsedMs=0.894 trigger=user protocol=DTLS
+16:18:03.796 [Log] ConnectionDiagnostics utc=16:18:03.796 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=services_auth_wait event=started elapsedMs=12.453 state=ready
+16:18:03.799 [Log] ConnectionDiagnostics utc=16:18:03.799 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=services_auth_wait event=completed elapsedMs=15.164 durationMs=2.720
+16:18:03.801 [Log] ConnectionDiagnostics utc=16:18:03.800 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=sessions_relay_ngo event=started elapsedMs=16.834 relaySubsteps=unobservable sdkRetries=unobservable
+16:18:10.647 [Log] ConnectionDiagnostics utc=16:18:10.646 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=ngo_server event=started elapsedMs=6862.280 source=networkmanager_callback
+16:18:10.650 [Log] ConnectionDiagnostics utc=16:18:10.649 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=ngo_connection event=connected elapsedMs=6865.443 source=networkmanager_callback
+16:18:10.689 [Log] TransportProbe utc=16:18:10.689 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+16:18:12.762 [Log] TransportProbe utc=16:18:12.762 role=host localId=0 event=relay_status from=NotEstablished to=Established
+16:18:13.053 [Log] ConnectionDiagnostics utc=16:18:13.052 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=sessions_relay_ngo event=completed elapsedMs=9268.217 durationMs=9251.384
+16:18:13.057 [Log] ConnectionDiagnostics utc=16:18:13.055 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=lobby_admission event=started elapsedMs=9271.650
+16:18:13.067 [Log] ConnectionDiagnostics utc=16:18:13.066 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=lobby_snapshot event=received elapsedMs=9282.056 durationMs=10.407
+16:18:13.072 [Log] ConnectionDiagnostics utc=16:18:13.071 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=lobby_admission event=completed elapsedMs=9287.690 durationMs=16.041
+16:18:13.074 [Log] ConnectionDiagnostics utc=16:18:13.074 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=attempt event=connected elapsedMs=9290.365 durationMs=9290.365
+16:18:13.771 [Log] ConnectionDiagnostics utc=16:18:13.770 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=recovery_key event=stored elapsedMs=9986.159
+16:18:20.702 [Log] TransportProbe utc=16:18:20.701 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:18:30.712 [Log] TransportProbe utc=16:18:30.711 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:18:40.720 [Log] TransportProbe utc=16:18:40.720 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:18:44.355 [Log] ConnectionDiagnostics utc=16:18:44.355 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=started elapsedMs=40571.971
+16:18:44.689 [Log] ConnectionDiagnostics utc=16:18:44.687 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=accepted elapsedMs=40904.173 durationMs=332.204
+16:18:44.697 [Log] ConnectionDiagnostics utc=16:18:44.696 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_admission event=completed elapsedMs=40912.578
+16:18:51.450 [Log] TransportProbe utc=16:18:51.450 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=320 peers=1 silent=0 rtt1=235
+16:18:59.898 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:19:01.717 [Log] TransportProbe utc=16:19:01.716 role=host localId=0 event=summary receivedBytesPerSecond=39 peakBytesPerSecond=80 peers=1 silent=0 rtt1=228
+16:19:11.722 [Log] TransportProbe utc=16:19:11.721 role=host localId=0 event=summary receivedBytesPerSecond=36 peakBytesPerSecond=40 peers=1 silent=0 rtt1=217
+16:19:19.007 [Log] ConnectionDiagnostics utc=16:19:19.007 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=started elapsedMs=75223.615
+16:19:19.327 [Log] ConnectionDiagnostics utc=16:19:19.326 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=accepted elapsedMs=75542.671 durationMs=319.056
+16:19:19.334 [Log] ConnectionDiagnostics utc=16:19:19.334 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_admission event=completed elapsedMs=75550.538
+16:19:21.731 [Log] TransportProbe utc=16:19:21.731 role=host localId=0 event=summary receivedBytesPerSecond=199 peakBytesPerSecond=1280 peers=2 silent=0 rtt1=230 rtt2=213
+16:19:31.744 [Log] TransportProbe utc=16:19:31.744 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=80 peers=2 silent=0 rtt1=217 rtt2=230
+16:19:41.757 [Log] TransportProbe utc=16:19:41.757 role=host localId=0 event=summary receivedBytesPerSecond=83 peakBytesPerSecond=160 peers=2 silent=0 rtt1=222 rtt2=217
+16:19:51.758 [Log] TransportProbe utc=16:19:51.758 role=host localId=0 event=summary receivedBytesPerSecond=71 peakBytesPerSecond=112 peers=2 silent=0 rtt1=231 rtt2=236
+16:20:01.766 [Log] TransportProbe utc=16:20:01.766 role=host localId=0 event=summary receivedBytesPerSecond=88 peakBytesPerSecond=240 peers=2 silent=0 rtt1=232 rtt2=221
+16:20:11.779 [Log] TransportProbe utc=16:20:11.779 role=host localId=0 event=summary receivedBytesPerSecond=100 peakBytesPerSecond=360 peers=2 silent=0 rtt1=216 rtt2=232
+16:20:20.561 [Log] ConnectionDiagnostics utc=16:20:20.561 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=started elapsedMs=136777.400
+16:20:20.877 [Log] ConnectionDiagnostics utc=16:20:20.875 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=accepted elapsedMs=137092.010 durationMs=314.610
+16:20:20.882 [Log] ConnectionDiagnostics utc=16:20:20.882 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_admission event=completed elapsedMs=137098.405
+16:20:21.783 [Log] TransportProbe utc=16:20:21.783 role=host localId=0 event=summary receivedBytesPerSecond=257 peakBytesPerSecond=600 peers=3 silent=0 rtt1=228 rtt2=216 rtt3=230
+16:20:22.802 [Log] TransportProbe utc=16:20:22.802 role=host localId=0 event=silence_started peer=1 lastHeardUtc=16:20:20.298 connected=True
+16:20:22.853 [Log] TransportProbe utc=16:20:22.853 role=host localId=0 event=silence_ended peer=1 gapMs=2555 probeSeq=338 probeAgeMs=122
+16:20:30.625 [Log] TransportProbe utc=16:20:30.625 role=host localId=0 event=silence_started peer=2 lastHeardUtc=16:20:28.125 connected=True
+16:20:31.093 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:20:31.347 [Log] TransportProbe utc=16:20:31.347 role=host localId=0 event=silence_ended peer=2 gapMs=3222 probeSeq=396 probeAgeMs=117
+16:20:31.793 [Log] TransportProbe utc=16:20:31.792 role=host localId=0 event=summary receivedBytesPerSecond=139 peakBytesPerSecond=432 peers=3 silent=0 rtt1=219 rtt2=216 rtt3=230
+16:20:40.899 [Log] TransportProbe utc=16:20:40.897 role=host localId=0 event=silence_started peer=2 lastHeardUtc=16:20:38.395 connected=True
+16:20:40.931 [Log] TransportProbe utc=16:20:40.931 role=host localId=0 event=silence_ended peer=2 gapMs=2536 probeSeq=404 probeAgeMs=105
+16:20:41.795 [Log] TransportProbe utc=16:20:41.795 role=host localId=0 event=summary receivedBytesPerSecond=115 peakBytesPerSecond=152 peers=3 silent=0 rtt1=217 rtt2=386 rtt3=231
+16:20:51.807 [Log] TransportProbe utc=16:20:51.807 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt2=234 rtt3=234
+16:21:01.816 [Log] TransportProbe utc=16:21:01.816 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=233 rtt2=220 rtt3=235
+16:21:11.827 [Log] TransportProbe utc=16:21:11.827 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=214 rtt2=233 rtt3=232
+16:21:21.832 [Log] TransportProbe utc=16:21:21.832 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt2=234 rtt3=239
+16:21:31.838 [Log] TransportProbe utc=16:21:31.838 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=240 peers=3 silent=0 rtt1=230 rtt2=221 rtt3=227
+16:21:41.845 [Log] TransportProbe utc=16:21:41.845 role=host localId=0 event=summary receivedBytesPerSecond=162 peakBytesPerSecond=320 peers=3 silent=0 rtt1=215 rtt2=215 rtt3=215
+16:21:51.856 [Log] TransportProbe utc=16:21:51.855 role=host localId=0 event=summary receivedBytesPerSecond=104 peakBytesPerSecond=120 peers=3 silent=0 rtt1=233 rtt2=219 rtt3=233
+16:22:01.856 [Log] TransportProbe utc=16:22:01.856 role=host localId=0 event=summary receivedBytesPerSecond=158 peakBytesPerSecond=328 peers=3 silent=0 rtt1=238 rtt2=234 rtt3=252
+16:22:11.867 [Log] TransportProbe utc=16:22:11.867 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=200 peers=3 silent=0 rtt1=218 rtt2=215 rtt3=231
+16:22:21.869 [Log] TransportProbe utc=16:22:21.869 role=host localId=0 event=summary receivedBytesPerSecond=343 peakBytesPerSecond=880 peers=3 silent=0 rtt1=222 rtt2=235 rtt3=234
+16:22:31.874 [Log] TransportProbe utc=16:22:31.874 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt1=215 rtt2=216 rtt3=232
+16:22:41.887 [Log] TransportProbe utc=16:22:41.887 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=237 rtt2=237 rtt3=218
+16:22:51.894 [Log] TransportProbe utc=16:22:51.893 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt2=234 rtt3=232
+16:23:02.291 [Log] TransportProbe utc=16:23:02.291 role=host localId=0 event=summary receivedBytesPerSecond=127 peakBytesPerSecond=280 peers=3 silent=0 rtt1=234 rtt2=233 rtt3=234
+16:23:04.105 [Exception] SessionException: Upload migration data failed
+   Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:804)
+   Unity.Services.Multiplayer.HostMigrationHandler.UploadHostData () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Session/Migration/HostMigrationHandler.cs:151)
+   System.Runtime.CompilerServices.AsyncMethodBuilderCore+<>c.<ThrowAsync>b__7_0 (System.Object state) (at <932fbe8ac5a946808aa5d7b95844e18c>:0)
+   UnityEngine.UnitySynchronizationContext+WorkRequest.Invoke () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.Exec () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.ExecuteTasks () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   
+16:23:12.301 [Log] TransportProbe utc=16:23:12.301 role=host localId=0 event=summary receivedBytesPerSecond=131 peakBytesPerSecond=392 peers=3 silent=0 rtt1=219 rtt2=218 rtt3=231
+16:23:23.143 [Log] TransportProbe utc=16:23:23.142 role=host localId=0 event=summary receivedBytesPerSecond=125 peakBytesPerSecond=160 peers=3 silent=0 rtt1=1688 rtt2=1677 rtt3=1677
+16:23:28.903 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+16:23:28.904 [Log] ConnectionDiagnostics utc=16:23:28.904 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=recovery_upload event=manual_mode elapsedMs=325120.117
+16:23:33.144 [Log] TransportProbe utc=16:23:33.144 role=host localId=0 event=summary receivedBytesPerSecond=104 peakBytesPerSecond=160 peers=3 silent=0 rtt1=218 rtt2=232 rtt3=233
+16:23:43.149 [Log] TransportProbe utc=16:23:43.149 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt1=231 rtt2=216 rtt3=230
+16:23:53.163 [Log] TransportProbe utc=16:23:53.163 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=240 peers=3 silent=0 rtt1=225 rtt2=225 rtt3=229
+16:24:03.170 [Log] TransportProbe utc=16:24:03.170 role=host localId=0 event=summary receivedBytesPerSecond=343 peakBytesPerSecond=896 peers=3 silent=0 rtt1=232 rtt2=232 rtt3=217
+16:24:06.218 [Log] TransportProbe utc=16:24:06.218 role=host localId=0 event=silence_started peer=3 lastHeardUtc=16:24:03.717 connected=True
+16:24:13.190 [Log] TransportProbe utc=16:24:13.190 role=host localId=0 event=summary receivedBytesPerSecond=88 peakBytesPerSecond=120 peers=3 silent=1 rtt1=233 rtt2=216 rtt3=235
+16:24:23.199 [Log] TransportProbe utc=16:24:23.199 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=220 rtt2=235 rtt3=235
+16:24:25.484 [Warning] Manual recovery upload failed: RateLimitExceeded: Upload migration data failed
+16:24:33.205 [Log] TransportProbe utc=16:24:33.205 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=215 rtt2=233 rtt3=235
+16:24:33.729 [Log] ConnectionDiagnostics utc=16:24:33.729 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=transport event=disconnected elapsedMs=389944.923 scope=peer code=ProtocolTimeout
+16:24:33.738 [Log] TransportProbe utc=16:24:33.737 role=host localId=0 event=peer_removed peer=3
+16:24:43.205 [Log] TransportProbe utc=16:24:43.205 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=214 rtt2=232
+16:24:53.217 [Log] TransportProbe utc=16:24:53.217 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=216 rtt2=228
+16:25:03.223 [Log] TransportProbe utc=16:25:03.223 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=217 rtt2=230
+16:25:13.229 [Log] TransportProbe utc=16:25:13.229 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=226 rtt2=222
+16:25:23.243 [Log] TransportProbe utc=16:25:23.242 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=234 rtt2=231
+16:25:33.249 [Log] TransportProbe utc=16:25:33.249 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=120 peers=2 silent=0 rtt1=227 rtt2=228
+16:25:43.255 [Log] TransportProbe utc=16:25:43.255 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=233 rtt2=216
+16:25:53.258 [Log] TransportProbe utc=16:25:53.258 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=225 rtt2=224
+16:26:03.261 [Log] TransportProbe utc=16:26:03.261 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=233 rtt2=215
+16:26:13.272 [Log] TransportProbe utc=16:26:13.272 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=230 rtt2=235
+16:26:23.276 [Log] TransportProbe utc=16:26:23.275 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=120 peers=2 silent=0 rtt1=221 rtt2=234
+16:26:33.281 [Log] TransportProbe utc=16:26:33.281 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=217 rtt2=232
+16:26:43.295 [Log] TransportProbe utc=16:26:43.295 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=232 rtt2=231
+16:26:53.295 [Log] TransportProbe utc=16:26:53.295 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=200 peers=2 silent=0 rtt1=229 rtt2=231
+16:26:59.297 [Log] TransportProbe utc=16:26:59.297 role=host localId=0 event=peer_removed peer=2
+16:27:03.306 [Log] TransportProbe utc=16:27:03.306 role=host localId=0 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=160 peers=1 silent=0 rtt1=243
+16:27:13.307 [Log] TransportProbe utc=16:27:13.307 role=host localId=0 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=320 peers=2 silent=0 rtt1=219 rtt4=246
+16:27:13.439 [Log] ConnectionDiagnostics utc=16:27:13.439 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=started elapsedMs=549655.412
+16:27:13.441 [Log] ConnectionDiagnostics utc=16:27:13.440 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_identity_verification event=rejected elapsedMs=549656.722 durationMs=1.311
+16:27:13.441 [Log] ConnectionDiagnostics utc=16:27:13.441 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=peer_admission event=rejected elapsedMs=549657.693
+16:27:13.443 [Log] TransportProbe utc=16:27:13.443 role=host localId=0 event=peer_removed peer=4
+16:27:23.309 [Log] TransportProbe utc=16:27:23.309 role=host localId=0 event=summary receivedBytesPerSecond=56 peakBytesPerSecond=128 peers=1 silent=0 rtt1=233
+16:27:33.312 [Log] TransportProbe utc=16:27:33.311 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt1=230
+16:27:43.316 [Log] TransportProbe utc=16:27:43.316 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt1=229
+16:27:53.336 [Log] TransportProbe utc=16:27:53.335 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt1=233
+16:28:03.337 [Log] TransportProbe utc=16:28:03.337 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt1=216
+16:28:13.337 [Log] TransportProbe utc=16:28:13.337 role=host localId=0 event=summary receivedBytesPerSecond=44 peakBytesPerSecond=120 peers=1 silent=0 rtt1=236
+16:28:14.792 [Log] ConnectionDiagnostics utc=16:28:14.791 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=host_migration event=service_host_changed elapsedMs=611007.087
+16:28:14.936 [Log] ConnectionDiagnostics utc=16:28:14.936 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=transport event=disconnected elapsedMs=611152.571 scope=peer code=ClosedByRemote
+16:28:14.939 [Log] TransportProbe utc=16:28:14.939 role=host localId=0 event=peer_removed peer=1
+16:28:20.855 [Log] ConnectionDiagnostics utc=16:28:20.855 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=disconnect event=observed elapsedMs=617071.341 source=client_stopped
+16:28:20.860 [Log] TransportProbe utc=16:28:20.860 role=client localId=0 event=stopped silentPeers=0
+16:28:22.063 [Log] TransportProbe utc=16:28:22.062 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:28:23.186 [Log] TransportProbe utc=16:28:23.186 role=client localId=0 event=relay_status from=NotEstablished to=Established
+16:28:24.045 [Log] ConnectionDiagnostics utc=16:28:24.045 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=host_migration event=network_rebound elapsedMs=620261.173
+16:28:24.311 [Log] ConnectionDiagnostics utc=16:28:24.311 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=cleanup event=started elapsedMs=620527.458
+16:28:24.319 [Log] TransportProbe utc=16:28:24.319 role=client localId=5 event=stopped silentPeers=0
+16:28:24.323 [Log] ConnectionDiagnostics utc=16:28:24.323 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=transport event=disconnected elapsedMs=620538.984 scope=peer code=TransportShutdown
+16:28:24.324 [Log] ConnectionDiagnostics utc=16:28:24.324 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=ngo_connection event=disconnected elapsedMs=620540.155 source=client_callback
+16:28:25.017 [Warning] [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+16:28:25.020 [Log] ConnectionDiagnostics utc=16:28:25.018 attempt=0c76348b6a6843c3aab5b9b827a82a9b operation=host stage=cleanup event=completed elapsedMs=621234.837 durationMs=707.380
+16:29:07.344 [Log] ConnectionDiagnostics utc=16:29:07.344 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=attempt event=started elapsedMs=0.013 trigger=user protocol=DTLS
+16:29:07.346 [Log] ConnectionDiagnostics utc=16:29:07.346 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=services_auth_wait event=started elapsedMs=2.319 state=ready
+16:29:07.347 [Log] ConnectionDiagnostics utc=16:29:07.347 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=services_auth_wait event=completed elapsedMs=3.397 durationMs=1.079
+16:29:07.349 [Log] ConnectionDiagnostics utc=16:29:07.349 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=sessions_relay_ngo event=started elapsedMs=4.472 relaySubsteps=unobservable sdkRetries=unobservable
+16:29:11.215 [Log] ConnectionDiagnostics utc=16:29:11.215 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=ngo_server event=started elapsedMs=3870.179 source=networkmanager_callback
+16:29:11.217 [Log] ConnectionDiagnostics utc=16:29:11.216 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=ngo_connection event=connected elapsedMs=3872.001 source=networkmanager_callback
+16:29:11.219 [Log] TransportProbe utc=16:29:11.218 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:29:12.339 [Log] TransportProbe utc=16:29:12.339 role=host localId=0 event=relay_status from=NotEstablished to=Established
+16:29:12.891 [Log] ConnectionDiagnostics utc=16:29:12.891 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=sessions_relay_ngo event=completed elapsedMs=5547.297 durationMs=5542.825
+16:29:12.894 [Log] ConnectionDiagnostics utc=16:29:12.893 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=lobby_admission event=started elapsedMs=5549.111
+16:29:12.896 [Log] ConnectionDiagnostics utc=16:29:12.895 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=lobby_snapshot event=received elapsedMs=5551.173 durationMs=2.063
+16:29:12.897 [Log] ConnectionDiagnostics utc=16:29:12.897 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=lobby_admission event=completed elapsedMs=5553.124 durationMs=4.013
+16:29:12.899 [Log] ConnectionDiagnostics utc=16:29:12.899 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=attempt event=connected elapsedMs=5554.529 durationMs=5554.529
+16:29:13.271 [Log] ConnectionDiagnostics utc=16:29:13.270 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=recovery_key event=stored elapsedMs=5926.355
+16:29:21.219 [Log] TransportProbe utc=16:29:21.219 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:29:31.220 [Log] TransportProbe utc=16:29:31.220 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:29:37.773 [Exception] SessionException: request_rate_limited
+   Unity.Services.Multiplayer.LobbyHandler.GetMigrationDataInfoAsync () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:752)
+   Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:793)
+   Unity.Services.Multiplayer.HostMigrationHandler.UploadHostData () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Session/Migration/HostMigrationHandler.cs:151)
+   System.Runtime.CompilerServices.AsyncMethodBuilderCore+<>c.<ThrowAsync>b__7_0 (System.Object state) (at <932fbe8ac5a946808aa5d7b95844e18c>:0)
+   UnityEngine.UnitySynchronizationContext+WorkRequest.Invoke () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.Exec () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.ExecuteTasks () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   
+16:29:41.226 [Log] TransportProbe utc=16:29:41.226 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0 rtt5=50
+16:29:42.642 [Log] ConnectionDiagnostics utc=16:29:42.642 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=started elapsedMs=35298.141
+16:29:42.960 [Log] ConnectionDiagnostics utc=16:29:42.958 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=accepted elapsedMs=35614.395 durationMs=316.255
+16:29:42.964 [Log] ConnectionDiagnostics utc=16:29:42.963 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_admission event=completed elapsedMs=35619.404
+16:29:51.244 [Log] TransportProbe utc=16:29:51.244 role=host localId=0 event=summary receivedBytesPerSecond=81 peakBytesPerSecond=280 peers=1 silent=0 rtt5=248
+16:29:57.030 [Log] ConnectionDiagnostics utc=16:29:57.030 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=started elapsedMs=49686.275
+16:29:57.363 [Log] ConnectionDiagnostics utc=16:29:57.362 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=accepted elapsedMs=50018.471 durationMs=332.197
+16:29:57.370 [Log] ConnectionDiagnostics utc=16:29:57.369 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_admission event=completed elapsedMs=50024.491
+16:30:01.251 [Log] TransportProbe utc=16:30:01.250 role=host localId=0 event=summary receivedBytesPerSecond=106 peakBytesPerSecond=232 peers=2 silent=0 rtt5=251 rtt6=248
+16:30:02.584 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+16:30:02.584 [Log] ConnectionDiagnostics utc=16:30:02.584 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=recovery_upload event=manual_mode elapsedMs=55240.275
+16:30:11.000 [Log] ConnectionDiagnostics utc=16:30:10.999 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=started elapsedMs=63655.239
+16:30:11.252 [Log] TransportProbe utc=16:30:11.252 role=host localId=0 event=summary receivedBytesPerSecond=115 peakBytesPerSecond=360 peers=3 silent=0 rtt5=245 rtt6=250 rtt7=246
+16:30:11.317 [Log] ConnectionDiagnostics utc=16:30:11.316 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_identity_verification event=accepted elapsedMs=63971.917 durationMs=316.677
+16:30:11.324 [Log] ConnectionDiagnostics utc=16:30:11.322 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=peer_admission event=completed elapsedMs=63979.195
+16:30:18.756 [Warning] Manual recovery upload failed: RateLimitExceeded: Upload migration data failed
+16:30:21.260 [Log] TransportProbe utc=16:30:21.260 role=host localId=0 event=summary receivedBytesPerSecond=138 peakBytesPerSecond=280 peers=3 silent=0 rtt5=1934 rtt6=1932 rtt7=1930
+16:30:31.262 [Log] TransportProbe utc=16:30:31.262 role=host localId=0 event=summary receivedBytesPerSecond=119 peakBytesPerSecond=152 peers=3 silent=0 rtt5=250 rtt6=250 rtt7=252
+16:30:41.273 [Log] TransportProbe utc=16:30:41.272 role=host localId=0 event=summary receivedBytesPerSecond=114 peakBytesPerSecond=240 peers=3 silent=0 rtt5=247 rtt6=250 rtt7=250
+16:30:51.279 [Log] TransportProbe utc=16:30:51.279 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt5=252 rtt6=248 rtt7=254
+16:30:59.921 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:31:01.288 [Log] TransportProbe utc=16:31:01.288 role=host localId=0 event=summary receivedBytesPerSecond=387 peakBytesPerSecond=1312 peers=3 silent=0 rtt5=236 rtt6=235 rtt7=236
+16:31:11.304 [Log] TransportProbe utc=16:31:11.304 role=host localId=0 event=summary receivedBytesPerSecond=122 peakBytesPerSecond=184 peers=3 silent=0 rtt5=237 rtt6=233 rtt7=251
+16:31:21.312 [Log] TransportProbe utc=16:31:21.312 role=host localId=0 event=summary receivedBytesPerSecond=107 peakBytesPerSecond=280 peers=3 silent=0 rtt5=249 rtt6=281 rtt7=247
+16:31:31.322 [Log] TransportProbe utc=16:31:31.321 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=160 peers=3 silent=0 rtt5=252 rtt6=234 rtt7=252
+16:31:42.095 [Log] TransportProbe utc=16:31:42.095 role=host localId=0 event=summary receivedBytesPerSecond=133 peakBytesPerSecond=432 peers=3 silent=0 rtt5=1762 rtt6=233 rtt7=250
+16:31:52.100 [Log] TransportProbe utc=16:31:52.100 role=host localId=0 event=summary receivedBytesPerSecond=100 peakBytesPerSecond=160 peers=3 silent=0 rtt5=249 rtt6=250 rtt7=234
+16:32:02.106 [Log] TransportProbe utc=16:32:02.106 role=host localId=0 event=summary receivedBytesPerSecond=158 peakBytesPerSecond=312 peers=3 silent=0 rtt5=231 rtt6=247 rtt7=245
+16:32:12.109 [Log] TransportProbe utc=16:32:12.108 role=host localId=0 event=summary receivedBytesPerSecond=143 peakBytesPerSecond=472 peers=3 silent=0 rtt5=253 rtt6=250 rtt7=233
+16:32:22.115 [Log] TransportProbe utc=16:32:22.115 role=host localId=0 event=summary receivedBytesPerSecond=137 peakBytesPerSecond=464 peers=3 silent=0 rtt5=255 rtt6=252 rtt7=251
+16:32:31.383 [Log] TransportProbe utc=16:32:31.382 role=host localId=0 event=silence_started peer=5 lastHeardUtc=16:32:28.866 connected=True
+16:32:31.463 [Log] TransportProbe utc=16:32:31.463 role=host localId=0 event=silence_ended peer=5 gapMs=2597 probeSeq=990 probeAgeMs=135
+16:32:32.116 [Log] TransportProbe utc=16:32:32.116 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt5=283 rtt6=249 rtt7=249
+16:32:42.119 [Log] TransportProbe utc=16:32:42.119 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt5=253 rtt6=253 rtt7=231
+16:32:44.054 [Log] TransportProbe utc=16:32:44.054 role=host localId=0 event=silence_started peer=5 lastHeardUtc=16:32:41.546 connected=True
+16:32:44.151 [Log] TransportProbe utc=16:32:44.151 role=host localId=0 event=silence_ended peer=5 gapMs=2605 probeSeq=1001 probeAgeMs=131
+16:32:52.129 [Log] TransportProbe utc=16:32:52.129 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=120 peers=3 silent=0 rtt5=249 rtt6=250 rtt7=232
+16:33:00.283 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:33:02.131 [Log] TransportProbe utc=16:33:02.131 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=240 peers=3 silent=0 rtt5=250 rtt6=248 rtt7=233
+16:33:12.136 [Log] TransportProbe utc=16:33:12.135 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt5=250 rtt6=250 rtt7=247
+16:33:22.139 [Log] TransportProbe utc=16:33:22.139 role=host localId=0 event=summary receivedBytesPerSecond=142 peakBytesPerSecond=336 peers=3 silent=0 rtt5=265 rtt6=247 rtt7=234
+16:33:32.141 [Log] TransportProbe utc=16:33:32.140 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt5=246 rtt6=252 rtt7=248
+16:33:42.142 [Log] TransportProbe utc=16:33:42.141 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt5=251 rtt6=252 rtt7=233
+16:33:52.145 [Log] TransportProbe utc=16:33:52.145 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=240 peers=3 silent=0 rtt5=236 rtt6=254 rtt7=246
+16:34:02.156 [Log] TransportProbe utc=16:34:02.156 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt5=249 rtt6=253 rtt7=232
+16:34:12.162 [Log] TransportProbe utc=16:34:12.161 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=200 peers=3 silent=0 rtt5=247 rtt6=244 rtt7=247
+16:34:13.328 [Log] ConnectionDiagnostics utc=16:34:13.328 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=host_migration event=service_host_changed elapsedMs=305983.642
+16:34:13.447 [Log] ConnectionDiagnostics utc=16:34:13.447 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=transport event=disconnected elapsedMs=306102.065 scope=peer code=ClosedByRemote
+16:34:13.448 [Log] TransportProbe utc=16:34:13.448 role=host localId=0 event=peer_removed peer=5
+16:34:19.029 [Log] TransportProbe utc=16:34:19.029 role=host localId=0 event=stopped silentPeers=0
+16:34:19.044 [Log] ConnectionDiagnostics utc=16:34:19.043 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=disconnect event=observed elapsedMs=311699.482 source=client_stopped
+16:34:20.125 [Log] TransportProbe utc=16:34:20.125 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:34:21.265 [Log] TransportProbe utc=16:34:21.265 role=client localId=0 event=relay_status from=NotEstablished to=Established
+16:34:22.132 [Log] ConnectionDiagnostics utc=16:34:22.132 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=host_migration event=network_rebound elapsedMs=314787.299
+16:34:26.439 [Log] ConnectionDiagnostics utc=16:34:26.439 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=cleanup event=started elapsedMs=319094.960
+16:34:26.440 [Log] TransportProbe utc=16:34:26.440 role=client localId=7 event=stopped silentPeers=0
+16:34:26.442 [Log] ConnectionDiagnostics utc=16:34:26.442 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=transport event=disconnected elapsedMs=319097.758 scope=peer code=TransportShutdown
+16:34:26.443 [Log] ConnectionDiagnostics utc=16:34:26.442 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=ngo_connection event=disconnected elapsedMs=319098.720 source=client_callback
+16:34:27.145 [Warning] [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+16:34:27.147 [Log] ConnectionDiagnostics utc=16:34:27.146 attempt=0b459d78bbfb48c2b1dabaa334ce46f6 operation=host stage=cleanup event=completed elapsedMs=319801.613 durationMs=706.653
+16:35:11.250 [Log] ConnectionDiagnostics utc=16:35:11.250 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=attempt event=started elapsedMs=0.016 trigger=user protocol=DTLS
+16:35:11.252 [Log] ConnectionDiagnostics utc=16:35:11.252 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.922 state=ready
+16:35:11.253 [Log] ConnectionDiagnostics utc=16:35:11.253 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=services_auth_wait event=completed elapsedMs=3.285 durationMs=1.366
+16:35:11.254 [Log] ConnectionDiagnostics utc=16:35:11.254 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=4.756 relaySubsteps=unobservable sdkRetries=unobservable
+16:35:13.159 [Log] TransportProbe utc=16:35:13.159 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:35:14.281 [Log] TransportProbe utc=16:35:14.281 role=client localId=0 event=relay_status from=NotEstablished to=Established
+16:35:14.650 [Log] ConnectionDiagnostics utc=16:35:14.650 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=connected elapsedMs=3400.068 source=transport_callback
+16:35:14.898 [Log] ConnectionDiagnostics utc=16:35:14.898 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=ngo_connection event=connected elapsedMs=3648.466 source=networkmanager_callback
+16:35:15.516 [Log] ConnectionDiagnostics utc=16:35:15.515 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=4265.076 durationMs=4260.320
+16:35:15.518 [Log] ConnectionDiagnostics utc=16:35:15.517 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=lobby_admission event=started elapsedMs=4267.404
+16:35:15.520 [Log] ConnectionDiagnostics utc=16:35:15.519 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=identity_verification event=requested elapsedMs=4269.387 source=bootstrap
+16:35:15.752 [Log] ConnectionDiagnostics utc=16:35:15.752 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=identity_proof_write event=started elapsedMs=4501.705
+16:35:16.116 [Log] ConnectionDiagnostics utc=16:35:16.115 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=identity_proof_write event=completed elapsedMs=4865.237 durationMs=363.533
+16:35:16.701 [Log] ConnectionDiagnostics utc=16:35:16.701 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=lobby_snapshot event=received elapsedMs=5450.884 durationMs=1183.481
+16:35:16.701 [Log] ConnectionDiagnostics utc=16:35:16.701 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=5452.054 durationMs=1182.668
+16:35:16.702 [Log] ConnectionDiagnostics utc=16:35:16.702 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=lobby_admission event=completed elapsedMs=5452.770 durationMs=1185.367
+16:35:16.703 [Log] ConnectionDiagnostics utc=16:35:16.703 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=attempt event=connected elapsedMs=5453.426 durationMs=5453.426
+16:35:23.176 [Log] TransportProbe utc=16:35:23.176 role=client localId=9 event=summary receivedBytesPerSecond=1492 peakBytesPerSecond=14064 peers=1 silent=0 rtt=236
+16:35:33.193 [Log] TransportProbe utc=16:35:33.193 role=client localId=9 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=128 peers=1 silent=0 rtt=242
+16:35:43.203 [Log] TransportProbe utc=16:35:43.203 role=client localId=9 event=summary receivedBytesPerSecond=613 peakBytesPerSecond=4768 peers=1 silent=0 rtt=247
+16:35:53.203 [Log] TransportProbe utc=16:35:53.203 role=client localId=9 event=summary receivedBytesPerSecond=60 peakBytesPerSecond=88 peers=1 silent=0 rtt=250
+16:35:57.537 [Log] ConnectionDiagnostics utc=16:35:57.537 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=disconnected elapsedMs=46287.319 scope=local code=ClosedByRemote
+16:35:57.538 [Log] ConnectionDiagnostics utc=16:35:57.538 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=46288.406 source=client_callback
+16:35:57.539 [Log] ConnectionDiagnostics utc=16:35:57.539 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=disconnect event=observed elapsedMs=46289.448 source=client_callback
+16:35:57.548 [Log] TransportProbe utc=16:35:57.548 role=client localId=9 event=stopped silentPeers=0
+16:35:57.884 [Warning] [Multiplayer]: NetworkManagerSession.StopAsync: Called after dispose.
+16:35:57.888 [Log] ConnectionDiagnostics utc=16:35:57.888 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=46637.670
+16:36:00.966 [Log] ConnectionDiagnostics utc=16:36:00.965 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=ngo_server event=started elapsedMs=49714.975 source=networkmanager_callback
+16:36:00.967 [Log] TransportProbe utc=16:36:00.967 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:36:02.091 [Log] TransportProbe utc=16:36:02.091 role=host localId=0 event=relay_status from=NotEstablished to=Established
+16:36:02.292 [Log] ConnectionDiagnostics utc=16:36:02.291 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=host_migration event=network_rebound elapsedMs=51040.951
+16:36:04.351 [Log] ConnectionDiagnostics utc=16:36:04.350 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=connected elapsedMs=53100.735 source=transport_callback
+16:36:04.503 [Log] ConnectionDiagnostics utc=16:36:04.503 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=connected elapsedMs=53253.137 source=transport_callback
+16:36:05.700 [Log] ConnectionDiagnostics utc=16:36:05.700 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=54450.167
+16:36:05.919 [Log] ConnectionDiagnostics utc=16:36:05.919 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=54669.304
+16:36:06.019 [Log] ConnectionDiagnostics utc=16:36:06.017 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=54767.852 durationMs=317.686
+16:36:06.021 [Log] ConnectionDiagnostics utc=16:36:06.020 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_admission event=completed elapsedMs=54769.928
+16:36:06.120 [Log] ConnectionDiagnostics utc=16:36:06.120 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=rate_limited_retry elapsedMs=54869.747 retryNumber=1 delayMs=1133
+16:36:07.602 [Log] ConnectionDiagnostics utc=16:36:07.601 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=56351.057 durationMs=1681.754
+16:36:07.603 [Log] ConnectionDiagnostics utc=16:36:07.602 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_admission event=completed elapsedMs=56353.037
+16:36:07.968 [Log] ConnectionDiagnostics utc=16:36:07.967 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=recovery_key event=stored elapsedMs=56717.463
+16:36:10.969 [Log] TransportProbe utc=16:36:10.968 role=host localId=0 event=summary receivedBytesPerSecond=150 peakBytesPerSecond=560 peers=2 silent=0 rtt8=240 rtt9=240
+16:36:20.983 [Log] TransportProbe utc=16:36:20.983 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt8=250 rtt9=235
+16:36:30.996 [Log] TransportProbe utc=16:36:30.996 role=host localId=0 event=summary receivedBytesPerSecond=84 peakBytesPerSecond=120 peers=2 silent=0 rtt8=251 rtt9=251
+16:36:41.009 [Log] TransportProbe utc=16:36:41.008 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=80 peers=2 silent=0 rtt8=245 rtt9=246
+16:36:51.019 [Log] TransportProbe utc=16:36:51.018 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=160 peers=2 silent=0 rtt8=252 rtt9=254
+16:37:01.021 [Log] TransportProbe utc=16:37:01.021 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt8=244 rtt9=233
+16:37:04.208 [Log] ConnectionDiagnostics utc=16:37:04.207 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=connected elapsedMs=112958.289 source=transport_callback
+16:37:06.020 [Log] ConnectionDiagnostics utc=16:37:06.020 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=114770.383
+16:37:06.389 [Log] ConnectionDiagnostics utc=16:37:06.388 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=115138.851 durationMs=368.468
+16:37:06.396 [Log] ConnectionDiagnostics utc=16:37:06.394 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=peer_admission event=completed elapsedMs=115145.002
+16:37:11.025 [Log] TransportProbe utc=16:37:11.024 role=host localId=0 event=summary receivedBytesPerSecond=152 peakBytesPerSecond=320 peers=3 silent=0 rtt8=246 rtt9=232 rtt10=248
+16:37:21.030 [Log] TransportProbe utc=16:37:21.030 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt8=253 rtt9=253 rtt10=251
+16:37:31.042 [Log] TransportProbe utc=16:37:31.041 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt8=248 rtt9=232 rtt10=233
+16:37:38.962 [Log] TransportProbe utc=16:37:38.962 role=host localId=0 event=silence_started peer=10 lastHeardUtc=16:37:36.459 connected=True
+16:37:39.040 [Log] TransportProbe utc=16:37:39.040 role=host localId=0 event=silence_ended peer=10 gapMs=2582 probeSeq=1218 probeAgeMs=595
+16:37:41.056 [Log] TransportProbe utc=16:37:41.056 role=host localId=0 event=summary receivedBytesPerSecond=147 peakBytesPerSecond=384 peers=3 silent=0 rtt8=247 rtt9=234 rtt10=233
+16:37:51.057 [Log] TransportProbe utc=16:37:51.057 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt8=255 rtt9=235 rtt10=230
+16:38:01.061 [Log] TransportProbe utc=16:38:01.061 role=host localId=0 event=summary receivedBytesPerSecond=141 peakBytesPerSecond=224 peers=3 silent=0 rtt8=249 rtt9=248 rtt10=231
+16:38:11.075 [Log] TransportProbe utc=16:38:11.075 role=host localId=0 event=summary receivedBytesPerSecond=141 peakBytesPerSecond=224 peers=3 silent=0 rtt8=248 rtt9=232 rtt10=229
+16:38:21.090 [Log] TransportProbe utc=16:38:21.090 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=240 peers=3 silent=0 rtt8=250 rtt9=250 rtt10=231
+16:38:28.614 [Log] QA host freeze start 75s
+16:39:43.615 [Log] QA host freeze end
+16:39:44.011 [Warning] Receive queue is full, some packets could be dropped, consider increase its size (1024).
+16:39:44.014 [Log] TransportProbe utc=16:39:44.014 role=host localId=0 event=summary receivedBytesPerSecond=39 peakBytesPerSecond=2480 peers=3 silent=0 rtt8=76669 rtt9=76668 rtt10=76665
+16:39:44.016 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+16:39:44.017 [Log] ConnectionDiagnostics utc=16:39:44.017 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=recovery_upload event=manual_mode elapsedMs=272767.735
+16:39:44.271 [Warning] Manual recovery upload failed: RateLimitExceeded: Upload migration data failed
+16:39:46.515 [Log] TransportProbe utc=16:39:46.515 role=host localId=0 event=silence_started peer=8 lastHeardUtc=16:39:44.013 connected=True
+16:39:46.516 [Log] TransportProbe utc=16:39:46.516 role=host localId=0 event=silence_started peer=9 lastHeardUtc=16:39:44.014 connected=True
+16:39:46.516 [Log] TransportProbe utc=16:39:46.516 role=host localId=0 event=silence_started peer=10 lastHeardUtc=16:39:44.014 connected=True
+16:39:54.039 [Log] TransportProbe utc=16:39:54.039 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=3 silent=3 rtt8=76669 rtt9=76668 rtt10=76665
+16:40:04.051 [Log] TransportProbe utc=16:40:04.051 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=3 silent=3 rtt8=76669 rtt9=76668 rtt10=76665
+16:40:05.207 [Exception] SessionException: Upload migration data failed
+   Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:804)
+   Unity.Services.Multiplayer.HostMigrationHandler.UploadHostData () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Session/Migration/HostMigrationHandler.cs:151)
+   System.Runtime.CompilerServices.AsyncMethodBuilderCore+<>c.<ThrowAsync>b__7_0 (System.Object state) (at <932fbe8ac5a946808aa5d7b95844e18c>:0)
+   UnityEngine.UnitySynchronizationContext+WorkRequest.Invoke () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.Exec () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.ExecuteTasks () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   
+16:40:13.664 [Log] ConnectionDiagnostics utc=16:40:13.664 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=disconnected elapsedMs=302413.866 scope=local code=ProtocolTimeout
+16:40:13.665 [Log] TransportProbe utc=16:40:13.665 role=host localId=0 event=peer_removed peer=8
+16:40:13.669 [Log] ConnectionDiagnostics utc=16:40:13.669 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=disconnected elapsedMs=302418.977 scope=local code=ProtocolTimeout
+16:40:13.670 [Log] TransportProbe utc=16:40:13.670 role=host localId=0 event=peer_removed peer=9
+16:40:13.673 [Log] ConnectionDiagnostics utc=16:40:13.672 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=disconnected elapsedMs=302422.857 scope=local code=ProtocolTimeout
+16:40:13.674 [Log] TransportProbe utc=16:40:13.674 role=host localId=0 event=peer_removed peer=10
+16:40:13.880 [Error] Received error message from Relay: allocation ID not found.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a01 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:46)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.883 [Error] Relay allocation is invalid. See NetworkDriver.GetRelayConnectionStatus and RelayConnectionStatus.AllocationInvalid for details on how to handle this situation.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a2e (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:50)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.885 [Error] Received error message from Relay: allocation ID not found.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a01 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:46)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.886 [Error] Relay allocation is invalid. See NetworkDriver.GetRelayConnectionStatus and RelayConnectionStatus.AllocationInvalid for details on how to handle this situation.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a2e (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:50)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.887 [Error] Received error message from Relay: allocation ID not found.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a01 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:46)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.889 [Error] Relay allocation is invalid. See NetworkDriver.GetRelayConnectionStatus and RelayConnectionStatus.AllocationInvalid for details on how to handle this situation.
+   0x00007ffe1f37113e (Unity) Stacktrace::GetStacktrace
+   0x00007ffe1d8e501a (Unity) DefaultBurstRuntimeLogCallback
+   0x00007ffe1d1c987a (Unity) BurstCompilerService_CUSTOM_RuntimeLog
+   0x00007ffed8079a2e (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.Relay.RelayMessageError.LogError (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Relay/Messages/RelayMessageError.cs:50)
+   0x00007ffed8083c5a (e3fc1291c772155e0fbd44fac03f7a0) Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>.ProcessReceivedMessages (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/Library/PackageCache/com.unity.transport@98ef8bfec34d/Runtime/Layers/RelayLayer.cs:326)
+   0x00007ffed8082053 (e3fc1291c772155e0fbd44fac03f7a0) Unity.Jobs.IJobExtensions.JobStruct`1<Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList>>.Execute(ref Unity.Networking.Transport.RelayLayer.ReceiveJob`1<Unity.Networking.Transport.UnderlyingConnectionList> data, System.IntPtr additionalPtr, System.IntPtr bufferRangePatchData, ref Unity.Jobs.LowLevel.Unsafe.JobRanges ranges, int jobIndex) -> void_1a17c9416545ae7079718413b8a5101d from UnityEngine.CoreModule, Version=0.0.0.0, Culture=neutral, PublicKeyToken=null (at D:/Projects/Name_Place_Thing/Library/VP/mppm02b68f35/Library/PackageCache/com.unity.burst@6bb9aca3ef38/.Runtime/unknown/unknown:0)
+   0x00007ffed8081ead (e3fc1291c772155e0fbd44fac03f7a0) 8de023688c1b71ddd3534988b741c831
+   0x00007ffe1dc30aa5 (Unity) ExecuteJob
+   0x00007ffe1dc31b3d (Unity) ForwardJobToManaged
+   0x00007ffe1dc2cfce (Unity) ujob_execute_job
+   0x00007ffe1dc2f372 (Unity) ujob_wait_for
+   0x00007ffe1dc28547 (Unity) CompleteFenceInternal
+   0x00007ffe1d23d0af (Unity) JobHandle_CUSTOM_ScheduleBatchedJobsAndComplete
+   0x000002caaea2eaaa (Mono JIT Code) (wrapper managed-to-native) Unity.Jobs.JobHandle:ScheduleBatchedJobsAndComplete (Unity.Jobs.JobHandle&)
+   0x000002caaea05b9b (Mono JIT Code) Unity.Jobs.JobHandle:Complete ()
+   0x000002cade31e623 (Mono JIT Code) Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1225)
+   0x000002cade31da08 (Mono JIT Code) Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:132)
+   0x000002cade31c97b (Mono JIT Code) Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:363)
+   0x000002ca3be96bfb (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:182)
+   0x000002ca3be9725b (Mono JIT Code) Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   0x000002c9da667bc8 (Mono JIT Code) (wrapper runtime-invoke) object:runtime_invoke_void__this__ (object,intptr,intptr,intptr)
+   0x00007ffe10376eae (mono-2.0-bdwgc) mono_jit_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/mini/mini-runtime.c:3445)
+   0x00007ffe102b8784 (mono-2.0-bdwgc) do_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3068)
+   0x00007ffe102b8870 (mono-2.0-bdwgc) mono_runtime_invoke (at C:/build/output/Unity-Technologies/mono/mono/metadata/object.c:3115)
+   0x00007ffe1e032494 (Unity) scripting_method_invoke
+   0x00007ffe1e00a273 (Unity) ScriptingInvocation::Invoke
+   0x00007ffe1dc7d246 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc7d267 (Unity) ExecutePlayerLoop
+   0x00007ffe1dc823cf (Unity) PlayerLoop
+   0x00007ffe1ed8690a (Unity) EditorPlayerLoop::Execute
+   0x00007ffe1ed9dfca (Unity) PlayerLoopController::InternalUpdateScene
+   0x00007ffe1ed9fdad (Unity) PlayerLoopController::UpdateSceneIfNeededFromMainLoop
+   0x00007ffe1ed99aac (Unity) Application::TickTimer
+   0x00007ffe1f376f3a (Unity) MainMessageLoop
+   0x00007ffe1f37d33d (Unity) UnityMain
+   0x00007ff6b2ef2fba (Unity) __scrt_common_main_seh
+   0x00007ffef199dda7 (KERNEL32) BaseThreadInitThunk
+   0x00007ffef2ff9c6c (ntdll) RtlUserThreadStart
+   
+16:40:13.891 [Log] TransportProbe utc=16:40:13.890 role=host localId=0 event=relay_status from=Established to=AllocationInvalid
+16:40:13.897 [Error] Transport failure! Relay allocation needs to be recreated, and NetworkManager restarted. Use NetworkManager.OnTransportFailure to be notified of such events programmatically.
+   UnityEngine.Debug:LogError (object)
+   Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1218)
+   Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:131)
+   Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:361)
+   Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:191)
+   Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   
+16:40:13.899 [Error] [Netcode] Host is shutting down due to network transport failure of UnityTransport!
+   UnityEngine.Logger:Log (UnityEngine.LogType,object,UnityEngine.Object)
+   Unity.Netcode.Logging.ContextualLogger:Log (UnityEngine.LogType,Unity.Netcode.Logging.Context)
+   Unity.Netcode.Logging.ContextualLogger:Error (Unity.Netcode.Logging.Context)
+   Unity.Netcode.NetworkLog:LogError (string)
+   Unity.Netcode.NetworkConnectionManager:TransportFailureEventHandler (bool) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Connection/NetworkConnectionManager.cs:713)
+   Unity.Netcode.NetworkConnectionManager:HandleNetworkEvent (Unity.Netcode.NetworkEvent,ulong,System.ArraySegment`1<byte>,single) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Connection/NetworkConnectionManager.cs:481)
+   Unity.Netcode.NetworkTransport:InvokeOnTransportEvent (Unity.Netcode.NetworkEvent,ulong,System.ArraySegment`1<byte>,single) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:53)
+   Unity.Netcode.Transports.UTP.UnityTransport:OnEarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/UTP/UnityTransport.cs:1221)
+   Unity.Netcode.NetworkTransport:EarlyUpdate () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Transports/NetworkTransport.cs:131)
+   Unity.Netcode.NetworkManager:NetworkUpdate (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkManager.cs:361)
+   Unity.Netcode.NetworkUpdateLoop:RunNetworkUpdateStage (Unity.Netcode.NetworkUpdateStage) (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:191)
+   Unity.Netcode.NetworkUpdateLoop/NetworkEarlyUpdate/<>c:<CreateLoopSystem>b__0_0 () (at ./Library/PackageCache/com.unity.netcode.gameobjects@297aac4ac093/Runtime/Core/NetworkUpdateLoop.cs:214)
+   
+16:40:13.901 [Log] ConnectionDiagnostics utc=16:40:13.900 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=transport event=failed elapsedMs=302651.120 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=17.4 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+16:40:13.902 [Log] TransportProbe utc=16:40:13.902 role=host localId=0 event=stopped silentPeers=0
+16:40:13.924 [Log] ConnectionDiagnostics utc=16:40:13.923 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=disconnect event=observed elapsedMs=302673.944 source=client_stopped
+16:40:13.930 [Log] ConnectionDiagnostics utc=16:40:13.930 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=host_step_down event=started elapsedMs=302680.547
+16:40:14.662 [Warning] [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+16:40:14.664 [Log] ConnectionDiagnostics utc=16:40:14.662 attempt=0eb5374b4698439396761dbc46ddce6c operation=join_by_code stage=host_step_down event=completed elapsedMs=303413.767
+16:40:37.607 [Log] ConnectionDiagnostics utc=16:40:37.607 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=attempt event=started elapsedMs=0.019 trigger=user protocol=DTLS
+16:40:37.609 [Log] ConnectionDiagnostics utc=16:40:37.608 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=services_auth_wait event=started elapsedMs=1.884 state=ready
+16:40:37.610 [Log] ConnectionDiagnostics utc=16:40:37.610 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=services_auth_wait event=completed elapsedMs=3.352 durationMs=1.469
+16:40:37.611 [Log] ConnectionDiagnostics utc=16:40:37.611 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=sessions_relay_ngo event=started elapsedMs=4.478 relaySubsteps=unobservable sdkRetries=unobservable
+16:40:42.125 [Log] ConnectionDiagnostics utc=16:40:42.124 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=ngo_server event=started elapsedMs=4517.458 source=networkmanager_callback
+16:40:42.127 [Log] ConnectionDiagnostics utc=16:40:42.126 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=ngo_connection event=connected elapsedMs=4519.656 source=networkmanager_callback
+16:40:42.128 [Log] TransportProbe utc=16:40:42.128 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+16:40:43.252 [Log] TransportProbe utc=16:40:43.252 role=host localId=0 event=relay_status from=NotEstablished to=Established
+16:40:43.788 [Log] ConnectionDiagnostics utc=16:40:43.788 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=sessions_relay_ngo event=completed elapsedMs=6181.063 durationMs=6176.585
+16:40:43.789 [Log] ConnectionDiagnostics utc=16:40:43.789 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=lobby_admission event=started elapsedMs=6182.805
+16:40:43.792 [Log] ConnectionDiagnostics utc=16:40:43.791 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=lobby_snapshot event=received elapsedMs=6184.513 durationMs=1.708
+16:40:43.794 [Log] ConnectionDiagnostics utc=16:40:43.793 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=lobby_admission event=completed elapsedMs=6186.073 durationMs=3.269
+16:40:43.795 [Log] ConnectionDiagnostics utc=16:40:43.794 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=attempt event=connected elapsedMs=6187.901 durationMs=6187.901
+16:40:44.165 [Log] ConnectionDiagnostics utc=16:40:44.165 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=recovery_key event=stored elapsedMs=6558.719
+16:40:52.136 [Log] TransportProbe utc=16:40:52.136 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:41:02.141 [Log] TransportProbe utc=16:41:02.141 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+16:41:09.643 [Exception] SessionException: request_rate_limited
+   Unity.Services.Multiplayer.LobbyHandler.GetMigrationDataInfoAsync () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:752)
+   Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:793)
+   Unity.Services.Multiplayer.HostMigrationHandler.UploadHostData () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Session/Migration/HostMigrationHandler.cs:151)
+   System.Runtime.CompilerServices.AsyncMethodBuilderCore+<>c.<ThrowAsync>b__7_0 (System.Object state) (at <932fbe8ac5a946808aa5d7b95844e18c>:0)
+   UnityEngine.UnitySynchronizationContext+WorkRequest.Invoke () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.Exec () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   UnityEngine.UnitySynchronizationContext.ExecuteTasks () (at <254a04541d1c4a7b9e9c9e594cf72b4c>:0)
+   
+16:41:12.144 [Log] TransportProbe utc=16:41:12.143 role=host localId=0 event=summary receivedBytesPerSecond=28 peakBytesPerSecond=280 peers=1 silent=0 rtt11=251
+16:41:12.658 [Log] ConnectionDiagnostics utc=16:41:12.658 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=started elapsedMs=35051.601
+16:41:12.978 [Log] ConnectionDiagnostics utc=16:41:12.977 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=accepted elapsedMs=35369.935 durationMs=318.335
+16:41:12.983 [Log] ConnectionDiagnostics utc=16:41:12.982 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_admission event=completed elapsedMs=35375.557
+16:41:22.153 [Log] TransportProbe utc=16:41:22.152 role=host localId=0 event=summary receivedBytesPerSecond=58 peakBytesPerSecond=184 peers=1 silent=0 rtt11=254
+16:41:32.170 [Log] TransportProbe utc=16:41:32.170 role=host localId=0 event=summary receivedBytesPerSecond=39 peakBytesPerSecond=80 peers=1 silent=0 rtt11=248
+16:41:34.454 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+16:41:34.455 [Log] ConnectionDiagnostics utc=16:41:34.455 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=recovery_upload event=manual_mode elapsedMs=56847.992
+16:41:39.812 [Log] ConnectionDiagnostics utc=16:41:39.811 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=started elapsedMs=62204.853
+16:41:40.161 [Log] ConnectionDiagnostics utc=16:41:40.160 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=accepted elapsedMs=62552.931 durationMs=348.078
+16:41:40.167 [Log] ConnectionDiagnostics utc=16:41:40.166 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_admission event=completed elapsedMs=62559.780
+16:41:42.183 [Log] TransportProbe utc=16:41:42.183 role=host localId=0 event=summary receivedBytesPerSecond=101 peakBytesPerSecond=360 peers=2 silent=0 rtt11=250 rtt12=249
+16:41:50.639 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:41:52.188 [Log] TransportProbe utc=16:41:52.188 role=host localId=0 event=summary receivedBytesPerSecond=68 peakBytesPerSecond=120 peers=2 silent=0 rtt11=268 rtt12=251
+16:42:02.196 [Log] TransportProbe utc=16:42:02.194 role=host localId=0 event=summary receivedBytesPerSecond=90 peakBytesPerSecond=184 peers=2 silent=0 rtt11=264 rtt12=244
+16:42:12.212 [Log] TransportProbe utc=16:42:12.212 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=160 peers=2 silent=0 rtt11=264 rtt12=244
+16:42:22.217 [Log] TransportProbe utc=16:42:22.217 role=host localId=0 event=summary receivedBytesPerSecond=200 peakBytesPerSecond=592 peers=2 silent=0 rtt11=255 rtt12=254
+16:42:32.232 [Log] TransportProbe utc=16:42:32.231 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=120 peers=2 silent=0 rtt11=536 rtt12=234
+16:42:39.599 [Log] ConnectionDiagnostics utc=16:42:39.599 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=transport event=disconnected elapsedMs=121992.683 scope=peer code=ClosedByRemote
+16:42:39.600 [Log] TransportProbe utc=16:42:39.600 role=host localId=0 event=peer_removed peer=12
+16:42:42.233 [Log] TransportProbe utc=16:42:42.233 role=host localId=0 event=summary receivedBytesPerSecond=71 peakBytesPerSecond=112 peers=1 silent=0 rtt11=250
+16:42:52.237 [Log] TransportProbe utc=16:42:52.236 role=host localId=0 event=summary receivedBytesPerSecond=40 peakBytesPerSecond=40 peers=1 silent=0 rtt11=252
+16:42:57.254 [Log] ConnectionDiagnostics utc=16:42:57.254 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=started elapsedMs=139647.491
+16:42:57.571 [Log] ConnectionDiagnostics utc=16:42:57.569 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_identity_verification event=accepted elapsedMs=139962.811 durationMs=315.321
+16:42:57.575 [Log] ConnectionDiagnostics utc=16:42:57.574 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=peer_admission event=completed elapsedMs=139967.690
+16:43:02.238 [Log] TransportProbe utc=16:43:02.238 role=host localId=0 event=summary receivedBytesPerSecond=110 peakBytesPerSecond=392 peers=2 silent=0 rtt11=251 rtt13=248
+16:43:12.255 [Log] TransportProbe utc=16:43:12.255 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=80 peers=2 silent=0 rtt11=249 rtt13=249
+16:43:22.261 [Log] TransportProbe utc=16:43:22.261 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=247 rtt13=234
+16:43:32.270 [Log] TransportProbe utc=16:43:32.270 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=249 rtt13=254
+16:43:42.273 [Log] TransportProbe utc=16:43:42.273 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=248 rtt13=243
+16:43:52.282 [Log] TransportProbe utc=16:43:52.282 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=249 rtt13=251
+16:44:02.290 [Log] TransportProbe utc=16:44:02.290 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=247 rtt13=251
+16:44:12.293 [Log] TransportProbe utc=16:44:12.293 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=0 rtt11=246 rtt13=243
+16:44:22.299 [Log] TransportProbe utc=16:44:22.299 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=250 rtt13=234
+16:44:23.117 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+16:44:32.310 [Log] TransportProbe utc=16:44:32.310 role=host localId=0 event=summary receivedBytesPerSecond=84 peakBytesPerSecond=120 peers=2 silent=0 rtt11=241 rtt13=240
+16:44:42.315 [Log] TransportProbe utc=16:44:42.314 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=120 peers=2 silent=0 rtt11=246 rtt13=246
+16:44:52.329 [Log] TransportProbe utc=16:44:52.329 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=160 peers=2 silent=0 rtt11=247 rtt13=246
+16:45:02.336 [Log] TransportProbe utc=16:45:02.336 role=host localId=0 event=summary receivedBytesPerSecond=76 peakBytesPerSecond=120 peers=2 silent=0 rtt11=242 rtt13=257
+16:45:12.347 [Log] TransportProbe utc=16:45:12.347 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=248 rtt13=247
+16:45:22.348 [Log] TransportProbe utc=16:45:22.348 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=250 rtt13=251
+16:45:32.349 [Log] TransportProbe utc=16:45:32.349 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=248 rtt13=234
+16:45:42.357 [Log] TransportProbe utc=16:45:42.357 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=160 peers=2 silent=0 rtt11=265 rtt13=252
+16:45:52.359 [Log] TransportProbe utc=16:45:52.358 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=0 rtt11=247 rtt13=247
+16:46:02.376 [Log] TransportProbe utc=16:46:02.376 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt11=242 rtt13=246
+16:46:04.475 [Log] ConnectionDiagnostics utc=16:46:04.475 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=transport event=disconnected elapsedMs=326868.289 scope=peer code=ClosedByRemote
+16:46:04.476 [Log] TransportProbe utc=16:46:04.476 role=host localId=0 event=peer_removed peer=11
+16:46:06.312 [Log] ConnectionDiagnostics utc=16:46:06.312 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=transport event=disconnected elapsedMs=328705.442 scope=peer code=ClosedByRemote
+16:46:06.313 [Log] TransportProbe utc=16:46:06.313 role=host localId=0 event=peer_removed peer=13
+16:46:13.964 [Log] ConnectionDiagnostics utc=16:46:13.963 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=disconnect event=requested elapsedMs=336356.594 source=leave
+16:46:13.974 [Log] ConnectionDiagnostics utc=16:46:13.974 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=cleanup event=started elapsedMs=336367.882
+16:46:13.979 [Log] TransportProbe utc=16:46:13.979 role=host localId=0 event=stopped silentPeers=0
+16:46:15.038 [Log] ConnectionDiagnostics utc=16:46:15.037 attempt=3636627bb49a4fbca118a69f391428fe operation=host stage=cleanup event=completed elapsedMs=337430.468 durationMs=1062.587
+16:46:23.661 [Log] [Wire - ws#]: [12/23/2026 9:46:23 PM] FATAL <>c__DisplayClass169_0.<startReceiving>b__2:2577 The header part of a frame could not be read.

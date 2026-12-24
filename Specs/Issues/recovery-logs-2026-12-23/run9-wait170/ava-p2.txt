@@ -1,0 +1,30 @@
+03:13:48.593 [Log] ConnectionDiagnostics utc=03:13:48.589 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=attempt event=started elapsedMs=1.171 trigger=user protocol=DTLS
+03:13:48.604 [Log] ConnectionDiagnostics utc=03:13:48.603 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=services_auth_wait event=started elapsedMs=15.984 state=ready
+03:13:48.606 [Log] ConnectionDiagnostics utc=03:13:48.606 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=services_auth_wait event=completed elapsedMs=18.289 durationMs=2.314
+03:13:48.607 [Log] ConnectionDiagnostics utc=03:13:48.607 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=sessions_relay_ngo event=started elapsedMs=19.569 relaySubsteps=unobservable sdkRetries=unobservable
+03:13:54.720 [Log] ConnectionDiagnostics utc=03:13:54.719 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=ngo_server event=started elapsedMs=6131.527 source=networkmanager_callback
+03:13:54.723 [Log] ConnectionDiagnostics utc=03:13:54.723 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=ngo_connection event=connected elapsedMs=6134.593 source=networkmanager_callback
+03:13:54.756 [Log] TransportProbe utc=03:13:54.755 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+03:13:55.852 [Log] TransportProbe utc=03:13:55.852 role=host localId=0 event=relay_status from=NotEstablished to=Established
+03:13:56.250 [Log] ConnectionDiagnostics utc=03:13:56.249 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=sessions_relay_ngo event=completed elapsedMs=7661.655 durationMs=7642.088
+03:13:56.252 [Log] ConnectionDiagnostics utc=03:13:56.251 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=lobby_admission event=started elapsedMs=7663.525
+03:13:56.260 [Log] ConnectionDiagnostics utc=03:13:56.260 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=lobby_snapshot event=received elapsedMs=7671.782 durationMs=8.257
+03:13:56.263 [Log] ConnectionDiagnostics utc=03:13:56.263 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=lobby_admission event=completed elapsedMs=7675.034 durationMs=11.510
+03:13:56.265 [Log] ConnectionDiagnostics utc=03:13:56.265 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=attempt event=connected elapsedMs=7677.001 durationMs=7677.001
+03:13:56.684 [Log] ConnectionDiagnostics utc=03:13:56.684 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=recovery_key event=stored elapsedMs=8095.493
+03:14:04.764 [Log] TransportProbe utc=03:14:04.763 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+03:14:14.776 [Log] TransportProbe utc=03:14:14.776 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+03:14:16.868 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+03:14:18.120 [Log] ConnectionDiagnostics utc=03:14:18.120 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_identity_verification event=started elapsedMs=29531.819
+03:14:18.452 [Log] ConnectionDiagnostics utc=03:14:18.451 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_identity_verification event=accepted elapsedMs=29862.825 durationMs=331.008
+03:14:18.460 [Log] ConnectionDiagnostics utc=03:14:18.459 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_admission event=completed elapsedMs=29870.867
+03:14:19.247 [Log] ConnectionDiagnostics utc=03:14:19.247 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_identity_verification event=started elapsedMs=30659.595
+03:14:19.565 [Log] ConnectionDiagnostics utc=03:14:19.564 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_identity_verification event=accepted elapsedMs=30976.311 durationMs=316.716
+03:14:19.571 [Log] ConnectionDiagnostics utc=03:14:19.570 attempt=9155c2c0e9db4da0b706ba34ad903e7a operation=host stage=peer_admission event=completed elapsedMs=30982.285
+03:14:24.794 [Log] TransportProbe utc=03:14:24.794 role=host localId=0 event=summary receivedBytesPerSecond=151 peakBytesPerSecond=320 peers=2 silent=0 rtt1=217 rtt2=220
+03:14:34.804 [Log] TransportProbe utc=03:14:34.804 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=232 rtt2=216
+03:14:44.815 [Log] TransportProbe utc=03:14:44.815 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=220 rtt2=218
+03:14:54.829 [Log] TransportProbe utc=03:14:54.829 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=218 rtt2=217
+03:15:04.844 [Log] TransportProbe utc=03:15:04.844 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=215 rtt2=217
+03:15:14.853 [Log] TransportProbe utc=03:15:14.853 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=219 rtt2=237
+03:15:38.079 [Log] QA freeze start 120s (wait-170 crash)

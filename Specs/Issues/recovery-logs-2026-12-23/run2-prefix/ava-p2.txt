@@ -1,0 +1,86 @@
+18:40:50.031 [Log] ConnectionDiagnostics utc=18:40:50.029 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=attempt event=started elapsedMs=0.783 trigger=user protocol=DTLS
+18:40:50.041 [Log] ConnectionDiagnostics utc=18:40:50.040 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=services_auth_wait event=started elapsedMs=12.908 state=ready
+18:40:50.044 [Log] ConnectionDiagnostics utc=18:40:50.043 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=services_auth_wait event=completed elapsedMs=15.243 durationMs=2.341
+18:40:50.045 [Log] ConnectionDiagnostics utc=18:40:50.045 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=sessions_relay_ngo event=started elapsedMs=16.926 relaySubsteps=unobservable sdkRetries=unobservable
+18:40:57.232 [Log] ConnectionDiagnostics utc=18:40:57.231 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=ngo_server event=started elapsedMs=7202.778 source=networkmanager_callback
+18:40:57.235 [Log] ConnectionDiagnostics utc=18:40:57.234 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=ngo_connection event=connected elapsedMs=7205.846 source=networkmanager_callback
+18:40:57.275 [Log] TransportProbe utc=18:40:57.274 role=host localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+18:40:58.386 [Log] TransportProbe utc=18:40:58.386 role=host localId=0 event=relay_status from=NotEstablished to=Established
+18:40:58.718 [Log] ConnectionDiagnostics utc=18:40:58.717 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=sessions_relay_ngo event=completed elapsedMs=8689.249 durationMs=8672.324
+18:40:58.720 [Log] ConnectionDiagnostics utc=18:40:58.720 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=lobby_admission event=started elapsedMs=8691.962
+18:40:58.730 [Log] ConnectionDiagnostics utc=18:40:58.729 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=lobby_snapshot event=received elapsedMs=8701.273 durationMs=9.313
+18:40:58.733 [Log] ConnectionDiagnostics utc=18:40:58.733 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=lobby_admission event=completed elapsedMs=8705.291 durationMs=13.330
+18:40:58.736 [Log] ConnectionDiagnostics utc=18:40:58.735 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=attempt event=connected elapsedMs=8707.788 durationMs=8707.788
+18:40:59.148 [Log] ConnectionDiagnostics utc=18:40:59.148 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=recovery_key event=stored elapsedMs=9119.722
+18:41:07.866 [Log] TransportProbe utc=18:41:07.866 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+18:41:17.871 [Log] TransportProbe utc=18:41:17.871 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+18:41:23.607 [Log] ConnectionDiagnostics utc=18:41:23.606 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=started elapsedMs=33578.147
+18:41:23.943 [Log] ConnectionDiagnostics utc=18:41:23.942 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=accepted elapsedMs=33914.094 durationMs=335.948
+18:41:23.952 [Log] ConnectionDiagnostics utc=18:41:23.950 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_admission event=completed elapsedMs=33922.387
+18:41:24.123 [Log] ConnectionDiagnostics utc=18:41:24.123 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=started elapsedMs=34095.088
+18:41:24.456 [Log] ConnectionDiagnostics utc=18:41:24.455 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=accepted elapsedMs=34427.474 durationMs=332.387
+18:41:24.464 [Log] ConnectionDiagnostics utc=18:41:24.461 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_admission event=completed elapsedMs=34434.267
+18:41:26.226 [Log] ConnectionDiagnostics utc=18:41:26.225 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=started elapsedMs=36197.509
+18:41:26.540 [Log] ConnectionDiagnostics utc=18:41:26.539 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_identity_verification event=accepted elapsedMs=36511.177 durationMs=313.668
+18:41:26.548 [Log] ConnectionDiagnostics utc=18:41:26.548 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=peer_admission event=completed elapsedMs=36519.779
+18:41:27.881 [Log] TransportProbe utc=18:41:27.881 role=host localId=0 event=summary receivedBytesPerSecond=185 peakBytesPerSecond=472 peers=3 silent=0 rtt1=233 rtt2=235 rtt3=244
+18:41:37.890 [Log] TransportProbe utc=18:41:37.890 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=246 rtt2=231 rtt3=232
+18:41:40.068 [Exception] SessionException: Upload migration data failed | Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:804)
+18:41:42.041 [Log] TransportProbe utc=18:41:42.041 role=host localId=0 event=silence_started peer=2 lastHeardUtc=18:41:39.526 connected=True
+18:41:47.891 [Log] TransportProbe utc=18:41:47.890 role=host localId=0 event=summary receivedBytesPerSecond=92 peakBytesPerSecond=120 peers=3 silent=1 rtt1=250 rtt2=249 rtt3=249
+18:41:56.743 [Log] TransportProbe utc=18:41:56.743 role=host localId=0 event=silence_ended peer=2 gapMs=17217 probeSeq=20 probeAgeMs=132
+18:41:57.894 [Log] TransportProbe utc=18:41:57.894 role=host localId=0 event=summary receivedBytesPerSecond=84 peakBytesPerSecond=120 peers=3 silent=0 rtt1=238 rtt2=253 rtt3=237
+18:42:04.861 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+18:42:04.863 [Log] ConnectionDiagnostics utc=18:42:04.863 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=recovery_upload event=manual_mode elapsedMs=74834.986
+18:42:07.910 [Log] TransportProbe utc=18:42:07.910 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=251 rtt2=252 rtt3=253
+18:42:17.915 [Log] TransportProbe utc=18:42:17.915 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt2=249 rtt3=236
+18:42:27.933 [Log] TransportProbe utc=18:42:27.933 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=248 rtt2=235 rtt3=234
+18:42:33.567 [Log] TransportProbe utc=18:42:33.567 role=host localId=0 event=silence_started peer=2 lastHeardUtc=18:42:31.056 connected=True
+18:42:37.933 [Log] TransportProbe utc=18:42:37.933 role=host localId=0 event=summary receivedBytesPerSecond=96 peakBytesPerSecond=120 peers=3 silent=1 rtt1=248 rtt2=239 rtt3=231
+18:42:47.935 [Log] TransportProbe utc=18:42:47.935 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=237 rtt2=239 rtt3=236
+18:42:57.954 [Log] TransportProbe utc=18:42:57.953 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=3 silent=1 rtt1=251 rtt2=239 rtt3=232
+18:43:01.229 [Log] ConnectionDiagnostics utc=18:43:01.228 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=transport event=disconnected elapsedMs=131200.429 scope=peer code=ProtocolTimeout
+18:43:01.237 [Log] TransportProbe utc=18:43:01.237 role=host localId=0 event=peer_removed peer=2
+18:43:07.953 [Log] TransportProbe utc=18:43:07.953 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=247 rtt3=232
+18:43:17.969 [Log] TransportProbe utc=18:43:17.969 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=0 rtt1=248 rtt3=233
+18:43:27.969 [Log] TransportProbe utc=18:43:27.969 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=249 rtt3=231
+18:43:37.972 [Log] TransportProbe utc=18:43:37.972 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=235 rtt3=251
+18:43:41.640 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+18:43:47.976 [Log] TransportProbe utc=18:43:47.976 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=251 rtt3=235
+18:43:57.978 [Log] TransportProbe utc=18:43:57.978 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=248 rtt3=235
+18:44:07.982 [Log] TransportProbe utc=18:44:07.982 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=246 rtt3=251
+18:44:17.990 [Log] TransportProbe utc=18:44:17.989 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=251 rtt3=250
+18:44:28.000 [Log] TransportProbe utc=18:44:28.000 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=233 rtt3=230
+18:44:38.005 [Log] TransportProbe utc=18:44:38.005 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=231 rtt3=228
+18:44:48.015 [Log] TransportProbe utc=18:44:48.015 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=237 rtt3=237
+18:44:58.016 [Log] TransportProbe utc=18:44:58.016 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=232 rtt3=233
+18:45:08.020 [Log] TransportProbe utc=18:45:08.020 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=251 rtt3=251
+18:45:18.023 [Log] TransportProbe utc=18:45:18.023 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=0 rtt1=236 rtt3=237
+18:45:28.027 [Log] TransportProbe utc=18:45:28.027 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=236 rtt3=235
+18:45:38.042 [Log] TransportProbe utc=18:45:38.041 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=252 rtt3=248
+18:45:48.044 [Log] TransportProbe utc=18:45:48.044 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=251 rtt3=235
+18:45:58.052 [Log] TransportProbe utc=18:45:58.052 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=250 rtt3=252
+18:46:08.055 [Log] TransportProbe utc=18:46:08.054 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=251 rtt3=234
+18:46:18.071 [Log] TransportProbe utc=18:46:18.071 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=242 rtt3=234
+18:46:28.077 [Log] TransportProbe utc=18:46:28.077 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=239 rtt3=236
+18:46:38.078 [Log] TransportProbe utc=18:46:38.077 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=233 rtt3=251
+18:46:48.083 [Log] TransportProbe utc=18:46:48.083 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=234 rtt3=239
+18:46:58.086 [Log] TransportProbe utc=18:46:58.086 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=234 rtt3=232
+18:47:08.086 [Log] TransportProbe utc=18:47:08.086 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=246 rtt3=251
+18:47:14.794 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+18:47:18.100 [Log] TransportProbe utc=18:47:18.099 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=229 rtt3=229
+18:47:28.102 [Log] TransportProbe utc=18:47:28.102 role=host localId=0 event=summary receivedBytesPerSecond=72 peakBytesPerSecond=80 peers=2 silent=0 rtt1=234 rtt3=230
+18:47:38.103 [Log] TransportProbe utc=18:47:38.103 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=236 rtt3=236
+18:47:48.112 [Log] TransportProbe utc=18:47:48.112 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=238 rtt3=241
+18:47:58.117 [Log] TransportProbe utc=18:47:58.116 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=232 rtt3=231
+18:48:08.120 [Log] TransportProbe utc=18:48:08.120 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=233 rtt3=250
+18:48:18.124 [Log] TransportProbe utc=18:48:18.124 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=239 rtt3=234
+18:48:28.129 [Log] TransportProbe utc=18:48:28.129 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=252 rtt3=250
+18:48:33.330 [Log] ConnectionDiagnostics utc=18:48:33.330 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=transport event=disconnected elapsedMs=463302.179 scope=peer code=ClosedByRemote
+18:48:33.331 [Log] TransportProbe utc=18:48:33.331 role=host localId=0 event=peer_removed peer=3
+18:48:33.592 [Log] TransportProbe utc=18:48:33.592 role=host localId=0 event=peer_removed peer=1
+18:48:33.624 [Log] ConnectionDiagnostics utc=18:48:33.623 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=disconnect event=observed elapsedMs=463596.087 source=client_stopped
+18:48:33.631 [Log] ConnectionDiagnostics utc=18:48:33.631 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=host_step_down event=started elapsedMs=463602.921
+18:48:33.642 [Log] TransportProbe utc=18:48:33.642 role=client localId=0 event=stopped silentPeers=0
+18:48:33.681 [Log] ConnectionDiagnostics utc=18:48:33.680 attempt=32e4e39d040b4aa2a4d6868e644b1599 operation=host stage=cleanup event=started elapsedMs=463652.417
+18:48:34.083 [Log] [Wire - ws#]: [12/23/2026 11:48:34 PM] FATAL <>c__DisplayClass169_0.<startReceiving>b__2:2577 The header part of a frame could not be read.
