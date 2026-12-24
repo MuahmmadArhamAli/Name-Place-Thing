@@ -33,6 +33,8 @@ namespace NamePlaceThing.Match
         void OnPeerAdmission(ulong clientId, bool admitted);
         void OnRemovalReason(string reason);
         void OnKickRequested(ulong clientId, string identity, string reason);
+        void OnAwayKickRequested(string serviceIdentity, string identity);
+        bool IsRoomMember(string serviceIdentity);
     }
 }
 

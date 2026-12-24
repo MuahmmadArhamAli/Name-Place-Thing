@@ -177,6 +177,8 @@ namespace NamePlaceThing.UI
         private string _roomsJson;
         private string _rosterJson;
         private bool _wasConnected;
+        // True while a room the player was in recovers (reconnect, host wait, host transfer, re-admission).
+        private bool _holdingRoom;
         private bool _showChat;
         private bool _showHistory;
         private int _historyRound;
@@ -307,6 +309,15 @@ namespace NamePlaceThing.UI
             if (presentation.ServerTime != _presentationTime)
                 _serverTime = _presentationTime = presentation.ServerTime;
             bool connected = presentation.ConnectionStatus == ConnectionStatus.Connected;
+            bool holding = !connected && (_wasConnected || _holdingRoom) && IsRoomRecovery(presentation.ConnectionStatus);
+            if (holding)
+            {
+                _holdingRoom = true;
+                RenderHeldRoom(presentation);
+                return;
+            }
+            if (_holdingRoom && connected) ResumeHeldRoom();
+            _holdingRoom = false;
             bool busy = presentation.ConnectionStatus == ConnectionStatus.Connecting ||
                 presentation.ConnectionStatus == ConnectionStatus.Admitting ||
                 presentation.ConnectionStatus == ConnectionStatus.Reconnecting ||
@@ -356,7 +367,7 @@ namespace NamePlaceThing.UI
                 var settings = presentation.EditableSettings ?? lobby.Settings;
                 bool editing = presentation.IsHost && lobby.Phase == MatchPhase.Waiting && presentation.EditableSettings != null;
                 var settingsDescription = presentation.IsHost
-                    ? "Change the game settings, then tap Save. Everyone will need to tap Ready again."
+                    ? "Change the game settings, then tap Save. If anything changed, everyone taps Ready again."
                     : "Only the host can change these settings.";
                 string settingsFeedback = _settingsValidation ?? presentation.SettingsError;
                 if (!string.IsNullOrEmpty(settingsFeedback)) settingsDescription += "\n" + settingsFeedback;
@@ -420,6 +431,31 @@ namespace NamePlaceThing.UI
             RenderLoops();
             RenderJoinResult(connected, busy);
             _menuIntro.Present(connected, busy);
+        }
+
+        private static bool IsRoomRecovery(ConnectionStatus status)
+        {
+            return status == ConnectionStatus.Reconnecting || status == ConnectionStatus.WaitingForHost ||
+                status == ConnectionStatus.TransferringHost || status == ConnectionStatus.Admitting;
+        }
+
+        // QA Low 7: while the room recovers, the last game screen (writing, review, results or waiting room) stays
+        // under the loading overlay instead of the main menu. Nothing is re-rendered from the recovering
+        // presentation, whose lobby may be empty, and the overlay blocks input until the room is back.
+        private void RenderHeldRoom(BootstrapPresentation presentation)
+        {
+            _banner.SetVisible(false);
+            LeaveButton.interactable = false;
+            RenderLoading(presentation, true);
+            _menuIntro.Present(false, true);
+        }
+
+        // Player client IDs can change across a host migration, so rebuild the ID-keyed rows on return.
+        private void ResumeHeldRoom()
+        {
+            _settingsJson = _rosterJson = _answerKey = _reviewCategoryKey = null;
+            _knownPlayers.Clear();
+            _readyPlayers.Clear();
         }
 
         private void RenderLoading(BootstrapPresentation presentation, bool busy)
@@ -1007,7 +1043,7 @@ namespace NamePlaceThing.UI
 
         private void RenderRooms(BootstrapPresentation presentation, bool busy)
         {
-            string key = busy + ":" + presentation.RoomsLoading + ":" + string.Join(";", presentation.Rooms.Select(r => r.Id + r.Name + r.PlayerCount + r.MaximumPlayers + r.IsOngoing + r.CurrentRound + r.IsJoinable));
+            string key = busy + ":" + presentation.RoomsLoading + ":" + string.Join(";", presentation.Rooms.Select(r => r.Id + r.Name + r.PlayerCount + r.MaximumPlayers + r.IsOngoing + r.CurrentRound + r.IsJoinable + r.IsFinished));
             string feedback = string.Empty;
             if (presentation.RoomsLoading) feedback = "Looking for rooms…";
             else if (presentation.RoomsRefreshFailed)
@@ -1027,7 +1063,8 @@ namespace NamePlaceThing.UI
                 rows.Add((RectTransform)row.transform);
                 row.gameObject.SetActive(true);
                 string state = room.IsOngoing ? "Round " + room.CurrentRound : "Open";
-                if (!room.IsJoinable) state = room.PlayerCount >= room.MaximumPlayers ? "Full" : "Closed";
+                if (room.IsFinished) state = "Finished";
+                else if (!room.IsJoinable) state = room.PlayerCount >= room.MaximumPlayers ? "Full" : "Closed";
                 SetRowLabel(row, "Name", room.Name);
                 SetRowLabel(row, "Players", room.PlayerCount + "/" + room.MaximumPlayers);
                 SetRowLabel(row, "State", state);
@@ -1045,7 +1082,9 @@ namespace NamePlaceThing.UI
         private void RenderRoster(BootstrapPresentation presentation)
         {
             var lobby = presentation.Lobby;
-            string key = presentation.IsHost + ":" + string.Join(";", lobby.Players.Select(p => p.ClientId + "|" + p.DisplayName + "|" + p.AvatarFace + "|" + p.AvatarColor + "|" + p.IsReady + p.IsHost));
+            var away = lobby.AwayPlayers ?? Array.Empty<LobbyPlayer>();
+            string key = presentation.IsHost + ":" + string.Join(";", lobby.Players.Select(p => p.ClientId + "|" + p.DisplayName + "|" + p.AvatarFace + "|" + p.AvatarColor + "|" + p.IsReady + p.IsHost)) +
+                ":away:" + string.Join(";", away.Select(p => p.PlayerKey + "|" + p.DisplayName + "|" + p.AvatarFace + "|" + p.AvatarColor));
             if (key == _rosterJson) return;
             _rosterJson = key;
             ClearRows(Roster, PlayerTemplate);
@@ -1075,6 +1114,23 @@ namespace NamePlaceThing.UI
                 if (!player.IsReady && waitingIcon != null) _waitingIcons.Add(waitingIcon);
                 bool turnedReady = player.IsReady && !joined && !_readyPlayers.Contains(id);
                 if (turnedReady) _feedback.Pop(FindPart(row.transform, "Ready Icon"), READY_POP_SCALE);
+            }
+            // Dropped players who may still return. The host can remove them here (QA Low 9).
+            foreach (var player in away)
+            {
+                var row = Instantiate(PlayerTemplate, Roster);
+                row.gameObject.SetActive(true);
+                bool canKick = presentation.IsHost;
+                SetRowLabel(row, "Name", player.DisplayName);
+                SetRowLabel(row, "Hint", canKick ? "Reconnecting…  ·  Tap to remove" : "Reconnecting…");
+                SetRowAvatar(row, player.AvatarFace, player.AvatarColor);
+                SetRowPart(row, "Host Icon", false);
+                SetRowPart(row, "Player Icon", false);
+                SetRowPart(row, "Ready Icon", false);
+                SetRowPart(row, "Waiting Icon", false);
+                row.interactable = canKick;
+                string playerKey = player.PlayerKey;
+                row.onClick.AddListener(() => _handler.KickAway(playerKey));
             }
             _knownPlayers.Clear();
             _knownPlayers.UnionWith(lobby.Players.Select(player => player.ClientId));
