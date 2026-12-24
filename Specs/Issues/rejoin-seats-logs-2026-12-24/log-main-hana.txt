@@ -1,0 +1,549 @@
+ServicesInitializationException: Singleton is not initialized. Please call UnityServices.InitializeAsync() to initialize.
+QA cmd profile Hana id=
+QA cmd host 'R14 A' public max3
+ConnectionDiagnostics utc=17:20:00.133 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=attempt event=started elapsedMs=1.312 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=17:20:00.145 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=services_auth_wait event=started elapsedMs=12.926 state=ready
+ConnectionDiagnostics utc=17:20:00.147 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=services_auth_wait event=completed elapsedMs=14.989 durationMs=2.070
+ConnectionDiagnostics utc=17:20:00.147 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=sessions_relay_ngo event=started elapsedMs=15.849 relaySubsteps=unobservable sdkRetries=unobservable
+QA state 22:20:09.1 status=Connecting msg=Creating room... code= host=False room= phase=Waiting round=0 players= away= rejoin=False::0 rooms=
+ConnectionDiagnostics utc=17:20:09.592 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=ngo_server event=started elapsedMs=9460.463 source=networkmanager_callback
+ConnectionDiagnostics utc=17:20:09.595 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=ngo_connection event=connected elapsedMs=9463.373 source=networkmanager_callback
+ConnectionDiagnostics utc=17:20:09.719 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=updated elapsedMs=9586.821 held=0
+ConnectionDiagnostics utc=17:20:10.584 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=sessions_relay_ngo event=completed elapsedMs=10451.805 durationMs=10435.957
+ConnectionDiagnostics utc=17:20:10.587 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=lobby_admission event=started elapsedMs=10454.298
+ConnectionDiagnostics utc=17:20:10.596 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=lobby_snapshot event=received elapsedMs=10464.357 durationMs=10.060
+ConnectionDiagnostics utc=17:20:10.600 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=lobby_admission event=completed elapsedMs=10467.504 durationMs=13.207
+ConnectionDiagnostics utc=17:20:10.601 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=attempt event=connected elapsedMs=10469.020 durationMs=10469.020
+ConnectionDiagnostics utc=17:20:11.201 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=recovery_key event=stored elapsedMs=11069.826
+ConnectionDiagnostics utc=17:20:11.581 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=published elapsedMs=11449.191 outside=0
+QA state 22:20:15.9 status=Connected msg=Connected. code=JKWTHH host=True room=ib5cCEGgPpKm32prvJnd65 phase=Waiting round=0 players=Player:scorer-1:0  away= rejoin=False::0 rooms=
+ConnectionDiagnostics utc=17:20:33.583 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_identity_verification event=started elapsedMs=33451.176
+ConnectionDiagnostics utc=17:20:33.900 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_identity_verification event=accepted elapsedMs=33767.782 durationMs=316.608
+ConnectionDiagnostics utc=17:20:33.908 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_admission event=completed elapsedMs=33776.196
+ConnectionDiagnostics utc=17:20:37.670 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_identity_verification event=started elapsedMs=37537.822
+ConnectionDiagnostics utc=17:20:37.989 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_identity_verification event=accepted elapsedMs=37856.988 durationMs=319.166
+ConnectionDiagnostics utc=17:20:37.997 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=peer_admission event=completed elapsedMs=37864.575
+QA state 22:20:41.9 status=Connected msg=Connected. code=JKWTHH host=True room=ib5cCEGgPpKm32prvJnd65 phase=Waiting round=0 players=Player:scorer-1:0 Player:scorer-2:1 Player:scorer-3:2  away= rejoin=False::0 rooms=
+ConnectionDiagnostics utc=17:20:57.192 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=transport event=disconnected elapsedMs=57059.766 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=17:20:57.236 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=updated elapsedMs=57104.106 held=1
+ConnectionDiagnostics utc=17:20:57.570 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=host_drops event=saved elapsedMs=57438.433 entries=1
+ConnectionDiagnostics utc=17:20:58.220 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=published elapsedMs=58088.456 outside=1
+QA state 22:21:00.8 status=Connected msg=Connected. code=JKWTHH host=True room=ib5cCEGgPpKm32prvJnd65 phase=Waiting round=0 players=Player:scorer-1:0 Player:scorer-2:1  away=Player:scorer-3  rejoin=False::0 rooms=
+QA hostseats 22:21:08.9 lobbyPlayers=2/3 avail=1 nptHeld=1 published=1 heldSet=xmf02hbvvWtibcckMKLZMxwbCUzU member=CVGWL member=jv1CE
+ConnectionDiagnostics utc=17:22:00.622 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=outsider_removed elapsedMs=120490.906 excess=1
+ConnectionDiagnostics utc=17:22:06.091 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=outsider_removed elapsedMs=125959.557 excess=1
+ConnectionDiagnostics utc=17:22:10.725 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=outsider_removed elapsedMs=130592.833 excess=1
+ConnectionDiagnostics utc=17:22:57.235 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=updated elapsedMs=177104.077 held=0
+ConnectionDiagnostics utc=17:22:57.583 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=held_seats event=published elapsedMs=177451.180 outside=0
+QA state 22:23:45.8 status=Connected msg=Connected. code=JKWTHH host=True room=ib5cCEGgPpKm32prvJnd65 phase=Waiting round=0 players=Player:scorer-1:0 Player:scorer-2:1  away= rejoin=False::0 rooms=
+ConnectionDiagnostics utc=17:24:40.406 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=disconnect event=observed elapsedMs=280273.445 source=client_stopped
+ConnectionDiagnostics utc=17:24:40.406 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=connection_trouble event=marked elapsedMs=280274.170 cause=client_stopped
+ConnectionDiagnostics utc=17:24:40.407 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=host_step_down event=started elapsedMs=280275.749
+ConnectionDiagnostics utc=17:24:40.576 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=cleanup event=started elapsedMs=280444.552
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=17:24:58.143 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=cleanup_service event=failed elapsedMs=298010.160 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=17:24:58.143 attempt=5338953fb5304a2988ba9268b4c6fa78 operation=host stage=cleanup event=failed elapsedMs=298011.111 durationMs=17566.561
+Player 2 failed to sync.
+Player 3 failed to sync.
+Player 4 failed to sync.
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 22:29:12.8 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 B' public max3
+ConnectionDiagnostics utc=17:30:05.560 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=attempt event=started elapsedMs=0.406 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=17:30:05.572 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=services_auth_wait event=started elapsedMs=11.401 state=ready
+ConnectionDiagnostics utc=17:30:05.574 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=services_auth_wait event=completed elapsedMs=13.354 durationMs=1.960
+ConnectionDiagnostics utc=17:30:05.575 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=sessions_relay_ngo event=started elapsedMs=14.869 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=17:30:12.746 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=ngo_server event=started elapsedMs=7186.051 source=networkmanager_callback
+ConnectionDiagnostics utc=17:30:12.749 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=ngo_connection event=connected elapsedMs=7188.330 source=networkmanager_callback
+ConnectionDiagnostics utc=17:30:12.871 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=updated elapsedMs=7310.757 held=0
+ConnectionDiagnostics utc=17:30:13.776 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=sessions_relay_ngo event=completed elapsedMs=8215.463 durationMs=8200.595
+ConnectionDiagnostics utc=17:30:13.779 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=lobby_admission event=started elapsedMs=8218.538
+ConnectionDiagnostics utc=17:30:13.790 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=lobby_snapshot event=received elapsedMs=8229.536 durationMs=11.000
+ConnectionDiagnostics utc=17:30:13.793 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=lobby_admission event=completed elapsedMs=8233.105 durationMs=14.568
+ConnectionDiagnostics utc=17:30:13.795 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=attempt event=connected elapsedMs=8234.949 durationMs=8234.949
+ConnectionDiagnostics utc=17:30:14.293 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=recovery_key event=stored elapsedMs=8732.953
+ConnectionDiagnostics utc=17:30:14.767 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=published elapsedMs=9206.843 outside=0 held=0
+QA state 22:30:15.9 status=Connected msg=Connected. code=T9QBJ6 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=17:30:30.938 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=started elapsedMs=25377.518
+ConnectionDiagnostics utc=17:30:31.272 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=accepted elapsedMs=25711.007 durationMs=333.490
+ConnectionDiagnostics utc=17:30:31.281 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_admission event=completed elapsedMs=25720.000
+ConnectionDiagnostics utc=17:30:32.962 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=started elapsedMs=27402.311
+ConnectionDiagnostics utc=17:30:33.294 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=accepted elapsedMs=27733.334 durationMs=331.023
+ConnectionDiagnostics utc=17:30:33.301 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_admission event=completed elapsedMs=27740.369
+ConnectionDiagnostics utc=17:30:42.927 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=transport event=disconnected elapsedMs=37365.990 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=17:30:43.172 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=updated elapsedMs=37611.281 held=1
+ConnectionDiagnostics utc=17:30:43.300 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=host_drops event=saved elapsedMs=37739.265 entries=1
+ConnectionDiagnostics utc=17:30:43.666 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=published elapsedMs=38105.747 outside=0 held=1
+ConnectionDiagnostics utc=17:30:44.016 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=published elapsedMs=38455.763 outside=1 held=1
+QA state 22:30:50.6 status=Connected msg=Connected. code=T9QBJ6 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:1  away=Ben:scorer-3  rejoin=False::0 rooms= | lobby=2/3 nptHeld=1 heldSet=xmf02 
+ConnectionDiagnostics utc=17:31:00.882 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=outsider_removed elapsedMs=55321.168 excess=1
+ConnectionDiagnostics utc=17:31:06.619 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=outsider_removed elapsedMs=61058.417 excess=1
+ConnectionDiagnostics utc=17:31:11.318 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=outsider_removed elapsedMs=65757.377 excess=1
+ConnectionDiagnostics utc=17:31:40.939 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=published elapsedMs=95378.380 outside=0 held=1
+ConnectionDiagnostics utc=17:31:45.192 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=started elapsedMs=99631.152
+ConnectionDiagnostics utc=17:31:45.535 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_identity_verification event=accepted elapsedMs=99973.798 durationMs=342.647
+ConnectionDiagnostics utc=17:31:45.540 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=peer_admission event=completed elapsedMs=99979.962
+ConnectionDiagnostics utc=17:31:45.754 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=updated elapsedMs=100193.137 held=0
+ConnectionDiagnostics utc=17:31:45.951 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=host_drops event=saved elapsedMs=100391.060 entries=0
+ConnectionDiagnostics utc=17:31:46.303 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=held_seats event=published elapsedMs=100743.338 outside=0 held=0
+QA state 22:31:56.1 status=Connected msg=Connected. code=T9QBJ6 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:1 Ben:scorer-3:3  away= rejoin=False::0 rooms= | lobby=3/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=17:31:56.320 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=disconnect event=observed elapsedMs=110760.048 source=client_stopped
+ConnectionDiagnostics utc=17:31:56.322 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=connection_trouble event=marked elapsedMs=110760.821 cause=client_stopped
+ConnectionDiagnostics utc=17:31:56.323 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=host_step_down event=started elapsedMs=110762.232
+ConnectionDiagnostics utc=17:31:56.467 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=cleanup event=started elapsedMs=110907.298
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=17:32:07.114 attempt=1fabf7b7fc4a403289fc52cf045a7741 operation=host stage=cleanup event=completed elapsedMs=121552.843 durationMs=10645.546
+Player 2 failed to sync.
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+Player 3 failed to sync.
+Player 4 failed to sync.
+QA state 23:22:51.4 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 C' public max3
+ConnectionDiagnostics utc=18:23:06.363 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=attempt event=started elapsedMs=0.899 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:23:06.378 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=services_auth_wait event=started elapsedMs=16.923 state=ready
+ConnectionDiagnostics utc=18:23:06.382 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=services_auth_wait event=completed elapsedMs=19.390 durationMs=2.475
+ConnectionDiagnostics utc=18:23:06.383 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=sessions_relay_ngo event=started elapsedMs=20.917 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:23:14.076 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=ngo_server event=started elapsedMs=7714.483 source=networkmanager_callback
+ConnectionDiagnostics utc=18:23:14.079 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=ngo_connection event=connected elapsedMs=7717.230 source=networkmanager_callback
+ConnectionDiagnostics utc=18:23:14.199 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=updated elapsedMs=7837.206 held=0
+ConnectionDiagnostics utc=18:23:15.156 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=sessions_relay_ngo event=completed elapsedMs=8793.581 durationMs=8772.665
+ConnectionDiagnostics utc=18:23:15.159 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=lobby_admission event=started elapsedMs=8796.306
+ConnectionDiagnostics utc=18:23:15.168 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=lobby_snapshot event=received elapsedMs=8806.053 durationMs=9.747
+ConnectionDiagnostics utc=18:23:15.171 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=lobby_admission event=completed elapsedMs=8809.030 durationMs=12.725
+ConnectionDiagnostics utc=18:23:15.173 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=attempt event=connected elapsedMs=8810.539 durationMs=8810.539
+ConnectionDiagnostics utc=18:23:15.743 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=recovery_key event=stored elapsedMs=9382.130
+ConnectionDiagnostics utc=18:23:16.077 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=9714.430 outside=0 held=0
+QA state 23:23:16.6 status=Connected msg=Connected. code=DMBBQG host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/3 nptHeld=0 heldSet=
+QA cmd settings rounds=3 writing=30 review=10 categories=6
+ConnectionDiagnostics utc=18:23:32.546 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=started elapsedMs=26184.612
+ConnectionDiagnostics utc=18:23:32.862 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=accepted elapsedMs=26500.066 durationMs=315.456
+ConnectionDiagnostics utc=18:23:32.870 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_admission event=completed elapsedMs=26507.687
+ConnectionDiagnostics utc=18:23:33.596 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=started elapsedMs=27234.121
+ConnectionDiagnostics utc=18:23:33.917 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=accepted elapsedMs=27554.286 durationMs=320.166
+ConnectionDiagnostics utc=18:23:33.923 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_admission event=completed elapsedMs=27561.186
+QA cmd settings rounds=3 writing=30 review=10 categories=2; ready
+QA cmd start match
+QA cmd write+done round=1 letter=S
+QA standings 23:25:14.8 phase=Review round=1 standingsRound=0 standings=
+QA cmd write+done round=2 letter=I
+QA standings 23:25:50.6 phase=Ongoing round=2 standingsRound=1 standings={"PlayerKey":"scorer-1","DisplayName":"Hana","AvatarFace":"^_^","AvatarColor":1,"RoundPoints":60,"TotalPoints":60,"Rank":1} {"PlayerKey":"scorer-2","DisplayName":"Ava","AvatarFace":"o_o","AvatarColor":2,"RoundPoints":60,"TotalPoints":60,"Rank":1} {"PlayerKey":"scorer-3","DisplayName":"Ben","AvatarFace":"-_-","AvatarColor":4,"RoundPoints":60,"TotalPoints":60,"Rank":1} 
+ConnectionDiagnostics utc=18:25:58.479 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=transport event=disconnected elapsedMs=172116.557 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=18:25:58.678 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=updated elapsedMs=172316.196 held=1
+ConnectionDiagnostics utc=18:25:58.832 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=172470.290 entries=1
+ConnectionDiagnostics utc=18:25:59.180 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=172817.877 outside=0 held=1
+ConnectionDiagnostics utc=18:25:59.946 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=173583.188 outside=1 held=1
+ConnectionDiagnostics utc=18:26:12.817 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=outsider_removed elapsedMs=186454.336 excess=1
+ConnectionDiagnostics utc=18:26:18.226 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=outsider_removed elapsedMs=191864.650 excess=1
+ConnectionDiagnostics utc=18:26:41.139 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=214776.992 outside=0 held=1
+ConnectionDiagnostics utc=18:26:45.910 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=started elapsedMs=219547.944
+ConnectionDiagnostics utc=18:26:46.225 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=accepted elapsedMs=219863.012 durationMs=315.068
+ConnectionDiagnostics utc=18:26:46.230 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_admission event=completed elapsedMs=219868.003
+ConnectionDiagnostics utc=18:26:46.534 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=updated elapsedMs=220171.967 held=0
+ConnectionDiagnostics utc=18:26:46.582 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=220219.767 entries=0
+ConnectionDiagnostics utc=18:26:46.931 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=220568.530 outside=0 held=0
+ConnectionDiagnostics utc=18:27:32.193 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=transport event=disconnected elapsedMs=265831.001 scope=peer code=ProtocolTimeout
+ConnectionDiagnostics utc=18:27:32.324 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=updated elapsedMs=265963.220 held=1
+ConnectionDiagnostics utc=18:27:32.541 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=266179.311 entries=1
+ConnectionDiagnostics utc=18:27:32.895 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=266533.440 outside=0 held=1
+ConnectionDiagnostics utc=18:27:45.420 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=279057.399 outside=1 held=1
+ConnectionDiagnostics utc=18:27:46.088 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=279725.769 outside=0 held=1
+ConnectionDiagnostics utc=18:27:50.454 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=started elapsedMs=284091.525
+ConnectionDiagnostics utc=18:27:50.757 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_identity_verification event=accepted elapsedMs=284394.336 durationMs=302.812
+ConnectionDiagnostics utc=18:27:50.761 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=peer_admission event=completed elapsedMs=284398.931
+ConnectionDiagnostics utc=18:27:51.110 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=284748.496 entries=0
+ConnectionDiagnostics utc=18:27:51.112 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=updated elapsedMs=284750.170 held=0
+ConnectionDiagnostics utc=18:27:51.479 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=held_seats event=published elapsedMs=285116.540 outside=0 held=0
+ConnectionDiagnostics utc=18:28:17.745 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=rejoin event=forgotten elapsedMs=311383.297
+QA cmd kick Ben client=4
+ConnectionDiagnostics utc=18:28:27.700 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=321338.329 entries=1
+QA standings 23:28:58.2 phase=FinalStandings round=3 standingsRound=3 standings={"PlayerKey":"scorer-1","DisplayName":"Hana","AvatarFace":"^_^","AvatarColor":1,"RoundPoints":0,"TotalPoints":120,"Rank":1} {"PlayerKey":"scorer-2","DisplayName":"Ava","AvatarFace":"o_o","AvatarColor":2,"RoundPoints":0,"TotalPoints":60,"Rank":2} {"PlayerKey":"scorer-3","DisplayName":"Ben","AvatarFace":"-_-","AvatarColor":4,"RoundPoints":0,"TotalPoints":60,"Rank":2} 
+ConnectionDiagnostics utc=18:28:58.250 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=transport event=disconnected elapsedMs=351887.535 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=18:28:58.581 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=host_drops event=saved elapsedMs=352218.838 entries=2
+QA cmd leave
+ConnectionDiagnostics utc=18:29:02.820 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=disconnect event=requested elapsedMs=356458.134 source=leave
+ConnectionDiagnostics utc=18:29:02.830 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=cleanup event=started elapsedMs=356467.714
+ConnectionDiagnostics utc=18:29:03.887 attempt=424b1cd0399149608a9516b0316dae2c operation=host stage=cleanup event=completed elapsedMs=357524.468 durationMs=1056.757
+QA state 23:29:10.0 status=Entry msg=Host or enter a join code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 D' public max4
+ConnectionDiagnostics utc=18:29:15.235 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=attempt event=started elapsedMs=0.016 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:29:15.235 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=services_auth_wait event=started elapsedMs=0.964 state=ready
+ConnectionDiagnostics utc=18:29:15.235 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=services_auth_wait event=completed elapsedMs=1.578 durationMs=0.615
+ConnectionDiagnostics utc=18:29:15.235 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=sessions_relay_ngo event=started elapsedMs=1.940 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:29:19.347 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=ngo_server event=started elapsedMs=4112.996 source=networkmanager_callback
+ConnectionDiagnostics utc=18:29:19.349 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=ngo_connection event=connected elapsedMs=4114.140 source=networkmanager_callback
+ConnectionDiagnostics utc=18:29:20.688 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=sessions_relay_ngo event=completed elapsedMs=5453.570 durationMs=5451.630
+ConnectionDiagnostics utc=18:29:20.690 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=lobby_admission event=started elapsedMs=5455.194
+ConnectionDiagnostics utc=18:29:20.691 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=lobby_snapshot event=received elapsedMs=5456.906 durationMs=1.713
+ConnectionDiagnostics utc=18:29:20.692 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=lobby_admission event=completed elapsedMs=5458.137 durationMs=2.944
+ConnectionDiagnostics utc=18:29:20.693 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=attempt event=connected elapsedMs=5459.170 durationMs=5459.170
+ConnectionDiagnostics utc=18:29:21.117 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=recovery_key event=stored elapsedMs=5883.685
+ConnectionDiagnostics utc=18:29:21.635 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=held_seats event=published elapsedMs=6400.122 outside=0 held=0
+QA state 23:29:25.9 status=Connected msg=Connected. code=GGCM9M host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/4 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:29:39.502 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=started elapsedMs=24268.130
+ConnectionDiagnostics utc=18:29:39.820 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=accepted elapsedMs=24585.186 durationMs=317.057
+ConnectionDiagnostics utc=18:29:39.824 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_admission event=completed elapsedMs=24589.872
+ConnectionDiagnostics utc=18:29:40.819 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=started elapsedMs=25584.431
+ConnectionDiagnostics utc=18:29:41.139 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=accepted elapsedMs=25905.136 durationMs=320.705
+ConnectionDiagnostics utc=18:29:41.145 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_admission event=completed elapsedMs=25910.517
+ConnectionDiagnostics utc=18:29:44.913 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=started elapsedMs=29678.130
+ConnectionDiagnostics utc=18:29:45.242 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_identity_verification event=accepted elapsedMs=30006.995 durationMs=328.865
+ConnectionDiagnostics utc=18:29:45.250 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=peer_admission event=completed elapsedMs=30015.596
+QA cmd settings rounds=3 writing=60 review=10 categories=2; ready
+QA cmd start match
+QA cmd write+done round=1 letter=Q
+QA cmd leave (host, voluntary transfer)
+ConnectionDiagnostics utc=18:30:27.400 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=rejoin event=forgotten elapsedMs=72165.706
+ConnectionDiagnostics utc=18:30:27.727 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=host_transfer event=checkpoint_stored elapsedMs=72492.531 uploads=1 confirmedRevision=12 pausedRevision=11
+ConnectionDiagnostics utc=18:30:28.081 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=host_migration event=service_host_changed elapsedMs=72847.181
+ConnectionDiagnostics utc=18:30:28.209 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=transport event=disconnected elapsedMs=72975.382 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=18:30:33.007 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=disconnect event=observed elapsedMs=77772.185 source=client_stopped
+ConnectionDiagnostics utc=18:30:33.007 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=connection_trouble event=marked elapsedMs=77772.618 cause=client_stopped
+ConnectionDiagnostics utc=18:30:35.588 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=host_migration event=network_rebound elapsedMs=80353.990
+ConnectionDiagnostics utc=18:30:39.854 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=cleanup event=started elapsedMs=84619.632
+ConnectionDiagnostics utc=18:30:39.859 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=transport event=disconnected elapsedMs=84624.675 scope=peer code=TransportShutdown
+ConnectionDiagnostics utc=18:30:39.859 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=ngo_connection event=disconnected elapsedMs=84625.094 source=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=18:30:40.617 attempt=933e45e12e3f4508a12ca90a44a55e28 operation=host stage=cleanup event=completed elapsedMs=85382.146 durationMs=762.514
+QA state 23:30:50.7 status=Entry msg=You left the room. Someone else is now the host. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd refresh rooms
+QA state 23:31:03.1 status=Entry msg=You left the room. Someone else is now the host. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=R14 D(3/4 R1) 
+QA cmd join from list R14 D
+ConnectionDiagnostics utc=18:31:08.393 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=attempt event=started elapsedMs=0.015 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:31:08.395 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=services_auth_wait event=started elapsedMs=2.177 state=ready
+ConnectionDiagnostics utc=18:31:08.396 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=services_auth_wait event=completed elapsedMs=2.928 durationMs=0.752
+ConnectionDiagnostics utc=18:31:08.744 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=stale_membership event=removed elapsedMs=350.158
+ConnectionDiagnostics utc=18:31:08.744 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=sessions_relay_ngo event=started elapsedMs=351.037 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:31:12.033 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=connected elapsedMs=3639.325 source=transport_callback
+ConnectionDiagnostics utc=18:31:12.267 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=ngo_connection event=connected elapsedMs=3873.448 source=networkmanager_callback
+ConnectionDiagnostics utc=18:31:12.898 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=held_seats event=join_checked elapsedMs=4504.272 members=4 held=0 max=4 member=True overCapacity=False
+ConnectionDiagnostics utc=18:31:12.899 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=sessions_relay_ngo event=completed elapsedMs=4505.695 durationMs=4154.659
+ConnectionDiagnostics utc=18:31:12.900 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=lobby_admission event=started elapsedMs=4506.962
+ConnectionDiagnostics utc=18:31:12.901 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=identity_verification event=requested elapsedMs=4507.960 source=bootstrap
+ConnectionDiagnostics utc=18:31:13.134 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=identity_proof_write event=started elapsedMs=4740.086
+ConnectionDiagnostics utc=18:31:13.466 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=identity_proof_write event=completed elapsedMs=5072.493 durationMs=332.409
+ConnectionDiagnostics utc=18:31:14.067 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=lobby_snapshot event=received elapsedMs=5673.650 durationMs=1166.688
+ConnectionDiagnostics utc=18:31:14.068 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=identity_verification event=confirmed_by_admission elapsedMs=5674.003 durationMs=1166.044
+ConnectionDiagnostics utc=18:31:14.068 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=lobby_admission event=completed elapsedMs=5674.195 durationMs=1167.233
+ConnectionDiagnostics utc=18:31:14.068 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=attempt event=connected elapsedMs=5674.372 durationMs=5674.372
+QA round 23:31:25.5 status=Connected host=False phase=Review round=1 local=4 players=Ava:scorer-2:0 Ben:scorer-3:1 Cid:scorer-4:3 Hana:scorer-1:4  parts=0 1 3 4dL  standings=
+ConnectionDiagnostics utc=18:36:22.477 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=host_migration event=service_host_changed elapsedMs=314083.181
+ConnectionDiagnostics utc=18:36:22.479 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=disconnected elapsedMs=314085.129 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=18:36:22.479 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=ngo_connection event=disconnected elapsedMs=314085.493 source=client_callback
+ConnectionDiagnostics utc=18:36:26.789 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=ngo_server event=started elapsedMs=318395.156 source=networkmanager_callback
+ConnectionDiagnostics utc=18:36:28.136 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=host_migration event=network_rebound elapsedMs=319742.021
+ConnectionDiagnostics utc=18:36:30.580 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=connected elapsedMs=322186.424 source=transport_callback
+ConnectionDiagnostics utc=18:36:30.731 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=connected elapsedMs=322337.533 source=transport_callback
+ConnectionDiagnostics utc=18:36:32.649 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=peer_identity_verification event=started elapsedMs=324255.777
+ConnectionDiagnostics utc=18:36:33.416 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=peer_identity_verification event=accepted elapsedMs=325023.035 durationMs=767.258
+ConnectionDiagnostics utc=18:36:33.418 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=peer_admission event=completed elapsedMs=325024.543
+ConnectionDiagnostics utc=18:36:34.147 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=recovery_key event=stored elapsedMs=325753.729
+ConnectionDiagnostics utc=18:36:34.566 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=held_seats event=published elapsedMs=326172.589 outside=0 held=0
+ConnectionDiagnostics utc=18:36:34.616 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=disconnected elapsedMs=326222.297 scope=local code=ClosedByRemote
+QA state 23:36:46.5 status=Connected msg=Connected. code=GGCM9M host=True phase=Ongoing round=3 epoch=3 players=Hana:scorer-1:0 Cid:scorer-4:9  away= rejoin=False::0 rooms=R14 D(3/4 R1)  | lobby=2/4 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:36:58.390 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=transport event=disconnected elapsedMs=349996.109 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=18:36:58.788 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=host_drops event=saved elapsedMs=350394.664 entries=1
+QA state 23:37:06.4 status=Connected msg=Connected. code=GGCM9M host=True phase=Ongoing round=3 epoch=3 players=Hana:scorer-1:0  away= rejoin=False::0 rooms=R14 D(3/4 R1)  | lobby=1/4 nptHeld=0 heldSet=
+QA cmd leave
+ConnectionDiagnostics utc=18:37:12.543 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=rejoin event=forgotten elapsedMs=364149.666
+ConnectionDiagnostics utc=18:37:12.543 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=disconnect event=requested elapsedMs=364150.240 source=leave
+ConnectionDiagnostics utc=18:37:12.550 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=cleanup event=started elapsedMs=364156.977
+ConnectionDiagnostics utc=18:37:13.263 attempt=8c2b9b7bc45d41428dfda4ae885b091e operation=join_by_id stage=cleanup event=completed elapsedMs=364869.923 durationMs=712.947
+QA cmd host 'R14 E' public max3
+ConnectionDiagnostics utc=18:37:19.515 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=attempt event=started elapsedMs=0.020 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:37:19.518 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=services_auth_wait event=started elapsedMs=1.783 state=ready
+ConnectionDiagnostics utc=18:37:19.518 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=services_auth_wait event=completed elapsedMs=2.404 durationMs=0.622
+ConnectionDiagnostics utc=18:37:19.518 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=sessions_relay_ngo event=started elapsedMs=2.885 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:37:23.308 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=ngo_server event=started elapsedMs=3792.127 source=networkmanager_callback
+ConnectionDiagnostics utc=18:37:23.309 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=ngo_connection event=connected elapsedMs=3793.300 source=networkmanager_callback
+ConnectionDiagnostics utc=18:37:24.669 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=sessions_relay_ngo event=completed elapsedMs=5153.706 durationMs=5150.821
+ConnectionDiagnostics utc=18:37:24.671 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=lobby_admission event=started elapsedMs=5154.917
+ConnectionDiagnostics utc=18:37:24.672 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=lobby_snapshot event=received elapsedMs=5156.451 durationMs=1.534
+ConnectionDiagnostics utc=18:37:24.673 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=lobby_admission event=completed elapsedMs=5157.671 durationMs=2.754
+ConnectionDiagnostics utc=18:37:24.673 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=attempt event=connected elapsedMs=5158.528 durationMs=5158.528
+ConnectionDiagnostics utc=18:37:25.018 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=recovery_key event=stored elapsedMs=5502.352
+ConnectionDiagnostics utc=18:37:25.953 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=held_seats event=published elapsedMs=6437.183 outside=0 held=0
+QA state 23:37:31.4 status=Connected msg=Connected. code=PJBDJC host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms=R14 D(3/4 R1)  | lobby=1/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:37:44.690 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_identity_verification event=started elapsedMs=25174.011
+ConnectionDiagnostics utc=18:37:45.006 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_identity_verification event=accepted elapsedMs=25490.109 durationMs=316.099
+ConnectionDiagnostics utc=18:37:45.010 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_admission event=completed elapsedMs=25494.173
+ConnectionDiagnostics utc=18:37:46.757 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_identity_verification event=started elapsedMs=27241.402
+ConnectionDiagnostics utc=18:37:47.073 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_identity_verification event=accepted elapsedMs=27557.364 durationMs=315.963
+ConnectionDiagnostics utc=18:37:47.080 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=peer_admission event=completed elapsedMs=27564.688
+ConnectionDiagnostics utc=18:38:04.473 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=transport event=disconnected elapsedMs=44957.821 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=18:38:04.809 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=host_drops event=saved elapsedMs=45293.323 entries=1
+QA state 23:38:08.8 status=Connected msg=Connected. code=PJBDJC host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:10  away=Cid:scorer-3  rejoin=False::0 rooms=R14 D(3/4 R1)  | lobby=2/3 nptHeld=0 heldSet=
+QA state 23:38:14.7 status=Connected msg=Connected. code=PJBDJC host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:10  away=Cid:scorer-3  rejoin=False::0 rooms=R14 D(3/4 R1)  | lobby=2/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:38:39.519 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=disconnect event=observed elapsedMs=80004.204 source=client_stopped
+ConnectionDiagnostics utc=18:38:39.519 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=connection_trouble event=marked elapsedMs=80004.733 cause=client_stopped
+ConnectionDiagnostics utc=18:38:39.521 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=host_step_down event=started elapsedMs=80005.563
+ConnectionDiagnostics utc=18:38:40.199 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=cleanup event=started elapsedMs=80683.776
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=18:38:48.043 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=cleanup_service event=failed elapsedMs=88526.935 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=18:38:48.043 attempt=c7cce5fc5dd54e5f9d16584c10c161bb operation=host stage=cleanup event=failed elapsedMs=88528.064 durationMs=7844.289
+QA state 23:58:22.9 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 X' private max2 (throwaway, ages server time)
+ConnectionDiagnostics utc=18:59:17.445 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=attempt event=started elapsedMs=0.886 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:59:17.461 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=services_auth_wait event=started elapsedMs=15.906 state=ready
+ConnectionDiagnostics utc=18:59:17.463 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=services_auth_wait event=completed elapsedMs=17.720 durationMs=1.821
+ConnectionDiagnostics utc=18:59:17.463 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=sessions_relay_ngo event=started elapsedMs=18.994 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:59:25.449 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=ngo_server event=started elapsedMs=8004.639 source=networkmanager_callback
+ConnectionDiagnostics utc=18:59:25.455 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=ngo_connection event=connected elapsedMs=8009.827 source=networkmanager_callback
+ConnectionDiagnostics utc=18:59:25.562 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=held_seats event=updated elapsedMs=8117.886 held=0
+ConnectionDiagnostics utc=18:59:26.496 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=sessions_relay_ngo event=completed elapsedMs=9051.695 durationMs=9032.702
+ConnectionDiagnostics utc=18:59:26.498 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=lobby_admission event=started elapsedMs=9053.656
+ConnectionDiagnostics utc=18:59:26.508 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=lobby_snapshot event=received elapsedMs=9063.547 durationMs=9.892
+ConnectionDiagnostics utc=18:59:26.512 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=lobby_admission event=completed elapsedMs=9067.350 durationMs=13.695
+ConnectionDiagnostics utc=18:59:26.514 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=attempt event=connected elapsedMs=9068.888 durationMs=9068.888
+ConnectionDiagnostics utc=18:59:27.143 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=recovery_key event=stored elapsedMs=9698.527
+ConnectionDiagnostics utc=18:59:27.524 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=held_seats event=published elapsedMs=10079.851 outside=0 held=0
+QA cmd leave throwaway; serverTime=60.2
+ConnectionDiagnostics utc=19:00:31.957 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=rejoin event=forgotten elapsedMs=74512.214
+ConnectionDiagnostics utc=19:00:31.957 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=disconnect event=requested elapsedMs=74512.749 source=leave
+ConnectionDiagnostics utc=19:00:31.967 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=cleanup event=started elapsedMs=74521.597
+ConnectionDiagnostics utc=19:00:33.062 attempt=8e6b869b9e6a4b50bcf774e6081be214 operation=host stage=cleanup event=completed elapsedMs=75617.332 durationMs=1095.737
+QA cmd host 'R14 F' public max3
+ConnectionDiagnostics utc=19:01:05.308 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=attempt event=started elapsedMs=0.014 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:01:05.310 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=services_auth_wait event=started elapsedMs=0.834 state=ready
+ConnectionDiagnostics utc=19:01:05.310 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=services_auth_wait event=completed elapsedMs=1.323 durationMs=0.489
+ConnectionDiagnostics utc=19:01:05.311 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=sessions_relay_ngo event=started elapsedMs=1.726 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:01:09.668 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=ngo_server event=started elapsedMs=4358.667 source=networkmanager_callback
+ConnectionDiagnostics utc=19:01:09.669 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=ngo_connection event=connected elapsedMs=4360.056 source=networkmanager_callback
+ConnectionDiagnostics utc=19:01:09.670 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=updated elapsedMs=4361.954 held=0
+ConnectionDiagnostics utc=19:01:11.156 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=sessions_relay_ngo event=completed elapsedMs=5846.993 durationMs=5845.267
+ConnectionDiagnostics utc=19:01:11.157 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=lobby_admission event=started elapsedMs=5848.230
+ConnectionDiagnostics utc=19:01:11.159 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=lobby_snapshot event=received elapsedMs=5849.836 durationMs=1.605
+ConnectionDiagnostics utc=19:01:11.160 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=lobby_admission event=completed elapsedMs=5851.134 durationMs=2.904
+ConnectionDiagnostics utc=19:01:11.161 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=attempt event=connected elapsedMs=5852.189 durationMs=5852.189
+ConnectionDiagnostics utc=19:01:11.554 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=recovery_key event=stored elapsedMs=6245.213
+ConnectionDiagnostics utc=19:01:11.938 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=published elapsedMs=6629.049 outside=0 held=0
+QA state 00:01:19.8 status=Connected msg=Connected. code=RNHJ69 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:01:41.505 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=started elapsedMs=36197.139
+ConnectionDiagnostics utc=19:01:41.875 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=accepted elapsedMs=36565.412 durationMs=368.275
+ConnectionDiagnostics utc=19:01:41.884 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_admission event=completed elapsedMs=36574.378
+ConnectionDiagnostics utc=19:01:43.731 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=started elapsedMs=38422.004
+ConnectionDiagnostics utc=19:01:44.062 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=accepted elapsedMs=38752.665 durationMs=330.662
+ConnectionDiagnostics utc=19:01:44.068 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_admission event=completed elapsedMs=38758.908
+ConnectionDiagnostics utc=19:01:54.009 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=transport event=disconnected elapsedMs=48700.911 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=19:01:54.049 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=updated elapsedMs=48739.882 held=1
+ConnectionDiagnostics utc=19:01:54.401 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=host_drops event=saved elapsedMs=49091.781 entries=1
+ConnectionDiagnostics utc=19:01:54.798 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=published elapsedMs=49489.909 outside=0 held=1
+ConnectionDiagnostics utc=19:01:55.950 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=published elapsedMs=50640.691 outside=1 held=1
+QA state 00:01:58.3 status=Connected msg=Connected. code=RNHJ69 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:1  away=Cid:scorer-3  rejoin=False::0 rooms= | lobby=2/3 nptHeld=1 heldSet=MFfkl 
+ConnectionDiagnostics utc=19:02:14.541 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=outsider_removed elapsedMs=69232.626 excess=1
+ConnectionDiagnostics utc=19:02:20.048 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=outsider_removed elapsedMs=74738.713 excess=1
+ConnectionDiagnostics utc=19:02:24.203 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=outsider_removed elapsedMs=78893.973 excess=1
+ConnectionDiagnostics utc=19:03:54.028 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=updated elapsedMs=168718.716 held=0
+ConnectionDiagnostics utc=19:03:54.394 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=held_seats event=published elapsedMs=169085.014 outside=0 held=0
+QA state 00:04:12.9 status=Connected msg=Connected. code=RNHJ69 host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:1  away= rejoin=False::0 rooms= | lobby=2/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:04:35.051 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=started elapsedMs=209742.456
+ConnectionDiagnostics utc=19:04:35.400 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_identity_verification event=accepted elapsedMs=210090.676 durationMs=348.219
+ConnectionDiagnostics utc=19:04:35.407 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=peer_admission event=completed elapsedMs=210098.340
+ConnectionDiagnostics utc=19:04:58.344 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=disconnect event=observed elapsedMs=233034.736 source=client_stopped
+ConnectionDiagnostics utc=19:04:58.344 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=connection_trouble event=marked elapsedMs=233035.561 cause=client_stopped
+ConnectionDiagnostics utc=19:04:58.346 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=host_step_down event=started elapsedMs=233037.079
+ConnectionDiagnostics utc=19:04:58.631 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=cleanup event=started elapsedMs=233321.986
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:05:07.417 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=cleanup_service event=failed elapsedMs=242108.130 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=19:05:07.418 attempt=acda502a9f0e4b5abfc5a13fb4a12d6a operation=host stage=cleanup event=failed elapsedMs=242109.184 durationMs=8787.198
+QA state 00:16:46.7 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 G' public max3
+ConnectionDiagnostics utc=19:17:02.875 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=attempt event=started elapsedMs=0.917 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:17:02.898 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=services_auth_wait event=started elapsedMs=24.071 state=ready
+ConnectionDiagnostics utc=19:17:02.900 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=services_auth_wait event=completed elapsedMs=26.344 durationMs=2.279
+ConnectionDiagnostics utc=19:17:02.900 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=sessions_relay_ngo event=started elapsedMs=27.427 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:17:10.241 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=ngo_server event=started elapsedMs=7366.942 source=networkmanager_callback
+ConnectionDiagnostics utc=19:17:10.243 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=ngo_connection event=connected elapsedMs=7369.540 source=networkmanager_callback
+ConnectionDiagnostics utc=19:17:10.362 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=updated elapsedMs=7488.910 held=0
+ConnectionDiagnostics utc=19:17:11.262 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=sessions_relay_ngo event=completed elapsedMs=8388.500 durationMs=8361.075
+ConnectionDiagnostics utc=19:17:11.265 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=lobby_admission event=started elapsedMs=8390.878
+ConnectionDiagnostics utc=19:17:11.275 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=lobby_snapshot event=received elapsedMs=8401.094 durationMs=10.217
+ConnectionDiagnostics utc=19:17:11.278 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=lobby_admission event=completed elapsedMs=8404.075 durationMs=13.198
+ConnectionDiagnostics utc=19:17:11.279 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=attempt event=connected elapsedMs=8405.355 durationMs=8405.355
+ConnectionDiagnostics utc=19:17:11.758 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=recovery_key event=stored elapsedMs=8884.793
+ConnectionDiagnostics utc=19:17:12.234 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=published elapsedMs=9360.381 outside=0 held=0
+QA state 00:17:12.4 status=Connected msg=Connected. code=HMMHWL host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:17:28.497 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=started elapsedMs=25623.381
+ConnectionDiagnostics utc=19:17:28.811 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=accepted elapsedMs=25937.532 durationMs=314.153
+ConnectionDiagnostics utc=19:17:28.819 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_admission event=completed elapsedMs=25945.220
+ConnectionDiagnostics utc=19:17:30.393 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=started elapsedMs=27520.094
+ConnectionDiagnostics utc=19:17:30.715 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=accepted elapsedMs=27840.385 durationMs=320.291
+ConnectionDiagnostics utc=19:17:30.724 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_admission event=completed elapsedMs=27850.045
+ConnectionDiagnostics utc=19:17:42.646 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=transport event=disconnected elapsedMs=39772.516 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=19:17:42.829 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=updated elapsedMs=39955.334 held=1
+ConnectionDiagnostics utc=19:17:43.010 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=host_drops event=saved elapsedMs=40136.046 entries=1
+ConnectionDiagnostics utc=19:17:43.360 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=published elapsedMs=40485.356 outside=0 held=1
+ConnectionDiagnostics utc=19:17:43.724 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=published elapsedMs=40850.739 outside=1 held=1
+ConnectionDiagnostics utc=19:17:53.862 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=outsider_removed elapsedMs=50987.901 excess=1
+ConnectionDiagnostics utc=19:17:57.111 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=transport event=disconnected elapsedMs=54236.759 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=19:18:26.323 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=published elapsedMs=83449.173 outside=0 held=1
+ConnectionDiagnostics utc=19:18:30.742 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=started elapsedMs=87868.454
+ConnectionDiagnostics utc=19:18:31.058 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_identity_verification event=accepted elapsedMs=88183.834 durationMs=315.381
+ConnectionDiagnostics utc=19:18:31.065 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=peer_admission event=completed elapsedMs=88190.663
+ConnectionDiagnostics utc=19:18:31.201 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=updated elapsedMs=88326.997 held=0
+ConnectionDiagnostics utc=19:18:31.397 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=host_drops event=saved elapsedMs=88523.761 entries=0
+ConnectionDiagnostics utc=19:18:31.766 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=held_seats event=published elapsedMs=88891.855 outside=0 held=0
+QA cmd failing kick start target=MFfkl confirmedRev=20 bans=
+QA kick 00:18:59.8 first removal returned True confirmedRev=21 bans=MFfklDarvkiZSJ1752Ku1d3yTS8f
+QA kick 00:18:59.9 retries returned False confirmedRev=21 bans=MFfklDarvkiZSJ1752Ku1d3yTS8f
+ConnectionDiagnostics utc=19:19:00.122 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=recovery_upload event=failed elapsedMs=117248.679 error=RateLimited_(16429):_Upload_migration_data_failed
+UnityEngine.Debug:LogWarning (object,UnityEngine.Object)
+QA cmd failing kick start target='qa/invalid id' confirmedRev=21 bans=MFfklDarvkiZSJ1752Ku1d3yTS8f
+QA kick 00:19:20.9 first removal returned False confirmedRev=21 bans=MFfklDarvkiZSJ1752Ku1d3yTS8f,qa/invalid id
+ConnectionDiagnostics utc=19:19:21.960 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=member_removal event=retry elapsedMs=139086.389 trigger=automatic retryNumber=1
+ConnectionDiagnostics utc=19:19:22.179 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=member_removal event=failed elapsedMs=139305.439 durationMs=219.059 trigger=automatic retryNumber=1
+ConnectionDiagnostics utc=19:19:24.194 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=member_removal event=retry elapsedMs=141320.819 trigger=automatic retryNumber=2
+ConnectionDiagnostics utc=19:19:24.415 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=member_removal event=failed elapsedMs=141542.022 durationMs=221.209 trigger=automatic retryNumber=2
+QA kick 00:19:24.4 retries returned False confirmedRev=21 bans=MFfklDarvkiZSJ1752Ku1d3yTS8f
+QA ckpt 00:19:37.1 confirmedRev=23 generatedRev=23 storageError= bans=MFfklDarvkiZSJ1752Ku1d3yTS8f
+QA cmd host freeze 230s at 00:19:45.5
+QA woke 00:23:35.5
+ConnectionDiagnostics utc=19:23:35.733 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=connection_trouble event=marked elapsedMs=392859.008 cause=frame_stall
+QA newhost 00:23:37.3 isHost=True restoredBans=MFfklDarvkiZSJ1752Ku1d3yTS8f failedTargetBanned=False cidBanned=True
+ConnectionDiagnostics utc=19:23:37.366 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=recovery_upload event=failed elapsedMs=394492.351 error=Forbidden_(16403):_only_lobby_host_can_get_migration_data
+UnityEngine.Debug:LogWarning (object,UnityEngine.Object)
+QA state 00:23:37.7 status=Connected msg=Player removal failed. Retry: Not Found code=HMMHWL host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:1 Ben:scorer-3:4  away= rejoin=False::0 rooms= | lobby=3/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:23:37.946 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=transport event=failed elapsedMs=395072.343 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=20.7 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+ConnectionDiagnostics utc=19:23:37.963 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=transport event=failed elapsedMs=395089.077 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=19.0 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+ConnectionDiagnostics utc=19:23:38.036 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=disconnect event=observed elapsedMs=395162.263 source=client_stopped
+ConnectionDiagnostics utc=19:23:38.036 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=connection_trouble event=marked elapsedMs=395162.720 cause=client_stopped
+ConnectionDiagnostics utc=19:23:38.038 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=host_step_down event=started elapsedMs=395164.542
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:23:38.436 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=host_step_down event=completed elapsedMs=395561.868
+ConnectionDiagnostics utc=19:24:26.369 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=cleanup event=started elapsedMs=443495.858
+ConnectionDiagnostics utc=19:24:26.371 attempt=af8d05c808454933a5dcd2667211e5a9 operation=host stage=cleanup event=completed elapsedMs=443497.438 durationMs=1.581
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 00:38:59.9 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd host 'R14 H' public max3
+ConnectionDiagnostics utc=19:39:05.449 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=attempt event=started elapsedMs=0.530 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:39:05.462 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=services_auth_wait event=started elapsedMs=14.249 state=ready
+ConnectionDiagnostics utc=19:39:05.464 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=services_auth_wait event=completed elapsedMs=16.151 durationMs=1.910
+ConnectionDiagnostics utc=19:39:05.465 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=sessions_relay_ngo event=started elapsedMs=17.069 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:39:13.219 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=ngo_server event=started elapsedMs=7771.569 source=networkmanager_callback
+ConnectionDiagnostics utc=19:39:13.223 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=ngo_connection event=connected elapsedMs=7774.796 source=networkmanager_callback
+ConnectionDiagnostics utc=19:39:13.343 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=updated elapsedMs=7894.990 held=0
+ConnectionDiagnostics utc=19:39:14.196 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=sessions_relay_ngo event=completed elapsedMs=8747.893 durationMs=8730.824
+ConnectionDiagnostics utc=19:39:14.199 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=lobby_admission event=started elapsedMs=8750.443
+ConnectionDiagnostics utc=19:39:14.209 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=lobby_snapshot event=received elapsedMs=8761.177 durationMs=10.735
+ConnectionDiagnostics utc=19:39:14.212 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=lobby_admission event=completed elapsedMs=8764.260 durationMs=13.817
+ConnectionDiagnostics utc=19:39:14.214 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=attempt event=connected elapsedMs=8765.380 durationMs=8765.380
+ConnectionDiagnostics utc=19:39:14.877 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=recovery_key event=stored elapsedMs=9429.648
+QA state 00:39:15.0 status=Connected msg=Connected. code=RTDNFJ host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:39:15.394 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=published elapsedMs=9946.154 outside=0 held=0
+ConnectionDiagnostics utc=19:39:30.776 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_identity_verification event=started elapsedMs=25329.260
+ConnectionDiagnostics utc=19:39:31.229 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_identity_verification event=accepted elapsedMs=25782.355 durationMs=453.097
+ConnectionDiagnostics utc=19:39:31.239 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_admission event=completed elapsedMs=25791.905
+ConnectionDiagnostics utc=19:39:32.553 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_identity_verification event=started elapsedMs=27104.820
+ConnectionDiagnostics utc=19:39:32.884 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_identity_verification event=accepted elapsedMs=27436.581 durationMs=331.761
+ConnectionDiagnostics utc=19:39:32.891 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=peer_admission event=completed elapsedMs=27442.984
+ConnectionDiagnostics utc=19:39:51.430 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=transport event=disconnected elapsedMs=45981.632 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=19:39:51.786 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=host_drops event=saved elapsedMs=46337.855 entries=1
+ConnectionDiagnostics utc=19:39:51.788 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=updated elapsedMs=46339.631 held=1
+ConnectionDiagnostics utc=19:39:52.138 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=published elapsedMs=46690.048 outside=0 held=1
+ConnectionDiagnostics utc=19:39:52.488 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=published elapsedMs=47039.708 outside=1 held=1
+ConnectionDiagnostics utc=19:40:03.472 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=outsider_removed elapsedMs=58023.625 excess=1
+ConnectionDiagnostics utc=19:40:06.572 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=transport event=disconnected elapsedMs=61124.255 scope=peer code=ClosedByRemote
+ConnectionDiagnostics utc=19:40:38.589 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=outsider_removed elapsedMs=93140.682 excess=1
+ConnectionDiagnostics utc=19:40:38.840 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=transport event=disconnected elapsedMs=93392.576 scope=peer code=ClosedByRemote
+QA cmd host freeze 200s at 00:41:21.0
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA woke 00:44:41.0
+ConnectionDiagnostics utc=19:44:41.465 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=connection_trouble event=marked elapsedMs=336017.109 cause=frame_stall
+ConnectionDiagnostics utc=19:44:41.470 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=updated elapsedMs=336021.384 held=0
+ConnectionDiagnostics utc=19:44:42.384 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=held_seats event=publish_failed elapsedMs=336936.168 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=19:44:42.413 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=recovery_upload event=failed elapsedMs=336964.842 error=LobbyNotFound_(16001):_lobby_not_found
+UnityEngine.Debug:LogWarning (object,UnityEngine.Object)
+ConnectionDiagnostics utc=19:44:43.495 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=transport event=failed elapsedMs=338047.959 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=15.1 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+ConnectionDiagnostics utc=19:44:43.510 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=transport event=failed elapsedMs=338061.755 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=15.0 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+ConnectionDiagnostics utc=19:44:43.569 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=disconnect event=observed elapsedMs=338121.238 source=client_stopped
+ConnectionDiagnostics utc=19:44:43.569 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=connection_trouble event=marked elapsedMs=338121.615 cause=client_stopped
+ConnectionDiagnostics utc=19:44:43.570 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=host_step_down event=started elapsedMs=338122.987
+ConnectionDiagnostics utc=19:44:44.008 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=host_step_down event=room_already_gone elapsedMs=338560.114 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=19:44:44.011 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=host_step_down event=completed elapsedMs=338562.344
+ConnectionDiagnostics utc=19:45:01.935 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=disconnect event=requested elapsedMs=356487.238 source=leave
+ConnectionDiagnostics utc=19:45:01.937 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=cleanup event=started elapsedMs=356489.748
+ConnectionDiagnostics utc=19:45:01.940 attempt=37d9d38c690248fea89b951fceb562ad operation=host stage=cleanup event=completed elapsedMs=356491.483 durationMs=1.735
+QA cmd host 'R14 I' private max4 (clean match)
+ConnectionDiagnostics utc=19:45:03.454 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=attempt event=started elapsedMs=0.012 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:45:03.455 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=services_auth_wait event=started elapsedMs=1.012 state=ready
+ConnectionDiagnostics utc=19:45:03.455 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=services_auth_wait event=completed elapsedMs=1.322 durationMs=0.311
+ConnectionDiagnostics utc=19:45:03.455 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=sessions_relay_ngo event=started elapsedMs=1.561 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:45:07.663 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=ngo_server event=started elapsedMs=4208.601 source=networkmanager_callback
+ConnectionDiagnostics utc=19:45:07.664 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=ngo_connection event=connected elapsedMs=4209.789 source=networkmanager_callback
+ConnectionDiagnostics utc=19:45:07.666 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=held_seats event=updated elapsedMs=4211.538 held=0
+ConnectionDiagnostics utc=19:45:09.021 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=sessions_relay_ngo event=completed elapsedMs=5566.853 durationMs=5565.292
+ConnectionDiagnostics utc=19:45:09.021 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=lobby_admission event=started elapsedMs=5568.028
+ConnectionDiagnostics utc=19:45:09.024 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=lobby_snapshot event=received elapsedMs=5569.620 durationMs=1.592
+ConnectionDiagnostics utc=19:45:09.025 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=lobby_admission event=completed elapsedMs=5570.640 durationMs=2.611
+ConnectionDiagnostics utc=19:45:09.025 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=attempt event=connected elapsedMs=5571.515 durationMs=5571.515
+ConnectionDiagnostics utc=19:45:09.383 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=recovery_key event=stored elapsedMs=5929.035
+ConnectionDiagnostics utc=19:45:09.753 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=held_seats event=published elapsedMs=6298.845 outside=0 held=0
+QA state 00:45:14.4 status=Connected msg=Connected. code=6JMGCF host=True phase=Waiting round=0 epoch=1 players=Hana:scorer-1:0  away= rejoin=False::0 rooms= | lobby=1/4 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:45:30.265 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=started elapsedMs=26811.004
+ConnectionDiagnostics utc=19:45:30.601 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=accepted elapsedMs=27147.488 durationMs=336.484
+ConnectionDiagnostics utc=19:45:30.606 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_admission event=completed elapsedMs=27152.710
+ConnectionDiagnostics utc=19:45:33.102 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=started elapsedMs=29648.941
+ConnectionDiagnostics utc=19:45:33.433 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=accepted elapsedMs=29978.910 durationMs=329.969
+ConnectionDiagnostics utc=19:45:33.439 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_admission event=completed elapsedMs=29985.412
+ConnectionDiagnostics utc=19:45:36.155 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=started elapsedMs=32701.193
+ConnectionDiagnostics utc=19:45:36.488 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_identity_verification event=accepted elapsedMs=33033.895 durationMs=332.702
+ConnectionDiagnostics utc=19:45:36.496 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=peer_admission event=completed elapsedMs=33042.277
+QA cmd settings rounds=2 writing=30 review=10 categories=2; ready
+QA cmd start match (clean)
+QA cmd write+done round=1 letter=O
+QA state 00:47:52.1 status=Connected msg=Connected. code=6JMGCF host=True phase=Review round=1 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:5 Ben:scorer-3:6 Cid:scorer-4:7  away= rejoin=False::0 rooms= | lobby=4/4 nptHeld=0 heldSet=
+QA state 00:48:56.7 status=Connected msg=Connected. code=6JMGCF host=True phase=Review round=1 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:5 Ben:scorer-3:6 Cid:scorer-4:7  away= rejoin=False::0 rooms= | lobby=4/4 nptHeld=0 heldSet=
+QA state 00:49:31.6 status=Connected msg=Connected. code=6JMGCF host=True phase=Review round=1 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:5 Ben:scorer-3:6 Cid:scorer-4:7  away= rejoin=False::0 rooms= | lobby=4/4 nptHeld=0 heldSet=
+QA cmd auto-player installed for Hana
+QA auto write+done round=2 letter=R
+QA auto review done 2:82fb0991f005442e834baaf454d56c26
+QA auto review done 2:72e46800d2584aff8e622bb41a5ab16f
+QA auto review done 2:31cfa11b365d41079d75f4cb636b2bed
+QA auto review done 2:71cefbb195234f488f7fac3159007eaf
+QA auto review done 2:a72c3b01009f42c8ab76bf019c28224d
+QA auto review done 2:2652cc3b1a3b42dfa58feef0056e5f7f
+QA auto write+done round=3 letter=P
+QA state 00:52:00.8 status=Connected msg=Connected. code=6JMGCF host=True phase=Ongoing round=3 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:5 Ben:scorer-3:6 Cid:scorer-4:7  away= rejoin=False::0 rooms= | lobby=4/4 nptHeld=0 heldSet= standings=Hana:scorer-1:120 Cid:scorer-4:120 Ava:scorer-2:120 Ben:scorer-3:120 
+QA auto review done 3:82fb0991f005442e834baaf454d56c26
+QA auto review done 3:72e46800d2584aff8e622bb41a5ab16f
+QA auto review done 3:31cfa11b365d41079d75f4cb636b2bed
+QA auto review done 3:71cefbb195234f488f7fac3159007eaf
+QA auto review done 3:a72c3b01009f42c8ab76bf019c28224d
+QA auto review done 3:2652cc3b1a3b42dfa58feef0056e5f7f
+ConnectionDiagnostics utc=19:52:50.242 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=rejoin event=forgotten elapsedMs=466787.499
+QA state 00:53:04.0 status=Connected msg=Connected. code=6JMGCF host=True phase=FinalStandings round=3 epoch=1 players=Hana:scorer-1:0 Ava:scorer-2:5 Ben:scorer-3:6 Cid:scorer-4:7  away= rejoin=False::0 rooms= | lobby=4/4 nptHeld=0 heldSet= standings=Hana:scorer-1:180 Cid:scorer-4:180 Ava:scorer-2:180 Ben:scorer-3:180 
+ConnectionDiagnostics utc=19:53:25.832 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=disconnect event=observed elapsedMs=502377.586 source=client_stopped
+ConnectionDiagnostics utc=19:53:25.832 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=connection_trouble event=marked elapsedMs=502378.118 cause=client_stopped
+ConnectionDiagnostics utc=19:53:25.833 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=host_step_down event=started elapsedMs=502378.649
+ConnectionDiagnostics utc=19:53:27.014 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=cleanup event=started elapsedMs=503560.414
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:53:31.397 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=cleanup_service event=failed elapsedMs=507943.426 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=19:53:31.398 attempt=dd9c396fe06c4c6683bdec0c573859a1 operation=host stage=cleanup event=failed elapsedMs=507944.774 durationMs=4384.360

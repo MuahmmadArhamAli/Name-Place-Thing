@@ -1,0 +1,414 @@
+ServicesInitializationException: Singleton is not initialized. Please call UnityServices.InitializeAsync() to initialize.
+QA cmd profile Ava id=jv1CEuRt5vmu4PErhFiPSwvtSBWf
+QA cmd join JKWTHH
+ConnectionDiagnostics utc=17:20:24.942 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=attempt event=started elapsedMs=1.147 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=17:20:24.952 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=services_auth_wait event=started elapsedMs=11.386 state=ready
+ConnectionDiagnostics utc=17:20:24.953 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=services_auth_wait event=completed elapsedMs=13.716 durationMs=2.338
+ConnectionDiagnostics utc=17:20:25.751 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=810.851 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=17:20:31.199 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=transport event=connected elapsedMs=6258.566 source=transport_callback
+ConnectionDiagnostics utc=17:20:31.674 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=ngo_connection event=connected elapsedMs=6735.012 source=networkmanager_callback
+ConnectionDiagnostics utc=17:20:32.824 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=7884.536 durationMs=7073.686
+ConnectionDiagnostics utc=17:20:32.827 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=lobby_admission event=started elapsedMs=7886.484
+ConnectionDiagnostics utc=17:20:32.838 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=identity_verification event=requested elapsedMs=7898.168 source=bootstrap
+ConnectionDiagnostics utc=17:20:33.108 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=identity_proof_write event=started elapsedMs=8167.916
+ConnectionDiagnostics utc=17:20:33.459 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8519.088 durationMs=351.173
+ConnectionDiagnostics utc=17:20:34.037 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9097.328 durationMs=1210.845
+ConnectionDiagnostics utc=17:20:34.039 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9098.856 durationMs=1200.690
+ConnectionDiagnostics utc=17:20:34.039 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=lobby_admission event=completed elapsedMs=9099.173 durationMs=1212.690
+ConnectionDiagnostics utc=17:20:34.040 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=attempt event=connected elapsedMs=9099.613 durationMs=9099.613
+ConnectionDiagnostics utc=17:24:40.499 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=transport event=disconnected elapsedMs=255559.465 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=17:24:40.502 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=255562.217 source=client_callback
+ConnectionDiagnostics utc=17:24:40.505 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=disconnect event=observed elapsedMs=255565.105 source=client_callback
+ConnectionDiagnostics utc=17:24:40.506 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=connection_trouble event=marked elapsedMs=255565.620 cause=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=17:24:40.965 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=cleanup event=started elapsedMs=256025.771
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=17:24:44.885 attempt=f198fc8ab1904f5184c42fc3995c6c9c operation=join_by_code stage=cleanup event=completed elapsedMs=259944.746 durationMs=3918.976
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+QA state 22:29:49.3 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join T9QBJ6
+ConnectionDiagnostics utc=17:30:22.278 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=attempt event=started elapsedMs=0.441 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=17:30:22.291 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=services_auth_wait event=started elapsedMs=12.399 state=ready
+ConnectionDiagnostics utc=17:30:22.293 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=services_auth_wait event=completed elapsedMs=14.380 durationMs=1.990
+ConnectionDiagnostics utc=17:30:23.101 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=823.814 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=17:30:28.560 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=transport event=connected elapsedMs=6282.034 source=transport_callback
+ConnectionDiagnostics utc=17:30:29.008 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=ngo_connection event=connected elapsedMs=6730.065 source=networkmanager_callback
+ConnectionDiagnostics utc=17:30:30.152 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=7874.864 durationMs=7051.051
+ConnectionDiagnostics utc=17:30:30.156 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=lobby_admission event=started elapsedMs=7877.368
+ConnectionDiagnostics utc=17:30:30.157 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=identity_verification event=requested elapsedMs=7878.741 source=bootstrap
+ConnectionDiagnostics utc=17:30:30.432 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=identity_proof_write event=started elapsedMs=8153.820
+ConnectionDiagnostics utc=17:30:30.798 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8520.141 durationMs=366.322
+ConnectionDiagnostics utc=17:30:31.407 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9129.243 durationMs=1251.877
+ConnectionDiagnostics utc=17:30:31.409 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9131.387 durationMs=1252.648
+ConnectionDiagnostics utc=17:30:31.409 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=lobby_admission event=completed elapsedMs=9131.821 durationMs=1254.455
+ConnectionDiagnostics utc=17:30:31.410 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=attempt event=connected elapsedMs=9132.309 durationMs=9132.309
+ConnectionDiagnostics utc=17:31:56.441 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=transport event=disconnected elapsedMs=94162.578 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=17:31:56.442 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=94164.425 source=client_callback
+ConnectionDiagnostics utc=17:31:56.446 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=disconnect event=observed elapsedMs=94167.690 source=client_callback
+ConnectionDiagnostics utc=17:31:56.446 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=connection_trouble event=marked elapsedMs=94168.309 cause=client_callback
+ConnectionDiagnostics utc=17:31:56.447 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=relay_recovery_eligibility event=ineligible elapsedMs=94169.037 ngoTransportFailure=False transportTimeout=False relayAllocationInvalid=False attemptHost=False attemptRecovery=False admitted=True attemptFailed=False hasSession=True sessionHost=False hasAllocationId=True hasRemovalReason=False hasServerReason=False
+ConnectionDiagnostics utc=17:31:56.459 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=cleanup event=started elapsedMs=94181.382
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=17:31:57.093 attempt=14d825d6a9a54ca09468f7acc69637de operation=join_by_code stage=cleanup event=completed elapsedMs=94816.187 durationMs=634.807
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 23:22:06.3 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join DMBBQG
+ConnectionDiagnostics utc=18:23:22.562 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=attempt event=started elapsedMs=0.474 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:23:22.576 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=services_auth_wait event=started elapsedMs=13.955 state=ready
+ConnectionDiagnostics utc=18:23:22.578 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=15.689 durationMs=1.743
+ConnectionDiagnostics utc=18:23:23.632 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=1071.134 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:23:29.200 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=transport event=connected elapsedMs=6638.111 source=transport_callback
+ConnectionDiagnostics utc=18:23:29.690 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=ngo_connection event=connected elapsedMs=7128.082 source=networkmanager_callback
+ConnectionDiagnostics utc=18:23:30.859 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=held_seats event=join_checked elapsedMs=8297.992 members=3 held=0 max=3 member=True overCapacity=False
+ConnectionDiagnostics utc=18:23:30.861 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=8299.654 durationMs=7228.521
+ConnectionDiagnostics utc=18:23:30.863 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=lobby_admission event=started elapsedMs=8301.688
+ConnectionDiagnostics utc=18:23:30.864 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=identity_verification event=requested elapsedMs=8302.863 source=bootstrap
+ConnectionDiagnostics utc=18:23:32.040 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=identity_proof_write event=started elapsedMs=9478.625
+ConnectionDiagnostics utc=18:23:32.421 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=9860.290 durationMs=381.666
+ConnectionDiagnostics utc=18:23:32.986 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=10424.166 durationMs=2122.479
+ConnectionDiagnostics utc=18:23:32.987 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=10426.010 durationMs=2123.148
+ConnectionDiagnostics utc=18:23:32.988 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=lobby_admission event=completed elapsedMs=10426.376 durationMs=2124.689
+ConnectionDiagnostics utc=18:23:32.988 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=attempt event=connected elapsedMs=10426.775 durationMs=10426.775
+QA cmd ready
+QA cmd write+done round=1 letter=S
+ConnectionDiagnostics utc=18:28:17.867 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=rejoin event=forgotten elapsedMs=295306.038
+QA cmd leave
+ConnectionDiagnostics utc=18:28:58.085 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=disconnect event=requested elapsedMs=335523.193 source=leave
+ConnectionDiagnostics utc=18:28:58.093 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=cleanup event=started elapsedMs=335531.178
+ConnectionDiagnostics utc=18:28:58.127 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=transport event=disconnected elapsedMs=335565.719 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=18:28:58.129 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=335568.065 source=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=18:28:59.288 attempt=2ba0e991633e431c843acc35e2d26801 operation=join_by_code stage=cleanup event=completed elapsedMs=336725.894 durationMs=1194.717
+QA cmd join GGCM9M
+ConnectionDiagnostics utc=18:29:33.757 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=attempt event=started elapsedMs=0.016 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:29:33.758 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=services_auth_wait event=started elapsedMs=0.858 state=ready
+ConnectionDiagnostics utc=18:29:33.759 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=services_auth_wait event=completed elapsedMs=1.523 durationMs=0.666
+ConnectionDiagnostics utc=18:29:34.097 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=339.689 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:29:37.960 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=4203.421 source=transport_callback
+ConnectionDiagnostics utc=18:29:38.177 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=ngo_connection event=connected elapsedMs=4420.011 source=networkmanager_callback
+ConnectionDiagnostics utc=18:29:38.843 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=join_checked elapsedMs=5087.112 members=4 held=0 max=4 member=True overCapacity=False
+ConnectionDiagnostics utc=18:29:38.846 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=5088.859 durationMs=4749.170
+ConnectionDiagnostics utc=18:29:38.847 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=lobby_admission event=started elapsedMs=5090.506
+ConnectionDiagnostics utc=18:29:38.848 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=identity_verification event=requested elapsedMs=5091.639 source=bootstrap
+ConnectionDiagnostics utc=18:29:39.060 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=identity_proof_write event=started elapsedMs=5303.191
+ConnectionDiagnostics utc=18:29:39.393 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=identity_proof_write event=completed elapsedMs=5636.664 durationMs=333.474
+ConnectionDiagnostics utc=18:29:39.943 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=lobby_snapshot event=received elapsedMs=6186.054 durationMs=1095.548
+ConnectionDiagnostics utc=18:29:39.944 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=6186.455 durationMs=1094.817
+ConnectionDiagnostics utc=18:29:39.944 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=lobby_admission event=completed elapsedMs=6186.820 durationMs=1096.314
+ConnectionDiagnostics utc=18:29:39.944 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=attempt event=connected elapsedMs=6187.190 durationMs=6187.190
+QA cmd ready
+QA cmd ready
+ConnectionDiagnostics utc=18:30:28.087 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=54329.270
+ConnectionDiagnostics utc=18:30:28.088 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=54331.794 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=18:30:28.089 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=54332.199 source=client_callback
+ConnectionDiagnostics utc=18:30:31.620 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=ngo_server event=started elapsedMs=57863.827 source=networkmanager_callback
+ConnectionDiagnostics utc=18:30:32.961 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_migration event=network_rebound elapsedMs=59204.399
+ConnectionDiagnostics utc=18:30:34.926 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=61169.778 source=transport_callback
+ConnectionDiagnostics utc=18:30:34.982 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=61224.943 source=transport_callback
+ConnectionDiagnostics utc=18:30:34.998 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=61241.422 source=transport_callback
+ConnectionDiagnostics utc=18:30:36.286 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=62529.024
+ConnectionDiagnostics utc=18:30:36.351 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=62593.943
+ConnectionDiagnostics utc=18:30:36.612 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=62855.546 durationMs=326.523
+ConnectionDiagnostics utc=18:30:36.628 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_admission event=completed elapsedMs=62871.097
+ConnectionDiagnostics utc=18:30:37.123 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=rate_limited_retry elapsedMs=63366.718 retryNumber=1 delayMs=1485
+ConnectionDiagnostics utc=18:30:38.950 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=65192.858 durationMs=2598.915
+ConnectionDiagnostics utc=18:30:38.951 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_admission event=completed elapsedMs=65194.609
+ConnectionDiagnostics utc=18:30:38.988 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=65231.280 held=1
+ConnectionDiagnostics utc=18:30:39.452 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=65694.715 held=0
+ConnectionDiagnostics utc=18:30:39.818 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=recovery_key event=stored elapsedMs=66061.724
+ConnectionDiagnostics utc=18:30:39.980 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=66223.480 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=18:30:40.080 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=recovery_upload event=failed elapsedMs=66323.346 error=RateLimited_(16429):_Upload_migration_data_failed
+UnityEngine.Debug:LogWarning (object,UnityEngine.Object)
+ConnectionDiagnostics utc=18:30:40.279 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=66522.128 outside=0 held=0
+ConnectionDiagnostics utc=18:30:40.628 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=66872.584 outside=0 held=0
+QA state 23:30:51.1 status=Connected msg=Connected. code=GGCM9M host=True phase=Ongoing round=1 epoch=2 players=Ava:scorer-2:0 Ben:scorer-3:1 Cid:scorer-4:3  away= rejoin=False::0 rooms= | lobby=3/4 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:31:11.929 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=98171.709 source=transport_callback
+ConnectionDiagnostics utc=18:31:13.582 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=99825.325
+ConnectionDiagnostics utc=18:31:13.933 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=100175.822 durationMs=350.497
+ConnectionDiagnostics utc=18:31:13.937 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_admission event=completed elapsedMs=100181.259
+ConnectionDiagnostics utc=18:31:36.464 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=122707.078 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=18:31:36.476 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=122719.369 held=1
+ConnectionDiagnostics utc=18:31:36.865 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_drops event=saved elapsedMs=123108.448 entries=1
+ConnectionDiagnostics utc=18:31:37.264 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=123508.363 outside=0 held=1
+ConnectionDiagnostics utc=18:31:37.633 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=123877.066 outside=1 held=1
+QA state 23:31:41.4 status=Connected msg=Connected. code=GGCM9M host=True phase=Review round=1 epoch=2 players=Ava:scorer-2:0 Ben:scorer-3:1 Hana:scorer-1:4  away=Cid:scorer-4  rejoin=False::0 rooms= | lobby=3/4 nptHeld=1 heldSet=MFfkl 
+ConnectionDiagnostics utc=18:33:36.602 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=242844.516 held=0
+ConnectionDiagnostics utc=18:33:37.068 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=243310.997 outside=0 held=0
+QA state 23:33:39.2 status=Connected msg=Connected. code=GGCM9M host=True phase=Review round=1 epoch=2 players=Ava:scorer-2:0 Ben:scorer-3:1 Hana:scorer-1:4  away= rejoin=False::0 rooms= | lobby=3/4 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=18:34:19.101 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=285344.008 source=transport_callback
+ConnectionDiagnostics utc=18:34:20.777 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=287020.099
+ConnectionDiagnostics utc=18:34:21.093 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=287336.296 durationMs=316.198
+ConnectionDiagnostics utc=18:34:21.098 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_admission event=completed elapsedMs=287341.420
+ConnectionDiagnostics utc=18:34:21.663 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_drops event=saved elapsedMs=287906.108 entries=0
+QA round 23:34:34.8 status=Connected host=True phase=RoundScoreboard round=1 local=0 players=Ava:scorer-2:0 Ben:scorer-3:1 Hana:scorer-1:4 Cid:scorer-4:5  parts=0 1 4dL  standings=Hana:scorer-1:60 Cid:scorer-4:0 Ava:scorer-2:0 Ben:scorer-3:0 
+ConnectionDiagnostics utc=18:35:14.162 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=340405.498 scope=local code=ProtocolTimeout
+ConnectionDiagnostics utc=18:35:14.545 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_drops event=saved elapsedMs=340789.595 entries=1
+ConnectionDiagnostics utc=18:35:14.612 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=340855.859 held=1
+ConnectionDiagnostics utc=18:35:14.997 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=341239.570 outside=0 held=1
+ConnectionDiagnostics utc=18:35:25.862 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=352105.395 outside=1 held=1
+ConnectionDiagnostics utc=18:35:26.597 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=352839.496 outside=0 held=1
+ConnectionDiagnostics utc=18:35:29.561 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=355805.591 source=transport_callback
+ConnectionDiagnostics utc=18:35:31.275 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=started elapsedMs=357518.112
+ConnectionDiagnostics utc=18:35:31.609 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=357851.636 durationMs=333.524
+ConnectionDiagnostics utc=18:35:31.613 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=peer_admission event=completed elapsedMs=357856.110
+ConnectionDiagnostics utc=18:35:31.925 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=updated elapsedMs=358168.183 held=0
+ConnectionDiagnostics utc=18:35:31.991 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_drops event=saved elapsedMs=358234.382 entries=0
+ConnectionDiagnostics utc=18:35:32.390 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=held_seats event=published elapsedMs=358633.764 outside=0 held=0
+QA cmd kick Ben client=6
+ConnectionDiagnostics utc=18:35:59.630 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_drops event=saved elapsedMs=385873.365 entries=1
+QA cmd leave (host, voluntary transfer) phase=Ongoing round=3
+ConnectionDiagnostics utc=18:36:21.622 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=rejoin event=forgotten elapsedMs=407865.064
+ConnectionDiagnostics utc=18:36:22.093 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_transfer event=checkpoint_stored elapsedMs=408337.324 uploads=1 confirmedRevision=61 pausedRevision=60
+ConnectionDiagnostics utc=18:36:22.445 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=408688.380
+ConnectionDiagnostics utc=18:36:22.594 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=408837.018 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=18:36:28.194 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=disconnect event=observed elapsedMs=414436.712 source=client_stopped
+ConnectionDiagnostics utc=18:36:28.195 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=connection_trouble event=marked elapsedMs=414437.294 cause=client_stopped
+ConnectionDiagnostics utc=18:36:30.696 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=connected elapsedMs=416939.144 source=transport_callback
+ConnectionDiagnostics utc=18:36:31.213 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=host_migration event=network_rebound elapsedMs=417456.881
+ConnectionDiagnostics utc=18:36:34.493 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=cleanup event=started elapsedMs=420737.508
+ConnectionDiagnostics utc=18:36:34.496 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=transport event=disconnected elapsedMs=420740.436 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=18:36:34.498 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=420740.833 source=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=18:36:35.167 attempt=502477affae945af99aee4fe6d844e6c operation=join_by_code stage=cleanup event=completed elapsedMs=421410.529 durationMs=673.022
+QA state 23:36:46.0 status=Entry msg=You left the room. Someone else is now the host. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join PJBDJC
+ConnectionDiagnostics utc=18:37:39.502 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=attempt event=started elapsedMs=0.020 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=18:37:39.503 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.491 state=ready
+ConnectionDiagnostics utc=18:37:39.503 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=services_auth_wait event=completed elapsedMs=2.052 durationMs=0.562
+ConnectionDiagnostics utc=18:37:39.837 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=335.778 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=18:37:43.137 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=transport event=connected elapsedMs=3636.159 source=transport_callback
+ConnectionDiagnostics utc=18:37:43.370 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=ngo_connection event=connected elapsedMs=3869.529 source=networkmanager_callback
+ConnectionDiagnostics utc=18:37:44.003 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=held_seats event=join_checked elapsedMs=4502.527 members=3 held=0 max=3 member=True overCapacity=False
+ConnectionDiagnostics utc=18:37:44.005 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=4503.804 durationMs=4168.045
+ConnectionDiagnostics utc=18:37:44.006 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=lobby_admission event=started elapsedMs=4504.986
+ConnectionDiagnostics utc=18:37:44.007 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=identity_verification event=requested elapsedMs=4506.343 source=bootstrap
+ConnectionDiagnostics utc=18:37:44.237 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=identity_proof_write event=started elapsedMs=4735.965
+ConnectionDiagnostics utc=18:37:44.572 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=identity_proof_write event=completed elapsedMs=5070.930 durationMs=334.965
+ConnectionDiagnostics utc=18:37:45.132 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=lobby_snapshot event=received elapsedMs=5631.030 durationMs=1126.044
+ConnectionDiagnostics utc=18:37:45.133 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=5631.646 durationMs=1125.304
+ConnectionDiagnostics utc=18:37:45.133 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=lobby_admission event=completed elapsedMs=5632.091 durationMs=1127.105
+ConnectionDiagnostics utc=18:37:45.134 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=attempt event=connected elapsedMs=5632.579 durationMs=5632.579
+ConnectionDiagnostics utc=18:38:40.414 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=transport event=disconnected elapsedMs=60913.175 scope=local code=TransportShutdown
+ConnectionDiagnostics utc=18:38:40.414 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=60913.634 source=client_callback
+ConnectionDiagnostics utc=18:38:40.415 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=disconnect event=observed elapsedMs=60913.944 source=client_callback
+ConnectionDiagnostics utc=18:38:40.415 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=connection_trouble event=marked elapsedMs=60914.193 cause=client_callback
+ConnectionDiagnostics utc=18:38:40.416 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=relay_recovery_eligibility event=ineligible elapsedMs=60914.570 ngoTransportFailure=False transportTimeout=False relayAllocationInvalid=False attemptHost=False attemptRecovery=False admitted=True attemptFailed=False hasSession=True sessionHost=False hasAllocationId=True hasRemovalReason=False hasServerReason=False
+ConnectionDiagnostics utc=18:38:40.420 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=cleanup event=started elapsedMs=60918.782
+ConnectionDiagnostics utc=18:38:43.593 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=cleanup_service event=failed elapsedMs=64092.183 errorType=ObjectDisposedException
+ConnectionDiagnostics utc=18:38:43.594 attempt=ef64426c5c3a4aef93370cc1c09b9acc operation=join_by_code stage=cleanup event=failed elapsedMs=64093.866 durationMs=3175.084
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+error CS2001: Source file 'D:\Projects\Name_Place_Thing\Library\VP\mppm02b68f35\Assets/QaDriver/Editor/QaDriver.cs' could not be found.
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 23:59:00.3 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join RNHJ69
+ConnectionDiagnostics utc=19:01:32.275 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=attempt event=started elapsedMs=0.710 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:01:32.290 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=services_auth_wait event=started elapsedMs=15.654 state=ready
+ConnectionDiagnostics utc=19:01:32.292 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=17.964 durationMs=2.318
+ConnectionDiagnostics utc=19:01:33.345 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=1071.031 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:01:39.163 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=transport event=connected elapsedMs=6888.768 source=transport_callback
+ConnectionDiagnostics utc=19:01:39.588 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=ngo_connection event=connected elapsedMs=7313.059 source=networkmanager_callback
+ConnectionDiagnostics utc=19:01:40.740 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=held_seats event=join_checked elapsedMs=8465.753 members=3 held=0 max=3 member=True overCapacity=False
+ConnectionDiagnostics utc=19:01:40.743 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=8467.792 durationMs=7396.762
+ConnectionDiagnostics utc=19:01:40.744 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=lobby_admission event=started elapsedMs=8470.456
+ConnectionDiagnostics utc=19:01:40.747 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=identity_verification event=requested elapsedMs=8472.078 source=bootstrap
+ConnectionDiagnostics utc=19:01:41.003 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=identity_proof_write event=started elapsedMs=8729.557
+ConnectionDiagnostics utc=19:01:41.390 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=9115.397 durationMs=385.841
+ConnectionDiagnostics utc=19:01:42.004 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9730.232 durationMs=1259.776
+ConnectionDiagnostics utc=19:01:42.006 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9732.556 durationMs=1260.480
+ConnectionDiagnostics utc=19:01:42.008 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=lobby_admission event=completed elapsedMs=9733.223 durationMs=1262.768
+ConnectionDiagnostics utc=19:01:42.008 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=attempt event=connected elapsedMs=9734.111 durationMs=9734.111
+ConnectionDiagnostics utc=19:04:58.450 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=transport event=disconnected elapsedMs=206175.686 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=19:04:58.453 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=206178.646 source=client_callback
+ConnectionDiagnostics utc=19:04:58.457 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=disconnect event=observed elapsedMs=206182.198 source=client_callback
+ConnectionDiagnostics utc=19:04:58.457 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=connection_trouble event=marked elapsedMs=206182.714 cause=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:04:58.894 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=cleanup event=started elapsedMs=206618.840
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:05:02.574 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=cleanup_service event=failed elapsedMs=210299.870 errorType=ObjectDisposedException
+ConnectionDiagnostics utc=19:05:02.576 attempt=8e7ff864defd4d9b8c8561ee0cfe8338 operation=join_by_code stage=cleanup event=failed elapsedMs=210301.721 durationMs=3682.882
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 00:16:51.1 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join HMMHWL
+ConnectionDiagnostics utc=19:17:19.598 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=attempt event=started elapsedMs=0.623 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:17:19.614 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=services_auth_wait event=started elapsedMs=14.964 state=ready
+ConnectionDiagnostics utc=19:17:19.616 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=16.898 durationMs=1.942
+ConnectionDiagnostics utc=19:17:20.395 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=797.810 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:17:26.261 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=transport event=connected elapsedMs=6662.441 source=transport_callback
+ConnectionDiagnostics utc=19:17:26.677 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=ngo_connection event=connected elapsedMs=7079.258 source=networkmanager_callback
+ConnectionDiagnostics utc=19:17:27.757 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=held_seats event=join_checked elapsedMs=8158.572 members=3 held=0 max=3 member=True overCapacity=False
+ConnectionDiagnostics utc=19:17:27.758 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=8160.276 durationMs=7362.468
+ConnectionDiagnostics utc=19:17:27.761 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=lobby_admission event=started elapsedMs=8162.259
+ConnectionDiagnostics utc=19:17:27.761 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=identity_verification event=requested elapsedMs=8163.727 source=bootstrap
+ConnectionDiagnostics utc=19:17:28.020 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=identity_proof_write event=started elapsedMs=8421.431
+ConnectionDiagnostics utc=19:17:28.387 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8788.028 durationMs=366.598
+ConnectionDiagnostics utc=19:17:28.951 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9352.108 durationMs=1189.849
+ConnectionDiagnostics utc=19:17:28.953 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9353.666 durationMs=1189.941
+ConnectionDiagnostics utc=19:17:28.953 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=lobby_admission event=completed elapsedMs=9354.099 durationMs=1191.840
+ConnectionDiagnostics utc=19:17:28.954 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=attempt event=connected elapsedMs=9354.716 durationMs=9354.716
+ConnectionDiagnostics utc=19:20:13.994 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=transport event=disconnected elapsedMs=174395.517 scope=local code=ProtocolTimeout
+ConnectionDiagnostics utc=19:20:13.997 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=174398.479 source=client_callback
+ConnectionDiagnostics utc=19:20:14.001 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=disconnect event=observed elapsedMs=174402.594 source=client_callback
+ConnectionDiagnostics utc=19:20:14.002 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=connection_trouble event=marked elapsedMs=174403.163 cause=client_callback
+ConnectionDiagnostics utc=19:20:14.002 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=host_loss event=check_started elapsedMs=174403.708
+ConnectionDiagnostics utc=19:20:14.934 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=host_loss event=confirmed_by_peer elapsedMs=175335.433
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:20:19.384 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=179785.183
+ConnectionDiagnostics utc=19:20:22.985 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=ngo_server event=started elapsedMs=183386.365 source=networkmanager_callback
+ConnectionDiagnostics utc=19:20:24.359 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=184761.018
+ConnectionDiagnostics utc=19:20:26.294 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=transport event=connected elapsedMs=186695.547 source=transport_callback
+ConnectionDiagnostics utc=19:20:27.659 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=188061.341
+ConnectionDiagnostics utc=19:20:28.022 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=188423.797 durationMs=362.458
+ConnectionDiagnostics utc=19:20:28.024 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=peer_admission event=completed elapsedMs=188425.907
+ConnectionDiagnostics utc=19:20:28.047 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=held_seats event=updated elapsedMs=188447.950 held=0
+ConnectionDiagnostics utc=19:20:28.423 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=recovery_key event=stored elapsedMs=188825.563
+ConnectionDiagnostics utc=19:20:28.852 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=held_seats event=published elapsedMs=189253.528 outside=0 held=0
+QA newhost 00:23:49.3 me=Ava isHost=True restoredBans=MFfklDarvkiZSJ1752Ku1d3yTS8f failedTargetBanned=False cidBanned=True
+QA state 00:23:49.3 status=Connected msg=Connected. code=HMMHWL host=True phase=Waiting round=0 epoch=2 players=Ava:scorer-2:0 Ben:scorer-3:1  away= rejoin=False::0 rooms= | lobby=2/3 nptHeld=0 heldSet=
+ConnectionDiagnostics utc=19:24:26.669 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=disconnect event=observed elapsedMs=427070.616 source=client_stopped
+ConnectionDiagnostics utc=19:24:26.670 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=connection_trouble event=marked elapsedMs=427071.067 cause=client_stopped
+ConnectionDiagnostics utc=19:24:26.670 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=host_step_down event=started elapsedMs=427071.681
+ConnectionDiagnostics utc=19:24:26.761 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=cleanup event=started elapsedMs=427162.747
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:24:33.038 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=cleanup_service event=failed elapsedMs=433439.582 errorType=SessionException sessionError=SessionNotFound
+ConnectionDiagnostics utc=19:24:33.040 attempt=89b78a086ecd41c0a29be6c0cf8534f3 operation=join_by_code stage=cleanup event=failed elapsedMs=433441.259 durationMs=6278.514
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+UnityEngine.Debug:LogWarning (object)
+QA state 00:38:18.7 status=Entry msg=Create a room, browse public rooms, or enter a private code. code= host=False phase=Waiting round=0 epoch=1 players= away= rejoin=False::0 rooms=
+QA cmd join RTDNFJ
+ConnectionDiagnostics utc=19:39:22.066 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=attempt event=started elapsedMs=0.899 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:39:22.081 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=services_auth_wait event=started elapsedMs=15.346 state=ready
+ConnectionDiagnostics utc=19:39:22.083 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=17.340 durationMs=2.000
+ConnectionDiagnostics utc=19:39:22.862 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=796.609 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:39:28.487 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=transport event=connected elapsedMs=6421.245 source=transport_callback
+ConnectionDiagnostics utc=19:39:28.925 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=ngo_connection event=connected elapsedMs=6860.459 source=networkmanager_callback
+ConnectionDiagnostics utc=19:39:30.020 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=held_seats event=join_checked elapsedMs=7955.614 members=3 held=0 max=3 member=True overCapacity=False
+ConnectionDiagnostics utc=19:39:30.023 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=7957.568 durationMs=7160.960
+ConnectionDiagnostics utc=19:39:30.025 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=lobby_admission event=started elapsedMs=7959.743
+ConnectionDiagnostics utc=19:39:30.026 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=identity_verification event=requested elapsedMs=7960.800 source=bootstrap
+ConnectionDiagnostics utc=19:39:30.301 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=identity_proof_write event=started elapsedMs=8235.638
+ConnectionDiagnostics utc=19:39:30.651 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8585.870 durationMs=350.234
+ConnectionDiagnostics utc=19:39:31.365 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9299.179 durationMs=1339.437
+ConnectionDiagnostics utc=19:39:31.366 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9301.288 durationMs=1340.489
+ConnectionDiagnostics utc=19:39:31.367 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=lobby_admission event=completed elapsedMs=9301.859 durationMs=1342.117
+ConnectionDiagnostics utc=19:39:31.368 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=attempt event=connected elapsedMs=9302.437 durationMs=9302.437
+ConnectionDiagnostics utc=19:41:33.784 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=transport event=disconnected elapsedMs=131719.039 scope=local code=ProtocolTimeout
+ConnectionDiagnostics utc=19:41:33.787 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=131721.901 source=client_callback
+ConnectionDiagnostics utc=19:41:33.791 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=disconnect event=observed elapsedMs=131726.061 source=client_callback
+ConnectionDiagnostics utc=19:41:33.791 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=connection_trouble event=marked elapsedMs=131726.553 cause=client_callback
+ConnectionDiagnostics utc=19:41:33.791 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=host_loss event=check_started elapsedMs=131727.019
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:41:45.387 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=143322.415
+ConnectionDiagnostics utc=19:41:46.414 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=host_loss event=not_confirmed elapsedMs=144348.799
+ConnectionDiagnostics utc=19:41:48.979 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=ngo_server event=started elapsedMs=146914.624 source=networkmanager_callback
+ConnectionDiagnostics utc=19:41:50.322 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=148256.124
+ConnectionDiagnostics utc=19:41:50.436 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=held_seats event=updated elapsedMs=148370.157 held=2
+ConnectionDiagnostics utc=19:41:50.963 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=recovery_key event=stored elapsedMs=148897.423
+ConnectionDiagnostics utc=19:41:51.324 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=held_seats event=published elapsedMs=149258.825 outside=1 held=2
+ConnectionDiagnostics utc=19:42:43.316 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=held_seats event=updated elapsedMs=201250.418 held=1
+ConnectionDiagnostics utc=19:42:43.647 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=held_seats event=published elapsedMs=201582.957 outside=0 held=1
+QA state 00:43:05.4 status=Connected msg=Connected. code=RTDNFJ host=True phase=Waiting round=0 epoch=2 players=Ava:scorer-2:0  away=Hana:scorer-1  rejoin=False::0 rooms= | lobby=2/3 nptHeld=0 heldSet=CVGWL 
+QA cmd leave
+ConnectionDiagnostics utc=19:43:14.018 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=rejoin event=forgotten elapsedMs=231952.925
+ConnectionDiagnostics utc=19:43:14.018 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=disconnect event=requested elapsedMs=231953.427 source=leave
+ConnectionDiagnostics utc=19:43:14.026 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=cleanup event=started elapsedMs=231961.101
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:43:15.053 attempt=500a5720957046a49a7090b0bd37ef73 operation=join_by_code stage=cleanup event=completed elapsedMs=232987.127 durationMs=1026.028
+QA cmd join 6JMGCF (clean match)
+ConnectionDiagnostics utc=19:45:24.020 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=attempt event=started elapsedMs=0.017 trigger=user protocol=DTLS
+ConnectionDiagnostics utc=19:45:24.021 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=services_auth_wait event=started elapsedMs=1.218 state=ready
+ConnectionDiagnostics utc=19:45:24.022 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=1.730 durationMs=0.513
+ConnectionDiagnostics utc=19:45:24.782 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=761.782 relaySubsteps=unobservable sdkRetries=unobservable
+ConnectionDiagnostics utc=19:45:28.681 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=transport event=connected elapsedMs=4661.137 source=transport_callback
+ConnectionDiagnostics utc=19:45:28.915 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=ngo_connection event=connected elapsedMs=4894.991 source=networkmanager_callback
+ConnectionDiagnostics utc=19:45:29.551 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=held_seats event=join_checked elapsedMs=5530.801 members=3 held=0 max=4 member=True overCapacity=False
+ConnectionDiagnostics utc=19:45:29.552 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=5531.899 durationMs=4770.117
+ConnectionDiagnostics utc=19:45:29.554 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=lobby_admission event=started elapsedMs=5532.999
+ConnectionDiagnostics utc=19:45:29.555 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=identity_verification event=requested elapsedMs=5534.211 source=bootstrap
+ConnectionDiagnostics utc=19:45:29.798 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=identity_proof_write event=started elapsedMs=5778.367
+ConnectionDiagnostics utc=19:45:30.148 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=6127.382 durationMs=349.016
+ConnectionDiagnostics utc=19:45:30.731 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=6710.789 durationMs=1177.789
+ConnectionDiagnostics utc=19:45:30.731 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=6711.172 durationMs=1176.961
+ConnectionDiagnostics utc=19:45:30.732 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=lobby_admission event=completed elapsedMs=6711.621 durationMs=1178.622
+ConnectionDiagnostics utc=19:45:30.732 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=attempt event=connected elapsedMs=6711.930 durationMs=6711.930
+QA cmd ready
+QA cmd write+done round=1 letter=O
+QA cmd auto-player installed for Ava
+QA auto write+done round=2 letter=R
+QA auto review done 2:82fb0991f005442e834baaf454d56c26
+QA auto review done 2:72e46800d2584aff8e622bb41a5ab16f
+QA auto review done 2:31cfa11b365d41079d75f4cb636b2bed
+QA auto review done 2:71cefbb195234f488f7fac3159007eaf
+QA auto review done 2:a72c3b01009f42c8ab76bf019c28224d
+QA auto review done 2:2652cc3b1a3b42dfa58feef0056e5f7f
+QA auto write+done round=3 letter=P
+QA auto review done 3:82fb0991f005442e834baaf454d56c26
+QA auto review done 3:72e46800d2584aff8e622bb41a5ab16f
+QA auto review done 3:31cfa11b365d41079d75f4cb636b2bed
+QA auto review done 3:71cefbb195234f488f7fac3159007eaf
+QA auto review done 3:a72c3b01009f42c8ab76bf019c28224d
+QA auto review done 3:2652cc3b1a3b42dfa58feef0056e5f7f
+ConnectionDiagnostics utc=19:52:50.383 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=rejoin event=forgotten elapsedMs=446363.152
+ConnectionDiagnostics utc=19:53:25.956 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=transport event=disconnected elapsedMs=481935.055 scope=local code=ClosedByRemote
+ConnectionDiagnostics utc=19:53:25.956 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=481935.467 source=client_callback
+ConnectionDiagnostics utc=19:53:25.956 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=disconnect event=observed elapsedMs=481935.713 source=client_callback
+ConnectionDiagnostics utc=19:53:25.956 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=connection_trouble event=marked elapsedMs=481935.922 cause=client_callback
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:53:27.066 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=cleanup event=started elapsedMs=483045.793
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+Unity.Services.Multiplayer.Logger:LogWarning (object,UnityEngine.Object) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:38)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,UnityEngine.Object,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:48)
+Unity.Services.Multiplayer.Logger:LogCallWarning (string,string,string) (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Utils/Logger.cs:43)
+ConnectionDiagnostics utc=19:53:31.277 attempt=d23fe6bb756b4e4ba250f5a003e79468 operation=join_by_code stage=cleanup event=completed elapsedMs=487256.824 durationMs=4211.031
