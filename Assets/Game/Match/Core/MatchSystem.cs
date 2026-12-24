@@ -113,7 +113,9 @@ namespace NamePlaceThing.Match
                 ClearModeration();
                 _roundReturnSlots.Clear();
                 _matchPlayers.Clear();
+                // Server time starts again at 0 in every room and on every new host.
                 _reportedHeldSeats = null;
+                _nextHeldSeatsReport = 0;
                 _hostLeavingVoluntarily = false;
                 _previousHostLeftVoluntarily = false;
                 _admittedIdentities.Clear();
@@ -1815,6 +1817,7 @@ namespace NamePlaceThing.Match
             // Checkpoints from before request 14 have no flag: the previous host is treated as dropped.
             _previousHostLeftVoluntarily = state["SourceHostLeaving"] != null && RecoveryJson.Read<bool>(state, "SourceHostLeaving");
             _reportedHeldSeats = null;
+            _nextHeldSeatsReport = 0;
             _notifiedLockedRound = RecoveryJson.Read<int>(state, "NotifiedLockedRound");
             _roundResultPublished = RecoveryJson.Read<bool>(state, "ResultPublished");
             RecoveryJson.Replace(_joinOrder, RecoveryJson.Read<Dictionary<string, long>>(state, "JoinOrder"));
