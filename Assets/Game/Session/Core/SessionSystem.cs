@@ -511,8 +511,7 @@ namespace NamePlaceThing.Session
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
                 var hostUnreachable = options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
-                // An unclassified service failure (seen: the Lobby events connection, code 23000) passes on retry.
-                var transientJoinFailure = options == null && exception is SessionException { Error: SessionError.Unknown };
+                var transientJoinFailure = options == null && IsLobbyEventsFailure(exception);
                 if ((hostUnreachable || transientJoinFailure) && retryableJoin)
                 {
                     _lastJoinRetryable = true;
@@ -539,6 +538,12 @@ namespace NamePlaceThing.Session
         private static bool IsHostNetworkUnreachable(Exception exception) =>
             exception is SessionException { Error: SessionError.NetworkSetupFailed } ||
             exception is SessionException { Error: SessionError.NetworkManagerStartFailed };
+
+        // The SDK's Lobby events connection can fail once (code 23000) and pass on retry. It reaches the game only as
+        // SessionError.Unknown with the service message, the same error as a malformed code, so the message decides.
+        private static bool IsLobbyEventsFailure(Exception exception) =>
+            exception is SessionException { Error: SessionError.Unknown } sessionException &&
+            sessionException.Message.IndexOf("for events", StringComparison.OrdinalIgnoreCase) >= 0;
 
         private static string DescribeConnectFailure(Exception exception, bool hosting, bool byRoomId, bool hostUnreachable,
             bool transientJoinFailure)
