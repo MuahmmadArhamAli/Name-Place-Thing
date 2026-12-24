@@ -1998,13 +1998,21 @@ namespace NamePlaceThing.Session
             _heldToPublish = null;
         }
 
-        // A joiner whose own seat is held is a returning player, never one too many.
+        // A joiner whose own seat is held is a returning player, never one too many. The host removes an outsider
+        // within about a second, often before the SDK hands the joined room back; this player then no longer counts
+        // among the members, so it is added back to tell whether its join went over the cap.
         private bool IsJoinOverCapacity(ISession session)
         {
+            var identity = LocalPlayerIdentity;
             var heldIds = ReadProperty(session.Properties, HELD_IDS_KEY);
-            if (!string.IsNullOrEmpty(heldIds) && Array.IndexOf(heldIds.Split(','), LocalPlayerIdentity) >= 0) return false;
+            if (!string.IsNullOrEmpty(heldIds) && Array.IndexOf(heldIds.Split(','), identity) >= 0) return false;
             var held = RoomCapacity.ParseHeld(ReadProperty(session.Properties, HELD_KEY));
-            return RoomCapacity.CountExcessMembers(session.PlayerCount, held, session.MaxPlayers) > 0;
+            var member = session.HasPlayer(identity);
+            var members = member ? session.PlayerCount : session.PlayerCount + 1;
+            var overCapacity = RoomCapacity.CountExcessMembers(members, held, session.MaxPlayers) > 0;
+            CurrentAttempt?.Record("held_seats", "join_checked", detail: FormattableString.Invariant(
+                $" members={members} held={held} max={session.MaxPlayers} member={member} overCapacity={overCapacity}"));
+            return overCapacity;
         }
 
         private void OnSessionMembersChanged(string playerId) { EvaluateHeldSeats(); }
