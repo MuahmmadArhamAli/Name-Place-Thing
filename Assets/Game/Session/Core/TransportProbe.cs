@@ -10,6 +10,7 @@ using UnityEngine;
 namespace NamePlaceThing.Session
 {
     // Connection diagnostics: two-way 1 Hz probes, silence gaps, Relay status and receive volume, all with UTC stamps.
+    // Runs only in the Editor and in development builds; release builds send no probes and log nothing.
     internal sealed class TransportProbe
     {
         private const string MESSAGE_NAME = "npt.transportProbe";
@@ -21,6 +22,7 @@ namespace NamePlaceThing.Session
         private readonly HashSet<ulong> _silentPeers = new();
         private NetworkManager _networkManager;
         private UnityTransport _transport;
+        private bool _enabled;
         private bool _registered;
         private uint _sequence;
         private double _nextProbe;
@@ -34,6 +36,8 @@ namespace NamePlaceThing.Session
 
         public void Initialize(NetworkManager networkManager)
         {
+            // Debug.isDebugBuild is true in the Editor and in development players.
+            _enabled = Debug.isDebugBuild;
             _networkManager = networkManager;
             _transport = networkManager.NetworkConfig.NetworkTransport as UnityTransport;
         }
@@ -41,6 +45,7 @@ namespace NamePlaceThing.Session
         #region Lifecycle
         public void Tick()
         {
+            if (!_enabled) return;
             if (_networkManager == null || !_networkManager.IsListening || _networkManager.ShutdownInProgress)
             {
                 if (_registered) Stop();
@@ -149,6 +154,7 @@ namespace NamePlaceThing.Session
 
         public void ForgetPeer(ulong clientId)
         {
+            if (!_enabled) return;
             if (_silentPeers.Remove(clientId) || _lastHeard.ContainsKey(clientId))
                 Log("peer_removed", " peer=" + clientId.ToString(CultureInfo.InvariantCulture));
             _lastHeard.Remove(clientId);
@@ -180,6 +186,7 @@ namespace NamePlaceThing.Session
 
         public void RecordReceived(int bytes)
         {
+            if (!_enabled) return;
             _secondBytes += bytes;
             _secondEvents++;
         }

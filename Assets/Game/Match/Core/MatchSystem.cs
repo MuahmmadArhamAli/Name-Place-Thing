@@ -21,8 +21,6 @@ namespace NamePlaceThing.Match
         private bool _recoveryPaused;
         private double _recoveryPausedAt;
         private Dictionary<ulong, string> _savedAdmissions;
-        private readonly HashSet<string> _formerHosts = new(StringComparer.Ordinal);
-        private const string FORMER_HOST_SUFFIX = ":after-host";
         private long _minimumEpoch = 1;
         private double _nextRecoveryIdentityRequest;
         private const int MAX_SETTINGS_JSON_LENGTH = 20000;
@@ -39,7 +37,9 @@ namespace NamePlaceThing.Match
         private int _maximumPlayers = 2;
         private readonly HashSet<ulong> _pendingKicks = new();
         private readonly Dictionary<string, RoundReturnSlot> _roundReturnSlots = new(StringComparer.Ordinal);
-        private const double ROUND_RETURN_SECONDS = 20;
+        // Matches the client's own return window (SessionSystem.CLIENT_RETURN_SECONDS), so a player who gets back in
+        // time also gets back into the current round.
+        private const double ROUND_RETURN_SECONDS = 60;
         private TaskCompletionSource<bool> _leaveConfirmation;
         private readonly Dictionary<ulong, string> _admittedIdentities = new();
         private readonly Dictionary<ulong, string> _identityChallenges = new();
@@ -74,7 +74,6 @@ namespace NamePlaceThing.Match
             {
                 _recoveryPaused = _handler.IsStartingRecoveredAuthority;
                 _savedAdmissions = null;
-                _formerHosts.Clear();
                 _joinOrder.Clear();
                 _chat = new ChatSystem();
                 _history = new HistorySystem();
@@ -203,32 +202,66 @@ namespace NamePlaceThing.Match
 
         private void RememberRoundSlot(ulong clientId, string identity, double now)
         {
-            if (_snapshot.Phase == MatchPhase.Ongoing && _roundRules.HasParticipant(clientId))
+            if (TryCreateRoundSlot(clientId, now + ROUND_RETURN_SECONDS, out var slot)) _roundReturnSlots[identity] = slot;
+        }
+
+        // A writing participant keeps its lock and Writing Done (M1); a reviewer keeps its review eligibility.
+        private bool TryCreateRoundSlot(ulong clientId, double deadline, out RoundReturnSlot slot)
+        {
+            slot = default;
+            if (_snapshot.Phase == MatchPhase.Ongoing && _roundRules != null &&
+                _roundRules.TryGetReturnState(clientId, out var locked, out var done, out var doneAt))
             {
-                _roundReturnSlots[identity] = new RoundReturnSlot(clientId, _snapshot.CurrentRound,
-                    _snapshot.Phase, null, now + ROUND_RETURN_SECONDS, _roundRules.HasWritingLock(clientId));
+                slot = new RoundReturnSlot(clientId, _snapshot.CurrentRound, _snapshot.Phase, null, deadline, locked, done, doneAt);
+                return true;
             }
-            else if (_snapshot.Phase == MatchPhase.Review && _review.HasParticipant(clientId))
+            if (_snapshot.Phase == MatchPhase.Review && _review != null && _review.HasParticipant(clientId))
             {
-                _roundReturnSlots[identity] = new RoundReturnSlot(clientId, _snapshot.CurrentRound,
-                    _snapshot.Phase, _review.OpenCategoryId, now + ROUND_RETURN_SECONDS, false);
+                slot = new RoundReturnSlot(clientId, _snapshot.CurrentRound, _snapshot.Phase, _review.OpenCategoryId,
+                    deadline, false, false, 0);
+                return true;
             }
+            return false;
         }
 
         private void RestoreRoundSlot(ulong clientId, string identity, double now)
         {
             if (!_roundReturnSlots.Remove(identity, out var slot) || now >= slot.Deadline ||
-                slot.Round != _snapshot.CurrentRound || slot.Phase != _snapshot.Phase ||
+                slot.Round != _snapshot.CurrentRound ||
                 !_roundParticipantIdentities.TryGetValue(slot.ClientId, out var original) || identity != original) return;
 
-            var restored = slot.Phase == MatchPhase.Ongoing
-                ? _roundRules.RestoreParticipant(slot.Round, slot.ClientId, clientId, identity, slot.WritingLocked, now)
-                : _review.RestoreParticipant(slot.Round, slot.CategoryId, clientId, identity, now);
+            var restored = false;
+            if (slot.Phase == MatchPhase.Ongoing && _snapshot.Phase == MatchPhase.Ongoing)
+                restored = _roundRules.RestoreParticipant(slot.Round, slot.ClientId, clientId, identity,
+                    slot.WritingLocked, slot.WritingDone, slot.DoneAt, now);
+            // A writer who returns once review has started reviews the rest of its round, like a reviewer who dropped.
+            else if (_snapshot.Phase == MatchPhase.Review && _review != null)
+                restored = _review.RestoreParticipant(slot.Round, clientId, identity, now);
             if (!restored) return;
             _roundParticipantIdentities.Remove(slot.ClientId);
             _roundParticipantIdentities.Add(clientId, identity);
             SynchronizeRound();
-            if (slot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
+            if (_snapshot.Phase == MatchPhase.Review) _snapshot.Review = SnapshotReview();
+        }
+
+        // Seats held for players who dropped mid-round and may still return (M5).
+        private int CountReservedSeats(string joiningIdentity, double now)
+        {
+            var reserved = 0;
+            foreach (var pair in _roundReturnSlots)
+            {
+                if (pair.Key == joiningIdentity || now >= pair.Value.Deadline) continue;
+                if (IsAdmittedIdentity(pair.Key)) continue;
+                reserved++;
+            }
+            return reserved;
+        }
+
+        private bool IsAdmittedIdentity(string identity)
+        {
+            foreach (var admitted in _admittedIdentities.Values)
+                if (string.Equals(admitted, identity, StringComparison.Ordinal)) return true;
+            return false;
         }
 
         public void AdmitHost()
@@ -238,14 +271,16 @@ namespace NamePlaceThing.Match
             if (AddPlayer(host)) PublishAdmission(host);
         }
 
+        // Every player, a former host included, keeps one identity for the whole room: a returning player gets its
+        // scorer key and points back (request 13). Kicked identities never get here: the session refuses them.
         private bool AddPlayer(ulong clientId)
         {
-            if (_admittedIdentities.ContainsKey(clientId) || _pendingKicks.Contains(clientId) ||
-                _snapshot.Players.Length >= _maximumPlayers || _handler == null ||
+            if (_admittedIdentities.ContainsKey(clientId) || _pendingKicks.Contains(clientId) || _handler == null ||
                 !_handler.TryGetPlayerIdentity(clientId, out var identity) || string.IsNullOrEmpty(identity)) return false;
-            identity = GameplayIdentity(identity);
-            foreach (var admitted in _admittedIdentities.Values)
-                if (string.Equals(admitted, identity, StringComparison.Ordinal)) return false;
+            if (IsAdmittedIdentity(identity)) return false;
+            var seatsTaken = _snapshot.Players.Length;
+            if (!_recoveryPaused) seatsTaken += CountReservedSeats(identity, ServerTime);
+            if (seatsTaken >= _maximumPlayers) return false;
 
             var isHost = clientId == Unity.Netcode.NetworkManager.ServerClientId;
             if (!_publicScorerKeys.TryGetValue(identity, out var playerKey))
@@ -275,7 +310,7 @@ namespace NamePlaceThing.Match
             identity = null;
             if (!IsSpawned || !IsServer || _recoveryPaused || _pendingKicks.Contains(clientId) ||
                 !_admittedIdentities.TryGetValue(clientId, out var admitted) ||
-                !_handler.TryGetPlayerIdentity(clientId, out var verified) || admitted != GameplayIdentity(verified)) return false;
+                !_handler.TryGetPlayerIdentity(clientId, out var verified) || admitted != verified) return false;
             identity = admitted;
             return true;
         }
@@ -1414,19 +1449,6 @@ namespace NamePlaceThing.Match
             _handler?.OnTransferReceipt(epoch);
         }
 
-        private string GameplayIdentity(string identity)
-        {
-            return _formerHosts.Contains(identity) ? identity + FORMER_HOST_SUFFIX : identity;
-        }
-
-        // The room service knows players only by their service identity, without the former-host suffix.
-        private static string ServiceIdentity(string gameplayIdentity)
-        {
-            if (gameplayIdentity == null || !gameplayIdentity.EndsWith(FORMER_HOST_SUFFIX, StringComparison.Ordinal))
-                return gameplayIdentity;
-            return gameplayIdentity.Substring(0, gameplayIdentity.Length - FORMER_HOST_SUFFIX.Length);
-        }
-
         public JObject ExportRecovery()
         {
             if (!IsSpawned || !IsServer) throw new InvalidOperationException("Only the authoritative server captures recovery state.");
@@ -1437,16 +1459,12 @@ namespace NamePlaceThing.Match
                 snapshot.Round.Deadline = Math.Max(0, snapshot.Round.Deadline - now);
             if (snapshot.Round != null && snapshot.Round.Number > 0) snapshot.Round.WritingStartsAt -= now;
             if (snapshot.Review != null) snapshot.Review.Deadline = Math.Max(0, snapshot.Review.Deadline - now);
+            // Slot times are stored relative to the capture.
             var slots = new Dictionary<string, RoundReturnSlot>();
-            foreach (var pair in _roundReturnSlots)
-            {
-                var slot = pair.Value;
-                slots.Add(pair.Key, new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
-                    slot.CategoryId, Math.Max(0, slot.Deadline - now), slot.WritingLocked));
-            }
+            foreach (var pair in _roundReturnSlots) slots.Add(pair.Key, pair.Value.WithTimeOffset(-now));
             return RecoveryJson.Capture(new { Snapshot = snapshot, MaximumPlayers = _maximumPlayers,
                 Admitted = _admittedIdentities, Participants = _roundParticipantIdentities,
-                ScorerKeys = _publicScorerKeys, Profiles = _publicProfiles, JoinOrder = _joinOrder, FormerHosts = _formerHosts,
+                ScorerKeys = _publicScorerKeys, Profiles = _publicProfiles, JoinOrder = _joinOrder,
                 ReturnSlots = slots, NotifiedLockedRound = _notifiedLockedRound, ResultPublished = _roundResultPublished,
                 Round = _roundRules?.ExportRecovery(now), Review = _review?.ExportRecovery(now),
                 Chat = _chat.ExportRecovery(), History = _history.ExportRecovery() });
@@ -1484,10 +1502,6 @@ namespace NamePlaceThing.Match
             RecoveryJson.Replace(_joinOrder, RecoveryJson.Read<Dictionary<string, long>>(state, "JoinOrder"));
             _savedAdmissions = admitted;
             _admittedIdentities.Clear();
-            _formerHosts.Clear();
-            if (state["FormerHosts"] != null)
-                _formerHosts.UnionWith(RecoveryJson.Read<string[]>(state, "FormerHosts"));
-            _formerHosts.Add(previousHost);
             snapshot.Players = Array.Empty<LobbyPlayer>();
             snapshot.AuthorityEpoch = epoch;
             chat.ClearRecipients();
@@ -1498,12 +1512,7 @@ namespace NamePlaceThing.Match
                 _publicProfiles.Add(identity, profiles.TryGetValue(identity, out var saved)
                     ? PlayerProfileRules.Sanitize(saved) : PlayerProfileRules.CreateDefault());
             _roundReturnSlots.Clear();
-            foreach (var pair in slots)
-            {
-                var slot = pair.Value;
-                _roundReturnSlots.Add(pair.Key, new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
-                    slot.CategoryId, now + slot.Deadline, slot.WritingLocked));
-            }
+            foreach (var pair in slots) _roundReturnSlots.Add(pair.Key, pair.Value.WithTimeOffset(now));
             _snapshot = snapshot;
             _roundRules = round;
             _review = review;
@@ -1518,14 +1527,15 @@ namespace NamePlaceThing.Match
             AddPlayer(Unity.Netcode.NetworkManager.ServerClientId);
         }
 
-        public bool ResumeRecovery(string previousHost, Func<string, bool> isMember, bool allowMissingPlayers)
+        // isMember: a player the new host must wait for. isBanned: a restored ban, also a kick that was still pending.
+        public bool ResumeRecovery(string previousHost, Func<string, bool> isMember, Func<string, bool> isBanned,
+            bool allowMissingPlayers)
         {
             if (!IsSpawned || !IsServer || !_recoveryPaused || _savedAdmissions == null) return false;
             var active = new Dictionary<ulong, ulong>();
+            var missing = new Dictionary<ulong, string>();
             foreach (var pair in _savedAdmissions)
             {
-                var serviceIdentity = ServiceIdentity(pair.Value);
-                if (serviceIdentity == previousHost) continue;
                 var found = false;
                 foreach (var rebound in _admittedIdentities)
                 {
@@ -1534,7 +1544,9 @@ namespace NamePlaceThing.Match
                     found = true;
                     break;
                 }
-                if (!found && !allowMissingPlayers && isMember(serviceIdentity)) return false;
+                if (found) continue;
+                missing.Add(pair.Key, pair.Value);
+                if (pair.Value != previousHost && !allowMissingPlayers && isMember(pair.Value)) return false;
             }
 
             var historical = new Dictionary<ulong, ulong>(active);
@@ -1553,11 +1565,22 @@ namespace NamePlaceThing.Match
             {
                 var slot = _roundReturnSlots[key];
                 if (historical.TryGetValue(slot.ClientId, out var rebound))
-                    _roundReturnSlots[key] = new RoundReturnSlot(rebound, slot.Round, slot.Phase,
-                        slot.CategoryId, slot.Deadline, slot.WritingLocked);
+                    _roundReturnSlots[key] = slot.WithClient(rebound);
             }
+            // Players who were in the match but didn't come back to this host (the crashed host among them) get the
+            // same return slot as a player who dropped now (Low 12). The clock shift below moves it past the pause.
+            foreach (var pair in missing)
+            {
+                if (isBanned(pair.Value) || _roundReturnSlots.ContainsKey(pair.Value) ||
+                    !historical.TryGetValue(pair.Key, out var placeholder)) continue;
+                if (TryCreateRoundSlot(pair.Key, _recoveryPausedAt + ROUND_RETURN_SECONDS, out var slot))
+                    _roundReturnSlots[pair.Value] = slot.WithClient(placeholder);
+            }
+            // A banned player never returns, so it must not hold a seat (M5).
+            foreach (var key in new List<string>(_roundReturnSlots.Keys))
+                if (isBanned(key)) _roundReturnSlots.Remove(key);
             _roundParticipantIdentities = participants;
-            _roundRules?.RebindRecovery(active);
+            _roundRules?.RebindRecovery(active, historical);
             _review?.RebindRecovery(active, historical);
             _savedAdmissions = null;
             ShiftRecoveryClock();
@@ -1576,11 +1599,7 @@ namespace NamePlaceThing.Match
             _review?.ShiftRecoveryClock(duration);
             _snapshot.ScoreboardDeadline += duration;
             foreach (var key in new List<string>(_roundReturnSlots.Keys))
-            {
-                var slot = _roundReturnSlots[key];
-                _roundReturnSlots[key] = new RoundReturnSlot(slot.ClientId, slot.Round, slot.Phase,
-                    slot.CategoryId, slot.Deadline + duration, slot.WritingLocked);
-            }
+                _roundReturnSlots[key] = _roundReturnSlots[key].WithTimeOffset(duration);
             if (_roundRules != null) _snapshot.Round = _roundRules.Snapshot();
             if (_review != null && _review.IsOpen) _snapshot.Review = SnapshotReview();
         }

@@ -68,6 +68,7 @@ namespace NamePlaceThing.Bootstrap
         private const string PROFILE_NAME_KEY = "Profile.Name";
         private const string PROFILE_FACE_KEY = "Profile.Face";
         private const string PROFILE_COLOR_KEY = "Profile.Color";
+        private const string CHAT_LOST_MESSAGE = "Your message wasn't sent because the connection dropped. Send it again.";
         private PlayerProfile _localProfile;
         private bool _hasSavedProfile;
         private bool _profileSubmissionPending;
@@ -323,9 +324,23 @@ namespace NamePlaceThing.Bootstrap
             else if (status == ConnectionStatus.WaitingForHost || status == ConnectionStatus.TransferringHost)
             {
                 _drafts.Suspend();
+                MarkChatSendLost();
             }
             else
             {
+                // A message in flight when the connection drops gets no reply; keep it so the player can resend it (M20).
+                string lostChat = null;
+                string lostChatError = null;
+                if (status == ConnectionStatus.Reconnecting && _sendingChatText != null)
+                {
+                    lostChat = _sendingChatText;
+                    lostChatError = CHAT_LOST_MESSAGE;
+                }
+                else if (status == ConnectionStatus.Reconnecting && _rejectedChatText != null)
+                {
+                    lostChat = _rejectedChatText;
+                    lostChatError = _chatError;
+                }
                 if (status == ConnectionStatus.Connecting || status == ConnectionStatus.Entry)
                 {
                     _transferSourceEpoch = 0;
@@ -348,8 +363,21 @@ namespace NamePlaceThing.Bootstrap
                     ResetLocalDrafts();
                 _publishedOngoing = false;
                 _publicationFailed = false;
+                if (lostChat != null)
+                {
+                    _rejectedChatText = lostChat;
+                    _chatError = lostChatError;
+                }
             }
             Render();
+        }
+
+        private void MarkChatSendLost()
+        {
+            if (_sendingChatText == null) return;
+            _rejectedChatText = _sendingChatText;
+            _sendingChatText = null;
+            _chatError = CHAT_LOST_MESSAGE;
         }
 
         public void OnPublicRoomsChanged(RoomSummary[] rooms, bool loading, string error)
@@ -492,9 +520,13 @@ namespace NamePlaceThing.Bootstrap
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
                 _chat.Clear();
-                _chatError = null;
-                _sendingChatText = null;
-                _rejectedChatText = null;
+                // Returning to the same room after a drop starts from an empty lifetime: keep an unsent message.
+                if (!string.IsNullOrEmpty(_lobby.RoomLifetime))
+                {
+                    _chatError = null;
+                    _sendingChatText = null;
+                    _rejectedChatText = null;
+                }
                 ClearHistory();
             }
             else if (_lobby.ChatProjectionRevision != snapshot.ChatProjectionRevision)
@@ -686,6 +718,8 @@ namespace NamePlaceThing.Bootstrap
         public void OnPeerAdmission(ulong clientId, bool admitted)
         {
             Session.CurrentAttempt?.Record("peer_admission", admitted ? "completed" : "rejected");
+            // Store the room with this player in it at once, so an early host crash still has a checkpoint (T1).
+            if (admitted) Session.RequestCheckpointUpload();
         }
 
         public void OnRemovalReason(string reason) { Session.SetRemovalReason(reason); OnMatchError(reason); }
@@ -768,7 +802,6 @@ namespace NamePlaceThing.Bootstrap
         public string RecoverySourceIdentity => Session.LocalPlayerIdentity;
         public string RecoveryRoomId => Session.RecoveryRoomId;
         public double RecoveryServerTime => Match.ServerTime;
-        public long RecoveryGenerateCalls => _recovery.GenerateCalls;
         public bool RecoveryKeyUnavailable => _recovery.SealingKeyUnavailable;
         public bool IsRecoveryPlaceholder(byte[] bytes) => RecoverySystem.IsPlaceholder(bytes);
         public void OnRecoveryKeyReady(byte[] key) { _recovery.SetKey(key); }
@@ -808,7 +841,13 @@ namespace NamePlaceThing.Bootstrap
 
         public bool OnResumeAuthority(string previousHost, bool allowMissingPlayers)
         {
-            return Match.ResumeRecovery(previousHost, Session.IsSessionMember, allowMissingPlayers);
+            return Match.ResumeRecovery(previousHost, IsAwaitedMember, Session.IsIdentityBanned, allowMissingPlayers);
+        }
+
+        // A restored ban (also a kick that was still pending) is never waited for: that player can't be admitted.
+        private bool IsAwaitedMember(string identity)
+        {
+            return Session.IsSessionMember(identity) && !Session.IsIdentityBanned(identity);
         }
 
         private bool ImportStagedRecovery(string previousHost, IReadOnlyList<byte[]> recoveryKeys)

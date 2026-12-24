@@ -107,21 +107,29 @@ namespace NamePlaceThing.Match
         #region Participant commands
         public bool HasParticipant(ulong clientId) => _identities.ContainsKey(clientId);
 
-        public bool HasWritingLock(ulong clientId)
+        // What a departing participant gets back on return: its own lock and its Writing Done with the time it was set.
+        public bool TryGetReturnState(ulong clientId, out bool writingLocked, out bool done, out double doneAt)
         {
             var player = Find(clientId);
-            return player != null && IsWritingLocked(player);
+            writingLocked = player != null && player.IsWritingLocked;
+            done = player != null && player.Done;
+            doneAt = 0;
+            if (done) _doneTimes.TryGetValue(clientId, out doneAt);
+            return player != null;
         }
 
         public bool RestoreParticipant(int round, ulong previousClientId, ulong clientId, string identity,
-            bool writingLocked, double now)
+            bool writingLocked, bool done, double doneAt, double now)
         {
             Advance(now);
             if (_state.Number != round || _state.Stage == WritingStage.Locked ||
                 _identities.ContainsKey(clientId) || _identities.ContainsValue(identity)) return false;
             _identities.Add(clientId, identity);
-            _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked });
+            _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked, Done = done });
+            if (done) _doneTimes[clientId] = doneAt;
             if (_state.HasTrigger && _state.TriggerClientId == previousClientId) _state.TriggerClientId = clientId;
+            // Normal time ended while this Done player was away and nobody else was Done: their Done counts now.
+            if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
             return true;
         }
 
@@ -169,7 +177,9 @@ namespace NamePlaceThing.Match
             return true;
         }
 
-        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> bindings)
+        // Bindings: connected participants. Historical: every former connection id, including absent participants,
+        // so a trigger that is away keeps a placeholder id its return slot can claim.
+        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> bindings, IReadOnlyDictionary<ulong, ulong> historical)
         {
             var identities = new Dictionary<ulong, string>();
             var doneTimes = new Dictionary<ulong, double>();
@@ -183,7 +193,7 @@ namespace NamePlaceThing.Match
             }
             RecoveryJson.Replace(_identities, identities);
             RecoveryJson.Replace(_doneTimes, doneTimes);
-            if (_state.HasTrigger && bindings.TryGetValue(_state.TriggerClientId, out var trigger))
+            if (_state.HasTrigger && historical.TryGetValue(_state.TriggerClientId, out var trigger))
                 _state.TriggerClientId = trigger;
             LockIfNoParticipants();
             EvaluateVotes();

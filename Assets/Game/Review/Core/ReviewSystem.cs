@@ -117,9 +117,11 @@ namespace NamePlaceThing.Review
             return true;
         }
 
-        public bool RestoreParticipant(int round, string categoryId, ulong clientId, string identity, double now)
+        // A returning participant gets review eligibility back for whichever category of its round is open now. Its
+        // departure usually completed "all Done" and locked the category it left in (Low 13).
+        public bool RestoreParticipant(int round, ulong clientId, string identity, double now)
         {
-            if (!_open || _round != round || OpenCategoryId != categoryId || ShouldLock(now) ||
+            if (_round != round || IsComplete || ShouldLock(now) ||
                 _eligible.ContainsKey(clientId) || _eligible.ContainsValue(identity) ||
                 !_authorClients.ContainsKey(identity)) return false;
             _eligible.Add(clientId, identity);
