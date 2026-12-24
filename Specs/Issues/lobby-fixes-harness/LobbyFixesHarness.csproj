@@ -1,0 +1,21 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Standalone checks for the plain C# rules touched by the 2026-12-24 lobby fixes. Run: dotnet run -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>CS0649;CS0414;CS0169</NoWarn>
+    <Game>../../../Assets/Game</Game>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="$(Game)/Match/Core/*.cs" Exclude="$(Game)/Match/Core/MatchSystem.cs" />
+    <Compile Include="$(Game)/Review/Core/*.cs" />
+    <Compile Include="$(Game)/Scoring/Core/*.cs" />
+    <Compile Include="$(Game)/History/Core/*.cs" Exclude="$(Game)/History/Core/HistorySystem.cs" />
+    <Compile Include="$(Game)/Recovery/Core/RecoveryJson.cs" />
+    <Compile Include="$(Game)/Session/Core/RoomListingStatus.cs" />
+    <Compile Include="$(Game)/Bootstrap/Core/RoomStatusPublication.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+  </ItemGroup>
+</Project>
