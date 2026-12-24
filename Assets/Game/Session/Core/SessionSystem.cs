@@ -931,7 +931,8 @@ namespace NamePlaceThing.Session
             if (_disposed || _session == null || !_session.IsHost || !_networkManager.IsServer ||
                 string.IsNullOrEmpty(identity) || identity == LocalPlayerIdentity) return false;
             // Keep admission closed during the request. Commit a room ban only after service removal succeeds.
-            _pendingRemovals.Add(identity);
+            // The checkpoint carries pending removals as bans (Low 11), so it is refreshed whenever that set changes.
+            if (_pendingRemovals.Add(identity)) RequestCheckpointUpload();
             var generation = _roomGeneration;
             var session = _session;
             try
@@ -940,6 +941,7 @@ namespace NamePlaceThing.Session
                 if (_session != session || generation != _roomGeneration) return false;
                 _bannedIdentities.Add(identity);
                 _pendingRemovals.Remove(identity);
+                RequestCheckpointUpload();
                 return true;
             }
             catch (Exception exception)
@@ -968,7 +970,9 @@ namespace NamePlaceThing.Session
                 connection?.Record("member_removal", removed ? "completed" : "failed", startedAt, detail);
                 if (removed) return true;
             }
-            if (_session == session && generation == _roomGeneration) _pendingRemovals.Remove(identity);
+            // A kick that finally failed leaves the player unaffected; a crash right now must not restore it as a ban.
+            if (_session == session && generation == _roomGeneration && _pendingRemovals.Remove(identity))
+                RequestCheckpointUpload();
             return false;
         }
         #endregion
