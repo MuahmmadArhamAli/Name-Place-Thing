@@ -1,6 +1,6 @@
 # Recovery fixes: host crash, long-offline rejoin, host transfer (2026-12-23)
 
-Branch `fix/host-recovery-rejoin` (from `qa-fixes-merge` at `43d5942`), local commits only; final build `5153b3b`. Not pushed, not merged.
+Branch `fix/host-recovery-rejoin` (from `qa-fixes-merge` at `43d5942`), local commits only; final build `1209f1a`. Not pushed, not merged.
 Main editor plus three MPPM virtual players, Unity 6000.0.68f1, NGO 2.14.0, Multiplayer Services 2.5.1, Relay over DTLS. All times UTC: Dec 23 18:28–20:00, and Dec 24 02:28–03:10 for the retest after the dashboard change ([below](#retest-after-the-dashboard-change-2026-12-24)).
 
 Players: **Hana** = main editor, **Ava** = Player 2 (`mppm02b68f35`), **Ben** = Player 3 (`mppma5518436`), **Cid** = Player 4 (`mppmc32955e8`).
@@ -9,7 +9,7 @@ Players: **Hana** = main editor, **Ava** = Player 2 (`mppm02b68f35`), **Ben** = 
 
 | Problem | Result | Live runs |
 | --- | --- | --- |
-| **N1** host crash loses the room | **The room survives and the match carries on**, with roster, standings, phase and round intact. With the Lobby's "Disconnect Host Migration Time" now **10 s** on the dashboard, the election comes **26–37 s** after the crash, and everyone is playing again **35–46 s** after it. With the old 120 s value it took about 2½ minutes. The client wait is now 40 s (`5153b3b`). | Dec 24, 10 s setting: **3 of 3 pass** on `5153b3b` (three chained crashes in one match), plus 2 timing runs on `b26d5d5` (1 pass, 1 room lost to the early-crash edge case in [Still open](#still-open)). Dec 23, 120 s setting: 3 of 3 pass on `b26d5d5`; earlier builds 3 pass, 2 lost to bugs since fixed. |
+| **N1** host crash loses the room | **The room survives and the match carries on**, with roster, standings, phase and round intact. How long the takeover takes depends on when the **Lobby service** elects a new host, and that changed between days with no code or dashboard change: **138–165 s on Dec 23, 26–37 s on Dec 24**. On Dec 24 everyone was playing again **35–46 s** after the crash. The client wait is 170 s (`1209f1a`), which covers both, and a fast election isn't delayed by it. See [Why Dec 23 was slow](#why-dec-23-took-138165-s-and-dec-24-2637-s). | Dec 24: **4 of 4 pass** on `5153b3b`/`1209f1a`, plus 2 timing runs on `b26d5d5` (1 pass, 1 room lost to the early-crash edge case in [Still open](#still-open)). Dec 23: 3 of 3 pass on `b26d5d5`; earlier builds 3 pass, 2 lost to bugs since fixed. |
 | **N2** offline 15–60 s can't rejoin | **Fixed.** The player rejoins the same match, with the same scorer key, 6.5–7.3 s after coming back. | 15 s, 30 s, 45 s, 60 s: **4 of 4 pass** on the final rejoin path. One earlier 30 s run failed on an intermediate build (fixed in `dae4f27`). |
 | **N3** voluntary transfer fails | **Fixed.** The transfer path no longer does a readback. | **8 of 8 pass**: lobby ×2, writing, review ×5. |
 | **N4** the Lobby picks the successor | **Not changed.** After a crash the Lobby elects the successor and the game can't influence it. Voluntary transfers already pick the longest-present player. | — |
@@ -66,7 +66,8 @@ Players: **Hana** = main editor, **Ava** = Player 2 (`mppm02b68f35`), **Ben** = 
 | `d88aced` | A successor whose keys don't match refreshes and retries once a second until its wait ends, instead of failing at once and triggering a re-election. The rejection message names the key ids (this is what exposed cause 4). |
 | `192718b` | `MatchSystem.ResumeRecovery` strips `:after-host` before comparing with `previousHost` and with Lobby membership. |
 | `b26d5d5` | Every game-side property save (room status, recovery key, host transfer) goes through `SaveHostPropertiesAsync`. Saves run one at a time, and each one re-asserts the key pair this host chose. |
-| `5153b3b` | `HOST_LOSS_WAIT_SECONDS` 170 → 40, for the dashboard's 10 s *Disconnect Host Migration Time* (see the Dec 24 retest). |
+| `5153b3b` | `HOST_LOSS_WAIT_SECONDS` 170 → 40, on the assumption the dashboard had just been changed to 10 s. That assumption was wrong. |
+| `1209f1a` | `HOST_LOSS_WAIT_SECONDS` back to 170: the service elected in 26–37 s on Dec 24 and 138–165 s on Dec 23 with the same code, and a long wait never delays a fast election. |
 
 Files changed (all in `Assets/Game/`):
 - `Session/Core/SessionSystem.cs`
@@ -158,15 +159,53 @@ CID 18:57:04.995 stage=relay_recovery event=admitted sinceDetectionMs=7015.3
 - Every transfer needed exactly one upload, and no client hit its 25 s wait.
 - During the session, readback was still rate-limited (18:37:22, 18:47:14), but it no longer affects transfers.
 
-## Retest after the dashboard change (2026-12-24)
+## Retest on 2026-12-24: elections became fast
 
-The Lobby Config page now shows *Disconnect Host Migration Time* **10 s**, *Disconnect Removal Time* 2 m and *Active Lifespan* 30 s, last updated Dec 24 07:26 (local, UTC+5) = 02:26 UTC. That is after all the Dec 23 runs. I didn't change the dashboard.
+The Lobby Config page shows *Disconnect Host Migration Time* **10 s**, *Disconnect Removal Time* 2 m and *Active Lifespan* 30 s, "Updated at" Dec 24 07:26 (UTC+5) = 02:26 UTC. **Nobody changed the dashboard** (the user confirmed this, and I didn't either). The 10 s value was most likely already set during the Dec 23 runs.
 
-- **Which environment:** the game sets no services environment (no `SetEnvironmentName`), so it uses the project's default, `production`. The measured elections below match a 10 s setting, so that's the environment that was changed.
+### Why Dec 23 took 138–165 s and Dec 24 26–37 s
+
+**Not the game code:**
+- T1 and T2 below ran on `b26d5d5`, the exact build of Dec 23's crashes A–C.
+- Nothing in the host-loss path (client side or new host) differed.
+- Clients timed out after 17–30 s on both days.
+
+**Not the crash simulation:**
+- Both days froze the host's main thread with `Thread.Sleep` from `EditorApplication.delayCall`.
+- The SDK sends the Lobby heartbeat every 10 s from that thread (`LobbySettings.HeartbeatSeconds`, scheduled by `LobbyHandler`), so a frozen host stopped heartbeating on both days.
+- Relay sees a frozen host the same way as a killed one: no packets.
+
+**Not the heartbeat or *Active Lifespan*:** both only decide whether the lobby counts as active. They don't move the host.
+
+**What matches the evidence:**
+- *Dec 23:* 138–165 s is *Disconnect Removal Time* (2 m) plus about 20–45 s of Relay disconnect detection. The old host was removed, and only that removal gave the room a new host; the 10 s host-migration setting had no visible effect.
+- *Dec 24:* 26–37 s is that 10 s setting plus the same detection time.
+- *So:* the service started applying the 10 s value somewhere between 19:50 UTC Dec 23 and 02:44 UTC Dec 24. The only recorded event in that window is the config's "Updated at" (02:26 UTC). That could be a re-save, a config publish, or a service-side redeploy rather than an edit.
+- *Could not verify from here:* which of those it was, and whether it sticks. This can't be read from the game client. The Unity Dashboard's organization **Audit logs**, filtered to that time, should show what updated the Lobby config at 02:26 UTC.
+
+**Environment:** the game sets no services environment (no `SetEnvironmentName`), so it always uses the project's default (`production`). The Dashboard shows the environment of whichever one is selected there. Check that the selector says `production`.
+
+### What game code can and can't do
+
+- **It can't shorten the election.** Only the Lobby service picks the new host after a crash. The game's levers are limited:
+  - Relay's disconnect detection is fixed.
+  - A client can't remove the host or assign a new one.
+  - A crashed host can't step down.
+- **It can avoid depending on how long the election takes.** `1209f1a` puts `HOST_LOSS_WAIT_SECONDS` back to **170 s**, replacing the 40 s from `5153b3b`.
+  - A host change ends the wait at once: the deadline is only ever extended, and restore and re-admission start when the network migrates.
+  - So 170 s costs nothing when elections are fast, and still keeps the room when they take 2½ minutes.
+  - 40 s would have lost every Dec 23 room.
+  - The only cost: the rare case where no election comes at all (case 3 below) waits longer before the client rejoins.
+- **Options if the slow behaviour returns:**
+  1. Ask Unity support why *Disconnect Host Migration Time* wasn't applied, with project id and timestamps.
+  2. Lower *Disconnect Removal Time*. That bounds the election even when the migration timer is ignored, but it also drops briefly disconnected *clients* sooner. With the game's own 60 s client return window, about 60–90 s would be the floor.
+  3. Accept about 2½ minutes. The game now survives it either way.
+
+- **Cid's editor (Player 4) was unusable.** From 02:33 it was blocked by the known modal "Opening file failed … `Preferences/Overlays/CanvasesSaveData.asset`" (in its `Editor.log`), which needs a click on Try Again. Computer-use access to clear it timed out, so these runs use three players: Ava, Ben, Hana. Two clients are enough for the host-loss confirmation.
 - **Cid's editor (Player 4) was unusable.** From 02:33 it was blocked by the known modal "Opening file failed … `Preferences/Overlays/CanvasesSaveData.asset`" (in its `Editor.log`), which needs a click on Try Again. Computer-use access to clear it timed out, so these runs use three players: Ava, Ben, Hana. Two clients are enough for the host-loss confirmation.
 - **Method:** the same as before: host frozen with `Thread.Sleep`, times measured from the freeze.
 
-Election timing with the 10 s setting:
+Election timing on Dec 24:
 
 | Run | Build | Host frozen | `service_host_changed` | Election after | Everyone back after | Result |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -175,10 +214,10 @@ Election timing with the 10 s setting:
 | F1 | **`5153b3b`** (wait 40 s) | 03:00:54 (Ava), round-1 scoreboard | 03:01:25.8 | **31.0 s** | 41.1 s | **pass**: standings 60/35/25 unchanged, epoch 1 → 2 |
 | F2 | **`5153b3b`** | 03:04:31 (Ben), round 3 writing | 03:05:08.0 | **36.8 s** | 45.6 s | **pass**: epoch 2 → 3, standings unchanged |
 | F3 | **`5153b3b`** | 03:08:06 (Ava), round 4 review | 03:08:31.9 | **25.6 s** | 35.0 s | **pass**: epoch 3 → 4, play continued into round 5, standings unchanged |
+| W1 | **`1209f1a`** (wait 170 s) | 03:15:38 (Ava), lobby | 03:16:10.1 | **32.0 s** | 41.1 s | **pass**: the long wait did not delay a fast election |
 
-- **Timing:** the election lands within a few seconds of the clients' own 30 s transport timeout. Twice it came before it (T1 at 29.5 s, F3 at 25.6 s), and then the clients skip the confirmation and go straight to the takeover. At most it came 6.8 s after (F2). The 40 s wait starts at that timeout, so it has at least 30 s of margin over anything measured.
-- **It follows the 10 s setting,** not *Active Lifespan* (30 s, which concerns heartbeats and doesn't move the host) or *Disconnect Removal Time* (2 m). With 120 s, elections took 138–165 s; with 10 s they take 26–37 s. Both are about the setting plus 16–45 s of Relay disconnect detection.
-- **"Takes over within the grace window" is now met in practice:** the new host restores and re-admits everyone 35–46 s after the crash. That's 5–16 s after the clients notice the loss, and the restore always had at least 20 s left on the clock.
+- **Timing:** the election lands within a few seconds of the clients' own transport timeout. Twice it came before it (T1, F3), and then the clients skip the confirmation and go straight to the takeover.
+- **"Takes over within the grace window" is met whenever the service elects quickly:** the new host restores and re-admits everyone 35–46 s after the crash. That's 5–16 s after the clients notice the loss, and the restore always had at least 20 s left on the clock.
 
 Evidence, F2:
 ```
@@ -191,17 +230,17 @@ AVA  03:05:12.609 stage=host_migration event=network_rebound
 HANA 03:05:16.866 stage=host_migration event=snapshot_admitted
 AVA  03:05:17.450 stage=recovery_key event=stored
 ```
-Logs: `Specs/Issues/recovery-logs-2026-12-23/run7-timing/` and `run8-fast/`.
+Logs: `Specs/Issues/recovery-logs-2026-12-23/run7-timing/`, `run8-fast/` and `run9-wait170/`.
 
 ## Still open
 
-1. **The election time depends on the dashboard.** `HOST_LOSS_WAIT_SECONDS = 40` fits a 10 s *Disconnect Host Migration Time*. If that setting goes back up (or another environment keeps 120 s), clients give up before the election, so the wait must be raised with it (about the setting + 60 s). Consider making it configurable instead of a constant.
+1. **The election time is up to the Lobby service:** 138–165 s on Dec 23 and 26–37 s on Dec 24, with no code or dashboard change. The cause is unconfirmed; check the Dashboard audit log for 02:26 UTC Dec 24. The 170 s wait covers both, and a slower service would need a longer wait.
 1b. **A crash before the first checkpoint exists loses the room (T1).**
    - The SDK's first upload in a room fails as soon as a second player joins (`Upload migration data failed` at 02:44:13, and again at 02:48:31 on the next join). The watchdog only switches to manual uploads after 25 s.
    - A host that dies within roughly 30–40 s of the first join therefore leaves nothing to restore. The successor logs "No complete recovery checkpoint was downloaded", gives up, and the room ends.
    - With fast elections this window now matters. A fix would be to upload a checkpoint right after each admission instead of waiting for the SDK loop, or to let a successor start a fresh lobby from its own roster when no checkpoint exists and the match hadn't started.
 2. **Two-player rooms:** with no other member to confirm a host crash, the remaining player treats it as their own outage and rejoins, which fails because the host is dead. A two-player room is still lost on a host crash.
-3. **The client's own outage that looks like a crash:** if two clients lose their own links at the same time and both come back reachable, they confirm each other and wait up to 40 s before falling back to a rejoin. This is unlikely, and it recovers.
+3. **The client's own outage that looks like a crash:** if two clients lose their own links at the same time and both come back reachable, they confirm each other and wait up to 170 s before falling back to a rejoin. This is unlikely, and it recovers.
 4. **N4 is unchanged.** The Lobby elects after a crash: across 13 crashes it picked Ben, Cid, Ben, Cid, Ava, Hana, Cid, Hana (Dec 23) and Ben, Hana, Ben, Ava, Ben (Dec 24), with no consistent "longest present" or "newest" pattern. Step-down and crash successors can't be chosen by the game.
 5. **Cause 4 (key race) is fixed for the game's own saves.** The SDK's internal `SavePropertiesAsync` during network migration runs before the new key exists, so it can't overwrite it. I found no other writer.
 6. **Noise and smaller items** (not fixed):
