@@ -329,14 +329,17 @@ namespace NamePlaceThing.Bootstrap
             else
             {
                 // A message in flight when the connection drops gets no reply; keep it so the player can resend it (M20).
+                // A return passes through Reconnecting and then Connecting; Entry and Disconnected clear it first, so
+                // a fresh join never inherits one.
                 string lostChat = null;
                 string lostChatError = null;
-                if (status == ConnectionStatus.Reconnecting && _sendingChatText != null)
+                var returning = status == ConnectionStatus.Reconnecting || status == ConnectionStatus.Connecting;
+                if (returning && _sendingChatText != null)
                 {
                     lostChat = _sendingChatText;
                     lostChatError = CHAT_LOST_MESSAGE;
                 }
-                else if (status == ConnectionStatus.Reconnecting && _rejectedChatText != null)
+                else if (returning && _rejectedChatText != null)
                 {
                     lostChat = _rejectedChatText;
                     lostChatError = _chatError;
