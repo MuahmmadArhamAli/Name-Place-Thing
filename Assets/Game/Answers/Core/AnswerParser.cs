@@ -11,6 +11,9 @@ namespace NamePlaceThing.Answers
         public const int REQUESTS_PER_SECOND = 10;
         public const double SEND_INTERVAL = 0.12;
         public const double DEBOUNCE_SECONDS = 0.35;
+        // The server's answer to a draft sent before writing opened on the host (QA N9).
+        public const string WRITING_NOT_STARTED = "Writing hasn't started yet.";
+        public const double NOT_STARTED_RESEND_SECONDS = 0.5;
         #region Parsing
         // Only the first character is checked (request 13); the rest of a line may hold any character.
         public static bool TryParse(string text, string letter, out string[] answers, out string error)

@@ -14,6 +14,7 @@ namespace NamePlaceThing.Answers
         private bool _writingOpen = true;
         private bool _doneRequested;
         private double _nextSend;
+        private double _lastTick;
         public DraftSystem(IAnswersHandler handler) { _handler = handler; }
         #region Presentation and edits
         public void Configure(int round, string letter, IEnumerable<string> categories, bool canEdit, bool locked)
@@ -97,6 +98,7 @@ namespace NamePlaceThing.Answers
 
         public void Tick(double now)
         {
+            _lastTick = now;
             if (!_canEdit || _locked || !_writingOpen) return;
             foreach (var pair in _drafts)
             {
@@ -154,6 +156,13 @@ namespace NamePlaceThing.Answers
                     draft.NeedsCorrection = true;
                     _doneRequested = false;
                 }
+            }
+            else if (ack.Error == AnswerParser.WRITING_NOT_STARTED)
+            {
+                // QA N9: this client's clock opened writing a moment before the host's. Nothing is wrong with the
+                // text, so it stays unsaved and the next tick sends it again.
+                draft.Sending = null;
+                _nextSend = Math.Max(_nextSend, _lastTick + AnswerParser.NOT_STARTED_RESEND_SECONDS);
             }
             else if (!string.IsNullOrEmpty(ack.Error))
             {

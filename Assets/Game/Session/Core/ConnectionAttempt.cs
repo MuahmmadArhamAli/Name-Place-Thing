@@ -68,7 +68,15 @@ namespace NamePlaceThing.Session
             if (exception is Unity.Services.Core.RequestFailedException request)
                 detail += " errorCode=" + request.ErrorCode.ToString(CultureInfo.InvariantCulture);
             if (exception is Unity.Services.Multiplayer.SessionException session)
+            {
                 detail += " sessionError=" + session.Error;
+                // Unknown hides the service's reason (a full room, a Lobby events failure), so keep its text.
+                if (session.Error == Unity.Services.Multiplayer.SessionError.Unknown && !string.IsNullOrEmpty(session.Message))
+                {
+                    var message = session.Message.Replace(' ', '_');
+                    detail += " message=" + (message.Length > 120 ? message.Substring(0, 120) : message);
+                }
+            }
             return detail;
         }
         #endregion

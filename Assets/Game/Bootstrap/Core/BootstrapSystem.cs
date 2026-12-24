@@ -522,7 +522,7 @@ namespace NamePlaceThing.Bootstrap
             var ack = _answers == null
                 ? new DraftAcknowledgement { Round = chunk.Round, CategoryId = chunk.CategoryId, Version = chunk.Version, Error = "No writing round is open." }
                 : _answers.Receive(identity, chunk, canEdit, Match.ServerTime);
-            if (!canEdit && _answers != null && Match.IsWritingPending) ack.Error = "Writing hasn't started yet.";
+            if (!canEdit && _answers != null && Match.IsWritingPending) ack.Error = AnswerParser.WRITING_NOT_STARTED;
             Match.AcknowledgeDraft(sender, ack);
         }
 
@@ -801,7 +801,8 @@ namespace NamePlaceThing.Bootstrap
             }
             if (!removed && !Session.IsSessionMember(serviceIdentity)) removed = Session.BanIdentity(serviceIdentity);
             Match.CompleteAwayKick(identity, removed);
-            if (!removed) OnMatchError("Couldn't remove that player. Tap them to try again.");
+            if (removed) ClearRemovalFailure();
+            else OnMatchError("Couldn't remove that player. Tap them to try again.");
         }
 
         public async void OnKickRequested(ulong clientId, string identity, string reason)
@@ -826,7 +827,18 @@ namespace NamePlaceThing.Bootstrap
                 NetworkManager.DisconnectClient(clientId, reason);
             }
             Match.CompleteKick(clientId, identity, removed);
-            if (!removed) OnMatchError("Couldn't remove that player. Tap them to try again.");
+            if (removed) ClearRemovalFailure();
+            else OnMatchError("Couldn't remove that player. Tap them to try again.");
+        }
+
+        // QA R8: a removal that succeeded on its automatic retry must not leave the earlier failure on screen.
+        private void ClearRemovalFailure()
+        {
+            const string FAILURE_PREFIX = "Player removal failed";
+            var changed = false;
+            if (_matchError != null && _matchError.StartsWith(FAILURE_PREFIX, StringComparison.Ordinal)) { _matchError = null; changed = true; }
+            if (_message != null && _message.StartsWith(FAILURE_PREFIX, StringComparison.Ordinal)) { _message = null; changed = true; }
+            if (changed) Render();
         }
         #endregion
 

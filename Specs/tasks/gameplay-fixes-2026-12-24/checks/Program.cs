@@ -125,6 +125,27 @@ Check(drafts.Present()[0].Status == "Saves when writing opens", "N9 status says 
 drafts.SetWritingOpen(true);
 drafts.Tick(2);
 Check(handler.Sent.Count == 1 && handler.Sent[0].Text == "Ava", "N9 intro text is sent once writing opens");
+// Follow-up (2026-12-24 retest R6): the client's clock opened writing just before the host's.
+drafts.Acknowledge(new DraftAcknowledgement { Round = 1, CategoryId = "name", Version = 1,
+    Error = AnswerParser.WRITING_NOT_STARTED });
+var n9Present = drafts.Present()[0];
+Check(!n9Present.CanRetry && n9Present.Status == "Pending save", "N9 a 'not started' refusal is no error: " + n9Present.Status);
+drafts.Tick(2.2);
+Check(handler.Sent.Count == 1, "N9 the refused draft waits before it is sent again");
+drafts.Tick(2.6);
+Check(handler.Sent.Count == 2 && handler.Sent[1].Text == "Ava", "N9 the refused draft is sent again on its own");
+drafts.Acknowledge(new DraftAcknowledgement { Round = 1, CategoryId = "name", Version = 1, Committed = true });
+Check(drafts.Present()[0].Status == "Saved", "N9 the resent draft saves");
+
+// ---------- R1 (2026-12-24 retest): a returning player joins the round that is open ----------
+var r1Rules = new RoundRules(new LobbySettings { WritingSeconds = 120 }, count => 0);
+r1Rules.BeginNextRound(new Dictionary<ulong, string> { [1] = "hana", [2] = "ava" }, 0);
+Check(r1Rules.RestoreParticipant(1, 9, 9, "cid", false, false, 0, 2), "R1 a returner joins during the round intro");
+Check(r1Rules.CanEdit(9, 10) && r1Rules.Snapshot().Participants.Length == 3, "R1 the returner can write once writing opens");
+Check(!r1Rules.RestoreParticipant(1, 10, 10, "cid", false, false, 0, 11), "R1 one identity gets one seat");
+var r1Late = new RoundRules(new LobbySettings { WritingSeconds = 20 }, count => 0);
+r1Late.BeginNextRound(new Dictionary<ulong, string> { [1] = "hana", [2] = "ava" }, 0);
+Check(!r1Late.RestoreParticipant(1, 9, 9, "cid", false, false, 0, 30), "R1 no seat once writing has locked");
 
 // ---------- N7: a refused unmark says why ----------
 var tickSettings = new LobbySettings { TickTickEnabled = true, EditAfterDone = true, WritingSeconds = 60, TickTickSeconds = 15 };

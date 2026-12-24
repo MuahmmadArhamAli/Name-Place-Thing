@@ -87,6 +87,17 @@ namespace NamePlaceThing.Session
         // A client's own outage: the host keeps the room, so the client keeps trying to return for this long.
         private const int CLIENT_RETURN_SECONDS = 60;
         private const int CLIENT_RETURN_RETRY_MS = 2000;
+        // After a room turns this player away as full, joins to it wait this long. Each try holds a Lobby seat for
+        // a few seconds before the host refuses it, which can keep a returning player out (QA R4).
+        private const double FULL_ROOM_RETRY_SECONDS = 15;
+        private string _fullRoomTarget;
+        private double _fullRoomRetryAt;
+        // After a long stall the host may already have dropped this client while its Relay link still looks fine;
+        // the room's host-drop record says so long before the transport times out (QA R5).
+        private const double STALL_CHECK_SECONDS = 8;
+        private const int STALL_CHECK_POLL_MS = 1500;
+        private bool _checkingStall;
+        private bool _stallDropConfirmed;
         // A crashed host stays the Lobby host until the service's "Disconnect Host Migration Time" (Unity Dashboard,
         // per environment) has passed, so clients whose host went silent stay in the room and wait for the election.
         // Measured live with identical game code: on 2026-12-23 the election came 138-165 s after the host went silent,
@@ -244,7 +255,25 @@ namespace NamePlaceThing.Session
                 Publish(ConnectionStatus.Error, "Type in a room code.");
                 return;
             }
-            await JoinWithHandoverRetryAsync(code.Trim().ToUpperInvariant(), null);
+            code = code.Trim().ToUpperInvariant();
+            if (IsWaitingForFullRoom(code)) return;
+            await JoinWithHandoverRetryAsync(code, null);
+        }
+
+        private bool IsWaitingForFullRoom(string target)
+        {
+            var wait = _fullRoomRetryAt - Time.realtimeSinceStartupAsDouble;
+            if (target != _fullRoomTarget || wait <= 0) return false;
+            Publish(ConnectionStatus.Error, "That room is full. Try again in " +
+                Math.Ceiling(wait).ToString(CultureInfo.InvariantCulture) + " s.");
+            return true;
+        }
+
+        private void RememberFullRoom(string target)
+        {
+            if (string.IsNullOrEmpty(target)) return;
+            _fullRoomTarget = target;
+            _fullRoomRetryAt = Time.realtimeSinceStartupAsDouble + FULL_ROOM_RETRY_SECONDS;
         }
 
         // A join that reaches the room while its host is handing over finds no NGO host to connect to yet. That room
@@ -283,6 +312,7 @@ namespace NamePlaceThing.Session
                 Publish(ConnectionStatus.Error, "That room is full or closed. Tap Refresh to see what's open.");
                 return;
             }
+            if (IsWaitingForFullRoom(roomId)) return;
             await JoinWithHandoverRetryAsync(null, roomId);
         }
 
@@ -473,6 +503,7 @@ namespace NamePlaceThing.Session
                         attempt.Record(stage, "rejected", stageStartedAt);
                         attempt.Finish("rejected");
                         if (isRecovery) return rejection;
+                        if (RoomCapacity.IsFullReason(rejection)) RememberFullRoom(code ?? roomId);
                         await ReleaseSessionAsync();
                         Publish(ConnectionStatus.Disconnected, rejection);
                     }
@@ -513,15 +544,20 @@ namespace NamePlaceThing.Session
                     return null;
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
-                var hostUnreachable = options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
-                var transientJoinFailure = options == null && IsLobbyEventsFailure(exception);
+                // A return attempt that fails is retried by its owner, which keeps showing Reconnecting. Publishing Error
+                // here would flash the menu state and drop what the return keeps, such as an unsent chat (QA R3).
+                if (isRecovery) return null;
+                var roomFull = options == null && IsRoomFullFailure(exception);
+                var hostUnreachable = !roomFull && options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
+                var transientJoinFailure = !roomFull && options == null && IsLobbyEventsFailure(exception);
                 if ((hostUnreachable || transientJoinFailure) && retryableJoin)
                 {
                     _lastJoinRetryable = true;
                     return null;
                 }
-                Publish(ConnectionStatus.Error, DescribeConnectFailure(exception, options != null, roomId != null,
-                    hostUnreachable, transientJoinFailure));
+                if (roomFull) RememberFullRoom(code ?? roomId);
+                Publish(ConnectionStatus.Error, roomFull ? "That room is full. Try again later." :
+                    DescribeConnectFailure(exception, options != null, roomId != null, hostUnreachable, transientJoinFailure));
                 return null;
             }
             finally
@@ -544,6 +580,11 @@ namespace NamePlaceThing.Session
 
         // The SDK's Lobby events connection can fail once (code 23000) and pass on retry. It reaches the game only as
         // SessionError.Unknown with the service message, the same error as a malformed code, so the message decides.
+        // QA R9: a full room is SessionError.Unknown too; only the service's text tells it apart from a bad code.
+        private static bool IsRoomFullFailure(Exception exception) =>
+            exception is SessionException { Error: SessionError.Unknown } sessionException &&
+            RoomCapacity.IsFullServiceMessage(sessionException.Message);
+
         private static bool IsLobbyEventsFailure(Exception exception) =>
             exception is SessionException { Error: SessionError.Unknown } sessionException &&
             sessionException.Message.IndexOf("for events", StringComparison.OrdinalIgnoreCase) >= 0;
@@ -1448,12 +1489,15 @@ namespace NamePlaceThing.Session
                 BeginStepDown(session);
                 return;
             }
-            var hostTransportLost = _networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote ||
-                relayAllocationInvalid;
+            // A stop this client made after the host recorded dropping it is its own outage, whatever event NGO kept.
+            var ownDrop = _stallDropConfirmed && networkStopped;
+            _stallDropConfirmed = false;
+            var hostTransportLost = !ownDrop && (_networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote ||
+                relayAllocationInvalid);
             // A host that closed this connection with a reason (identity timeout, duplicate login) is still there:
             // show its reason instead of waiting for a new host (Low 18).
             if (networkStopped && _admitted && session != null && !session.IsHost && string.IsNullOrEmpty(_removalReason) &&
-                !serverReason && (hostTransportLost || IsMigrating))
+                !serverReason && (hostTransportLost || IsMigrating && !ownDrop))
             {
                 BeginHostWait("The host connection was lost.");
                 return;
@@ -1869,7 +1913,46 @@ namespace NamePlaceThing.Session
             var now = Time.realtimeSinceStartupAsDouble;
             var stalled = _lastFrameAt >= 0 && now - _lastFrameAt > FRAME_STALL_SECONDS;
             _lastFrameAt = now;
-            if (stalled && _session != null) MarkConnectionTrouble("frame_stall");
+            if (!stalled || _session == null) return;
+            MarkConnectionTrouble("frame_stall");
+            if (!_session.IsHost && _admitted && _connected && !_checkingStall) _ = CheckStallOutcomeAsync(_session, _roomGeneration);
+        }
+
+        // QA R5: the host drops a silent client after about 30 s, but a client that wakes from a longer stall keeps a
+        // valid Relay link and would sit on a stale room until its own transport timeout. If the host has recorded
+        // dropping this client, end the stale connection now so the normal return starts at once.
+        private async Task CheckStallOutcomeAsync(ISession session, int generation)
+        {
+            _checkingStall = true;
+            var attempt = CurrentAttempt;
+            attempt?.Record("stall_check", "started");
+            try
+            {
+                var until = Time.realtimeSinceStartupAsDouble + STALL_CHECK_SECONDS;
+                while (!_disposed && _session == session && generation == _roomGeneration && _connected && _admitted &&
+                    Time.realtimeSinceStartupAsDouble < until)
+                {
+                    try { await session.RefreshAsync(); }
+                    catch (Exception exception)
+                    {
+                        attempt?.Record("stall_check", "refresh_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                    }
+                    if (_disposed || _session != session || generation != _roomGeneration || !_connected || !_admitted) return;
+                    if (HostDroppedThisPlayer(session))
+                    {
+                        attempt?.Record("stall_check", "host_recorded_drop");
+                        // Treated like a transport failure, so the disconnect starts the Relay return.
+                        _transportFailed = true;
+                        _transportFailureAt = Time.realtimeSinceStartupAsDouble;
+                        _stallDropConfirmed = true;
+                        _networkManager.Shutdown();
+                        return;
+                    }
+                    await Task.Delay(STALL_CHECK_POLL_MS);
+                }
+                attempt?.Record("stall_check", "no_drop_recorded");
+            }
+            finally { _checkingStall = false; }
         }
 
         // Android pauses the whole game loop. A host that resumes after a long pause is handled by the normal
