@@ -13,6 +13,6 @@ namespace NamePlaceThing.Session
 
         // The SDK reports a full Lobby as SessionError.Unknown and keeps only the service's text ("... is full").
         public static bool IsFullServiceMessage(string message) =>
-            !string.IsNullOrEmpty(message) && message.IndexOf("full", StringComparison.OrdinalIgnoreCase) >= 0;
+            !string.IsNullOrEmpty(message) && message.IndexOf("is full", StringComparison.OrdinalIgnoreCase) >= 0;
     }
 }

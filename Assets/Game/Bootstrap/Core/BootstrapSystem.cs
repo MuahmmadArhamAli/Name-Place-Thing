@@ -577,8 +577,11 @@ namespace NamePlaceThing.Bootstrap
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
                 _chat.Clear();
+                // QA R3: losing the connection despawns Match, whose empty snapshot arrives here before the session
+                // reports the drop. That is not a new room: the message in flight got no reply, so keep it to resend.
                 // Returning to the same room after a drop starts from an empty lifetime: keep an unsent message.
-                if (!string.IsNullOrEmpty(_lobby.RoomLifetime))
+                if (string.IsNullOrEmpty(snapshot.RoomLifetime)) MarkChatSendLost();
+                else if (!string.IsNullOrEmpty(_lobby.RoomLifetime))
                 {
                     _chatError = null;
                     _sendingChatText = null;

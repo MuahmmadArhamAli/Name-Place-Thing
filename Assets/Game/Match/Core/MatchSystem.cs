@@ -205,7 +205,9 @@ namespace NamePlaceThing.Match
             _nextProfileFlush = 0;
         }
 
-        private void RemovePlayer(ulong clientId, bool allowReturn)
+        // keepSeatState: a voluntary leave holds no seat, but a rejoin in the same round gets its own Done and lock back
+        // instead of a fresh seat (request 13 lets it return at any time).
+        private void RemovePlayer(ulong clientId, bool allowReturn, bool keepSeatState = false)
         {
             // Transport, voluntary leave and kick completion can report the same departure.
             if (_recoveryPaused)
@@ -220,6 +222,8 @@ namespace NamePlaceThing.Match
             AdvanceReview(now);
             if (allowReturn && clientId != Unity.Netcode.NetworkManager.ServerClientId)
                 RememberRoundSlot(clientId, identity, now);
+            else if (keepSeatState && TryCreateRoundSlot(clientId, now, out var leftSeat))
+                _roundReturnSlots[identity] = leftSeat;
             else
                 _roundReturnSlots.Remove(identity);
 
@@ -520,7 +524,7 @@ namespace NamePlaceThing.Match
             if (!accepted || !AddPlayer(clientId, out roomFull))
             {
                 _handler?.OnPeerAdmission(clientId, false);
-                if (accepted) error = roomFull ? NamePlaceThing.Session.RoomCapacity.FULL_REASON : "Your identity is already connected to this room.";
+                if (accepted) error = roomFull ? NamePlaceThing.Session.RoomCapacity.FULL_REASON : "This room couldn't admit you right now. If you are signed in elsewhere, close that first, then try again.";
                 NetworkManager.DisconnectClient(clientId, error);
                 return;
             }
@@ -551,7 +555,7 @@ namespace NamePlaceThing.Match
         {
             var sender = rpcParams.Receive.SenderClientId;
             if (_recoveryPaused || !TryGetAdmittedIdentity(sender, out _) || sender == Unity.Netcode.NetworkManager.ServerClientId) return;
-            RemovePlayer(sender, allowReturn: false);
+            RemovePlayer(sender, allowReturn: false, keepSeatState: true);
             ConfirmLeaveRpc(RpcTarget.Single(sender, RpcTargetUse.Temp));
         }
 
@@ -1865,15 +1869,22 @@ namespace NamePlaceThing.Match
                 if (isBanned(key)) _roundReturnSlots.Remove(key);
             // QA R2: every player this host holds a seat for is listed as away, so it can also remove them. That
             // covers players missing at resume (the crashed host among them) and players already away before.
-            foreach (var key in _roundReturnSlots.Keys)
-                if (!IsAdmittedIdentity(key) && _publicScorerKeys.TryGetValue(key, out var playerKey))
-                    _awayPlayers[key] = new LobbyPlayer { PlayerKey = playerKey };
+            foreach (var pair in _roundReturnSlots)
+                if (pair.Value.Deadline > _recoveryPausedAt && !IsAdmittedIdentity(pair.Key) &&
+                    _publicScorerKeys.TryGetValue(pair.Key, out var playerKey))
+                    _awayPlayers[pair.Key] = new LobbyPlayer { PlayerKey = playerKey };
             _roundParticipantIdentities = participants;
             _roundRules?.RebindRecovery(active, historical);
             _review?.RebindRecovery(active, historical);
             _savedAdmissions = null;
             ShiftRecoveryClock();
             _recoveryPaused = false;
+            // Players who came back during the pause skipped their return slot; restore them now (QA R1).
+            var resumedAt = ServerTime;
+            foreach (var pair in new List<KeyValuePair<ulong, string>>(_admittedIdentities))
+                if (_roundReturnSlots.ContainsKey(pair.Value) ||
+                    _snapshot.Phase == MatchPhase.Ongoing && _roundRules != null && !_roundRules.HasParticipant(pair.Key))
+                    RestoreRoundSlot(pair.Key, pair.Value, resumedAt);
             ApplyPendingProfiles();
             SynchronizeRound();
             foreach (var clientId in new List<ulong>(_admittedIdentities.Keys))

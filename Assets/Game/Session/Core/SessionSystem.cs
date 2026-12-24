@@ -544,9 +544,6 @@ namespace NamePlaceThing.Session
                     return null;
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
-                // A return attempt that fails is retried by its owner, which keeps showing Reconnecting. Publishing Error
-                // here would flash the menu state and drop what the return keeps, such as an unsent chat (QA R3).
-                if (isRecovery) return null;
                 var roomFull = options == null && IsRoomFullFailure(exception);
                 var hostUnreachable = !roomFull && options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
                 var transientJoinFailure = !roomFull && options == null && IsLobbyEventsFailure(exception);
