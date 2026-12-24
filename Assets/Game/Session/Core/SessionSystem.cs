@@ -95,6 +95,9 @@ namespace NamePlaceThing.Session
         private const string HELD_IDS_KEY = "nptHeldIds";
         private const double HELD_SEATS_CHECK_SECONDS = 1;
         private const double CAPACITY_REFUSAL_SECONDS = 30;
+        // An outsider gets this long to see the room is full and leave by itself, which tells its player why. Removed
+        // sooner, the SDK's own join fails with a generic Lobby-events error and retries (seen live).
+        private const int OUTSIDER_GRACE_MS = 3000;
         private readonly HashSet<string> _heldIdentities = new(StringComparer.Ordinal);
         private readonly Dictionary<string, double> _capacityRefusals = new(StringComparer.Ordinal);
         private string _publishedHeld;
@@ -2044,7 +2047,7 @@ namespace NamePlaceThing.Session
                 SaveHeldSeatsAsync(session, _roomGeneration);
             }
             var excess = RoomCapacity.CountExcessMembers(session.PlayerCount, outside, session.MaxPlayers);
-            if (excess > 0) RemoveOutsidersAsync(session, _roomGeneration, excess);
+            if (excess > 0) RemoveOutsidersAsync(session, _roomGeneration);
         }
 
         private async void SaveHeldSeatsAsync(ISession session, int generation)
@@ -2083,12 +2086,21 @@ namespace NamePlaceThing.Session
 
         // The newest members that are neither admitted, held nor the host are the outsiders who took a held seat.
         // An outsider already on NGO is refused at identity verification, which no longer finds it in the room.
-        private async void RemoveOutsidersAsync(ISession session, int generation, int excess)
+        private async void RemoveOutsidersAsync(ISession session, int generation)
         {
             if (_removingOutsiders) return;
             _removingOutsiders = true;
             try
             {
+                await Task.Delay(OUTSIDER_GRACE_MS);
+                if (!CanManageSeats(session) || generation != _roomGeneration) return;
+                var outside = RoomCapacity.CountHeldOutside(_heldIdentities, IsSessionMember);
+                var excess = RoomCapacity.CountExcessMembers(session.PlayerCount, outside, session.MaxPlayers);
+                if (excess <= 0)
+                {
+                    CurrentAttempt?.Record("held_seats", "outsider_left_by_itself");
+                    return;
+                }
                 var candidates = new List<IReadOnlyPlayer>();
                 foreach (var player in session.Players)
                 {
