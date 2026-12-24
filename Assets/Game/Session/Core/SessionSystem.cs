@@ -260,7 +260,7 @@ namespace NamePlaceThing.Session
                 _lastJoinRetryable = false;
                 if (!retry) return;
                 CurrentAttempt?.Record("attempt", "handover_retry", detail: " attempt=" + attempt.ToString(CultureInfo.InvariantCulture));
-                Publish(ConnectionStatus.Connecting, "The room is changing hosts. Joining again…");
+                Publish(ConnectionStatus.Connecting, "Couldn't reach the room yet. Joining again…");
                 await Task.Delay(HANDOVER_JOIN_RETRY_MS);
                 if (_disposed || _busy || _session != null || _connectionCancelledByLeave || leaveRequests != _leaveRequests)
                 {
@@ -511,12 +511,15 @@ namespace NamePlaceThing.Session
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
                 var hostUnreachable = options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
-                if (hostUnreachable && retryableJoin)
+                // An unclassified service failure (seen: the Lobby events connection, code 23000) passes on retry.
+                var transientJoinFailure = options == null && exception is SessionException { Error: SessionError.Unknown };
+                if ((hostUnreachable || transientJoinFailure) && retryableJoin)
                 {
                     _lastJoinRetryable = true;
                     return null;
                 }
-                Publish(ConnectionStatus.Error, DescribeConnectFailure(exception, options != null, roomId != null, hostUnreachable));
+                Publish(ConnectionStatus.Error, DescribeConnectFailure(exception, options != null, roomId != null,
+                    hostUnreachable, transientJoinFailure));
                 return null;
             }
             finally
@@ -537,7 +540,8 @@ namespace NamePlaceThing.Session
             exception is SessionException { Error: SessionError.NetworkSetupFailed } ||
             exception is SessionException { Error: SessionError.NetworkManagerStartFailed };
 
-        private static string DescribeConnectFailure(Exception exception, bool hosting, bool byRoomId, bool hostUnreachable)
+        private static string DescribeConnectFailure(Exception exception, bool hosting, bool byRoomId, bool hostUnreachable,
+            bool transientJoinFailure)
         {
             if (exception is SessionException { Error: SessionError.SessionConflict })
                 return "You're still listed in that room from before. Wait a moment and try again.";
@@ -547,6 +551,7 @@ namespace NamePlaceThing.Session
                 return "Couldn't create the room. Check your internet and try again.";
             }
             if (hostUnreachable) return "That room is changing hosts right now. Try joining again in a few seconds.";
+            if (transientJoinFailure) return "Couldn't reach that room right now. Try joining again in a few seconds.";
             if (byRoomId) return "Couldn't join that room. It may be full — tap Refresh and pick another.";
             return "Couldn't find that room. Check the code and try again.";
         }
@@ -1599,6 +1604,10 @@ namespace NamePlaceThing.Session
             if (session == null || !session.IsHost || !_admitted || _hostWaitDeadline > 0 || string.IsNullOrEmpty(identity)) return;
             // A host whose own server is stopping drops everyone at once; those are not member outages.
             if (_steppingDown || _networkManager.ShutdownInProgress || !_networkManager.IsListening) return;
+            // Nor are drops seen as this host wakes from its own stall, before its frame loop has run again.
+            var sinceLastFrame = Time.realtimeSinceStartupAsDouble - _lastFrameAt;
+            if (_lastFrameAt >= 0 && sinceLastFrame > FRAME_STALL_SECONDS) return;
+            if (HasInvalidRelayAllocation()) return;
             var now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
             _hostDrops[identity] = now;
             var expired = new List<string>();
