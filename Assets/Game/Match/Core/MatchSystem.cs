@@ -1903,10 +1903,12 @@ namespace NamePlaceThing.Match
             // same return slot as a player who dropped now (Low 12). The clock shift below moves it past the pause.
             // A host that handed the room over on purpose left voluntarily: its slot holds no seat and it gets no away
             // row, but a rejoin in the same round still gets its own Done and lock back (request 14).
+            // A missing player who was in no round (the waiting room, a late joiner) gets its own placeholder too, so
+            // a crashed host in the waiting room also holds its seat (request 14).
             foreach (var pair in missing)
             {
-                if (isBanned(pair.Value) || _roundReturnSlots.ContainsKey(pair.Value) ||
-                    !historical.TryGetValue(pair.Key, out var placeholder)) continue;
+                if (isBanned(pair.Value) || _roundReturnSlots.ContainsKey(pair.Value)) continue;
+                if (!historical.TryGetValue(pair.Key, out var placeholder)) placeholder = nextHistoricalId--;
                 var dropped = SeatHolds.HoldsAfterResume(pair.Value, previousHost, _previousHostLeftVoluntarily);
                 if (TryCreateRoundSlot(pair.Key, SeatHolds.HoldUntil(dropped, _recoveryPausedAt), out var slot))
                     _roundReturnSlots[pair.Value] = slot.WithClient(placeholder);

@@ -584,7 +584,8 @@ namespace NamePlaceThing.Session
                     return null;
                 }
                 // The room exists but its host isn't reachable yet: it is changing hosts.
-                var roomFull = options == null && (_joinOverCapacity || IsRoomFullFailure(exception));
+                var roomFull = options == null && (_joinOverCapacity || IsRoomFullFailure(exception) ||
+                    IsRemovedWhileJoining(exception));
                 var hostUnreachable = !roomFull && options == null && (stage == "ngo_connection" || IsHostNetworkUnreachable(exception));
                 var transientJoinFailure = !roomFull && options == null && IsLobbyEventsFailure(exception);
                 if ((hostUnreachable || transientJoinFailure) && retryableJoin)
@@ -620,6 +621,11 @@ namespace NamePlaceThing.Session
         private static bool IsRoomFullFailure(Exception exception) =>
             exception is SessionException { Error: SessionError.Unknown } sessionException &&
             RoomCapacity.IsFullServiceMessage(sessionException.Message);
+
+        // Request 14: the host removes a joiner that took a held seat. When the SDK's join is still running then, it
+        // fails with NotInLobby; nothing else removes a player that is still joining.
+        private static bool IsRemovedWhileJoining(Exception exception) =>
+            exception is SessionException { Error: SessionError.NotInLobby };
 
         private static bool IsLobbyEventsFailure(Exception exception) =>
             exception is SessionException { Error: SessionError.Unknown } sessionException &&
