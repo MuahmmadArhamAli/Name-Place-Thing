@@ -149,7 +149,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
-            _pending.Add(PendingActionKind.Ready, 0, null, null, ready, true, Time.unscaledTimeAsDouble);
+            _pending.Add(PendingActionKind.Ready, 0, null, null, ready, true, Time.realtimeSinceStartupAsDouble);
             Match.SetReady(ready);
             Render();
         }
@@ -172,7 +172,8 @@ namespace NamePlaceThing.Bootstrap
             if (!CanSendIntent()) return;
             _matchError = null;
             var round = _lobby.Round?.Number ?? 0;
-            var now = Time.unscaledTimeAsDouble;
+            // Real time, not frame time: a slow or background frame must not inflate the measured confirmation delay.
+            var now = Time.realtimeSinceStartupAsDouble;
             if (done)
             {
                 // Shown at once; sent once the answers have saved (SendAcknowledgedDone).
@@ -194,7 +195,7 @@ namespace NamePlaceThing.Bootstrap
         public void SendAcknowledgedDone()
         {
             if (!CanSendIntent()) return;
-            _pending.MarkSent(PendingActionKind.WritingDone, Time.unscaledTimeAsDouble);
+            _pending.MarkSent(PendingActionKind.WritingDone, Time.realtimeSinceStartupAsDouble);
             Match.SetWritingDone(true);
         }
         public void OnDraftsChanged() { Render(); }
@@ -216,7 +217,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
-            _pending.Add(PendingActionKind.EndVote, _lobby.Round?.Number ?? 0, null, null, yes, true, Time.unscaledTimeAsDouble);
+            _pending.Add(PendingActionKind.EndVote, _lobby.Round?.Number ?? 0, null, null, yes, true, Time.realtimeSinceStartupAsDouble);
             Match.SetEndVote(yes);
             Render();
         }
@@ -224,7 +225,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
-            _pending.Add(PendingActionKind.InvalidVote, round, categoryId, answerId, invalid, true, Time.unscaledTimeAsDouble);
+            _pending.Add(PendingActionKind.InvalidVote, round, categoryId, answerId, invalid, true, Time.realtimeSinceStartupAsDouble);
             Match.SetInvalidVote(round, categoryId, answerId, invalid);
             Render();
         }
@@ -232,7 +233,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
-            _pending.Add(PendingActionKind.ReviewDone, round, categoryId, null, done, true, Time.unscaledTimeAsDouble);
+            _pending.Add(PendingActionKind.ReviewDone, round, categoryId, null, done, true, Time.realtimeSinceStartupAsDouble);
             Match.SetReviewDone(round, categoryId, done);
             Render();
         }
@@ -293,7 +294,7 @@ namespace NamePlaceThing.Bootstrap
         private void ExpirePendingActions()
         {
             if (_pending.Count == 0) return;
-            var results = _pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.unscaledTimeAsDouble);
+            var results = _pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.realtimeSinceStartupAsDouble);
             if (_pending.Has(PendingActionKind.WritingDone) && !_drafts.IsDoneRequested)
                 results.AddRange(_pending.Reject(action => action.Kind == PendingActionKind.WritingDone && !action.Sent, null));
             if (results.Count == 0) return;
@@ -617,13 +618,19 @@ namespace NamePlaceThing.Bootstrap
                 _answers = new AnswerSystem(number, round.Letter, categories);
                 _answerRound = number;
             }
-            var canEdit = false;
-            // Client-first: a Done or un-Done this player just pressed already decides whether it can type.
+            // Client-first: an un-Done this player just pressed lets it type at once. A Done it just pressed does not
+            // stop the drafts here: they must still save before the Done is sent (the UI already locks the fields).
             var shown = _pending.Apply(_lobby, NetworkManager.LocalClientId);
-            if (shown.Round != null && shown.Phase == MatchPhase.Ongoing)
-                foreach (var participant in shown.Round.Participants)
-                    if (participant.ClientId == NetworkManager.LocalClientId) canEdit = !participant.Done && !participant.IsWritingLocked;
+            var canEdit = CanLocalPlayerEdit(_lobby) || CanLocalPlayerEdit(shown);
             _drafts?.Configure(number, round?.Letter, categories, canEdit, round?.Stage == WritingStage.Locked);
+        }
+
+        private bool CanLocalPlayerEdit(LobbySnapshot lobby)
+        {
+            if (lobby.Round == null || lobby.Phase != MatchPhase.Ongoing) return false;
+            foreach (var participant in lobby.Round.Participants)
+                if (participant.ClientId == NetworkManager.LocalClientId) return !participant.Done && !participant.IsWritingLocked;
+            return false;
         }
 
         public void OnMatchChanged(LobbySnapshot snapshot, LobbySettings editableSettings = null)
@@ -663,7 +670,7 @@ namespace NamePlaceThing.Bootstrap
                 _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
-            ReportPendingResults(_pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.unscaledTimeAsDouble));
+            ReportPendingResults(_pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.realtimeSinceStartupAsDouble));
             // Request 14: nothing is held once the match is over, so no Rejoin is offered for it.
             if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) Session.SetRejoinAllowed(snapshot.Phase != MatchPhase.FinalStandings);
             ConfigureAnswers();

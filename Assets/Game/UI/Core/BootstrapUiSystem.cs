@@ -273,8 +273,14 @@ namespace NamePlaceThing.UI
             ReadyButton.onClick.AddListener(ToggleReady);
             StartButton.onClick.AddListener(() =>
             {
-                // Request 15: a change still waiting for its delay is applied before the start request.
-                FlushSettings();
+                // Request 15: a change still waiting for its delay is applied first. A real change asks everyone to
+                // tap Ready again, so the start waits for that instead of being refused.
+                if (FlushSettings())
+                {
+                    _settingsValidation = "Your last change was applied. Everyone taps Ready again, then start.";
+                    Render(_presentation);
+                    return;
+                }
                 _handler.StartMatch();
             });
             RetryButton.onClick.AddListener(() => _handler.RetryPublication());
@@ -1898,14 +1904,14 @@ namespace NamePlaceThing.UI
 
         private void Update()
         {
-            if (_settingsApplyAt < 0f || Time.unscaledTime < _settingsApplyAt) return;
+            if (_settingsApplyAt < 0f || Time.realtimeSinceStartup < _settingsApplyAt) return;
             FlushSettings();
         }
 
         private void ScheduleSettingsApply()
         {
             if (!CanEditSettings()) return;
-            _settingsApplyAt = Time.unscaledTime + SETTINGS_APPLY_DELAY;
+            _settingsApplyAt = Time.realtimeSinceStartup + SETTINGS_APPLY_DELAY;
         }
 
         private bool CanEditSettings()
@@ -1913,23 +1919,26 @@ namespace NamePlaceThing.UI
             return _presentation.IsHost && _presentation.Lobby?.Phase == MatchPhase.Waiting && _presentation.EditableSettings != null;
         }
 
-        private void FlushSettings()
+        // True when a change that clears Ready was sent.
+        private bool FlushSettings()
         {
-            if (_settingsApplyAt < 0f) return;
+            if (_settingsApplyAt < 0f) return false;
             _settingsApplyAt = -1f;
-            if (!CanEditSettings()) return;
+            if (!CanEditSettings()) return false;
             var settings = ReadSettingsForm();
             if (settings == null)
             {
                 Render(_presentation);
-                return;
+                return false;
             }
             var json = JsonUtility.ToJson(settings);
             var current = JsonUtility.ToJson(_presentation.EditableSettings);
-            if (json == _sentSettingsJson && json == current) return;
+            if (json == _sentSettingsJson && json == current) return false;
             _sentSettingsJson = json;
-            Debug.Log("[Settings] Applied without Save: " + json.Length + " bytes");
+            bool changed = !LobbyRules.HaveSameSettings(_presentation.EditableSettings, settings);
+            Debug.Log("[Settings] Applied without Save: " + json.Length + " bytes, changed=" + changed);
             _handler.UpdateSettings(settings);
+            return changed;
         }
 
         private static void ShowSettingText(TMP_InputField input, string text)
