@@ -7,6 +7,8 @@ namespace NamePlaceThing.Chat
     {
         public long Sequence;
         public string Author;
+        public string AuthorFace;
+        public int AuthorColor;
         public string Text;
     }
 }

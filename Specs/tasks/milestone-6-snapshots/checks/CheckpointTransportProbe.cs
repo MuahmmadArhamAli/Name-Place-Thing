@@ -134,9 +134,9 @@ namespace NamePlaceThing.Recovery
             var scoring = new NamePlaceThing.Scoring.ScoringSystem();
             var locked = new NamePlaceThing.Review.LockedCategoryResult(1, "name", new[] {
                 new NamePlaceThing.Review.LockedReviewAnswer("a", "host", "Apple", true) });
-            scoring.AwardLockedCategory(locked, identities.Values);
+            scoring.CommitCategory(scoring.ScoreLockedCategory(locked, identities.Values));
             var scoreCopy = NamePlaceThing.Scoring.ScoringSystem.ImportRecovery(scoring.ExportRecovery());
-            if (scoreCopy.GetStandings(1)[0].TotalPoints != 10 || scoreCopy.AwardLockedCategory(locked, identities.Values).Awards[0].Points != 10 ||
+            if (scoreCopy.GetStandings(1)[0].TotalPoints != 10 || scoreCopy.ScoreLockedCategory(locked, identities.Values).Awards[0].Points != 10 ||
                 scoreCopy.GetStandings(1)[0].TotalPoints != 10) throw new Exception("Score identity/award idempotence lost.");
             var codec = new RecoverySystem(new CheckpointTransportProbe()) { MaximumPayloadBytes = 10000000 };
             var bytes = codec.Generate();

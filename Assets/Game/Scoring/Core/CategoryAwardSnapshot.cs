@@ -6,6 +6,8 @@ namespace NamePlaceThing.Scoring
     {
         public string PlayerKey;
         public string DisplayName;
+        public string AvatarFace;
+        public int AvatarColor;
         public string SelectedAnswer;
         public int Points;
     }

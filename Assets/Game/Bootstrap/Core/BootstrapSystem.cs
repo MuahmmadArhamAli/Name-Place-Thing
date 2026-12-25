@@ -35,14 +35,22 @@ namespace NamePlaceThing.Bootstrap
         private bool _roomsRefreshFailed;
         private bool _publicationFailed;
         private bool _publicationBusy;
-        private bool _publishedOngoing;
+        // Room-list status this host last published, as RoomStatusPublication.Key; null when none (QA M7).
+        private string _publishedStatus;
+        // The status whose publication failed; a later status is tried automatically, this one via Try Again.
+        private string _failedStatus;
         private LobbySnapshot _lobby = new();
         private long _lastAuthorityEpoch = 1;
         private long _transferSourceEpoch;
+        // Newest authoritative host state this client received, on that host's server-time timeline (H4).
+        private RecoveryAnchor _recoveryAnchor;
         private LobbySettings _editableSettings;
         private RoomSummary[] _rooms = Array.Empty<RoomSummary>();
         private RecoverySystem _recovery;
         private AnswerSystem _answers;
+        private const double MISSING_ANSWERS_GRACE_SECONDS = 5;
+        private int _missingAnswersRound;
+        private double _missingAnswersSince;
         private int _answerRound;
         private DraftSystem _drafts;
         private string _draftRoomLifetime;
@@ -50,9 +58,11 @@ namespace NamePlaceThing.Bootstrap
         private readonly Dictionary<int, Dictionary<string, Dictionary<string, string[]>>> _lockedAnswers = new();
         private readonly List<LockedCategoryResult> _lockedReviewResults = new();
         private ScoringSystem _scoring = new();
+        private int _reportedPublishFailureRound;
         [NonSerialized] private bool _initialized;
         private bool _sessionConnected;
         private int _shownRecoverySeconds;
+        private int _shownRejoinSeconds;
         private readonly ChatTranscript _chat = new();
         private string _chatError;
         private uint _chatRequest;
@@ -62,6 +72,13 @@ namespace NamePlaceThing.Bootstrap
         private HistoryRound _historyDetail;
         private bool _historyLoading;
         private string _historyError;
+        private const string PROFILE_NAME_KEY = "Profile.Name";
+        private const string PROFILE_FACE_KEY = "Profile.Face";
+        private const string PROFILE_COLOR_KEY = "Profile.Color";
+        private const string CHAT_LOST_MESSAGE = "Your message wasn't sent because the connection dropped. Send it again.";
+        private PlayerProfile _localProfile;
+        private bool _hasSavedProfile;
+        private bool _profileSubmissionPending;
 
         private void Awake()
         {
@@ -78,6 +95,7 @@ namespace NamePlaceThing.Bootstrap
             Session.Initialize(this, NetworkManager);
             Match.Initialize(this);
             _drafts = new DraftSystem(this);
+            LoadProfile();
             View.Initialize(this);
             _initialized = true;
             Render();
@@ -91,7 +109,8 @@ namespace NamePlaceThing.Bootstrap
             { OnSessionChanged(ConnectionStatus.Error, "Choose between 2 and 20 players.", string.Empty, false); return; }
             if (_status == ConnectionStatus.Connected || _status == ConnectionStatus.Connecting || _status == ConnectionStatus.Leaving) return;
             _isPrivate = isPrivate;
-            _publishedOngoing = false;
+            _publishedStatus = null;
+            _failedStatus = null;
             _publicationFailed = false;
             _recovery.Reset();
             Match.ConfigureRoom(maximumPlayers);
@@ -100,6 +119,7 @@ namespace NamePlaceThing.Bootstrap
         public async void Join(string code) { if (_initialized) { _recovery.Reset(); await Session.JoinByCodeAsync(code); } }
         public async void JoinRoom(string roomId) { if (_initialized) { _recovery.Reset(); await Session.JoinPublicAsync(roomId); } }
         public async void RefreshRooms() { if (_initialized) await Session.RefreshPublicRoomsAsync(); }
+        public async void Rejoin() { if (_initialized) { _recovery.Reset(); await Session.RejoinAsync(); } }
         public async void Leave()
         {
             if (!_initialized || _leaving) return;
@@ -149,7 +169,11 @@ namespace NamePlaceThing.Bootstrap
             if (!CanSendIntent()) return;
             _matchError = null;
             if (done) _drafts.RequestDone();
-            else Match.SetWritingDone(false);
+            else
+            {
+                _drafts.CancelDone();
+                Match.SetWritingDone(false);
+            }
         }
         public void EditAnswer(string categoryId, string text) { if (CanSendIntent()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble); }
         public void RetryAnswer(string categoryId) { if (CanSendIntent()) _drafts.Retry(categoryId); }
@@ -160,7 +184,12 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
+            else if (_status != ConnectionStatus.Connected && _shownRejoinSeconds != ReadRejoinSeconds()) Render();
+            SubmitPendingProfile();
             if (!CanSendIntent()) return;
+            var round = _lobby.Round;
+            var writingOpen = round == null || round.Number == 0 || Match.ServerTime >= round.WritingStartsAt;
+            _drafts.SetWritingOpen(writingOpen);
             _drafts.Tick(Time.unscaledTimeAsDouble);
             View.RenderClock(Match.ServerTime);
         }
@@ -186,6 +215,7 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         public void Kick(ulong clientId) { if (CanSendIntent()) Match.Kick(clientId); }
+        public void KickAway(string playerKey) { if (CanSendIntent()) Match.KickAway(playerKey); }
         public void SendChat(string text)
         {
             if (!CanSendIntent() || _sendingChatText != null) return;
@@ -218,8 +248,57 @@ namespace NamePlaceThing.Bootstrap
             Match.LoadHistoryRound(round);
             Render();
         }
-        public void RetryPublication() { if (_publicationFailed) PublishOngoing(); }
+        public void RetryPublication()
+        {
+            if (!_publicationFailed) return;
+            _failedStatus = null;
+            PublishRoomStatus();
+        }
+        public void SetProfile(PlayerProfile profile)
+        {
+            if (!_initialized) return;
+            SaveProfile(PlayerProfileRules.Sanitize(profile));
+            // Outside a connected room this stays pending until the local player is admitted.
+            _profileSubmissionPending = true;
+            SubmitPendingProfile();
+            Render();
+        }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
+        #endregion
+
+        #region Local profile
+        private void LoadProfile()
+        {
+            _hasSavedProfile = PlayerPrefs.HasKey(PROFILE_NAME_KEY);
+            var saved = new PlayerProfile
+            {
+                Name = PlayerPrefs.GetString(PROFILE_NAME_KEY, PlayerProfileRules.DEFAULT_NAME),
+                Face = PlayerPrefs.GetString(PROFILE_FACE_KEY, PlayerProfileRules.DEFAULT_FACE),
+                Color = PlayerPrefs.GetInt(PROFILE_COLOR_KEY, 0)
+            };
+            _localProfile = PlayerProfileRules.Sanitize(saved);
+        }
+
+        private void SaveProfile(PlayerProfile profile)
+        {
+            _localProfile = profile;
+            _hasSavedProfile = true;
+            PlayerPrefs.SetString(PROFILE_NAME_KEY, profile.Name);
+            PlayerPrefs.SetString(PROFILE_FACE_KEY, profile.Face);
+            PlayerPrefs.SetInt(PROFILE_COLOR_KEY, profile.Color);
+            PlayerPrefs.Save();
+        }
+
+        private void SubmitPendingProfile()
+        {
+            // Also sent while Admitting: the server holds it and applies it at admission, so the first roster
+            // snapshot already shows the saved name instead of "Player" (QA Low 2).
+            var canSend = CanSendIntent() || _initialized && _status == ConnectionStatus.Admitting &&
+                NetworkManager.IsConnectedClient;
+            if (!_profileSubmissionPending || !canSend || !Match.IsSpawned) return;
+            _profileSubmissionPending = false;
+            Match.SubmitProfile(_localProfile);
+        }
         #endregion
 
         #region Child reports
@@ -231,6 +310,7 @@ namespace NamePlaceThing.Bootstrap
                 {
                     _status = ConnectionStatus.Connected;
                     _sessionConnected = true;
+                    _profileSubmissionPending = true;
                 }
                 _message = message;
                 Render();
@@ -265,19 +345,38 @@ namespace NamePlaceThing.Bootstrap
                 }
                 Match.AdmitHost();
                 Match.BeginIdentityVerification();
+                _profileSubmissionPending = true;
                 CompleteLobbyConnection();
-                if (_lobby.Phase != MatchPhase.Waiting && !_publishedOngoing) PublishOngoing();
+                PublishRoomStatus();
             }
             else if (status == ConnectionStatus.WaitingForHost || status == ConnectionStatus.TransferringHost)
             {
                 _drafts.Suspend();
+                MarkChatSendLost();
             }
             else
             {
+                // A message in flight when the connection drops gets no reply; keep it so the player can resend it (M20).
+                // A return passes through Reconnecting and then Connecting; Entry and Disconnected clear it first, so
+                // a fresh join never inherits one.
+                string lostChat = null;
+                string lostChatError = null;
+                var returning = status == ConnectionStatus.Reconnecting || status == ConnectionStatus.Connecting;
+                if (returning && _sendingChatText != null)
+                {
+                    lostChat = _sendingChatText;
+                    lostChatError = CHAT_LOST_MESSAGE;
+                }
+                else if (returning && _rejectedChatText != null)
+                {
+                    lostChat = _rejectedChatText;
+                    lostChatError = _chatError;
+                }
                 if (status == ConnectionStatus.Connecting || status == ConnectionStatus.Entry)
                 {
                     _transferSourceEpoch = 0;
                     _lastAuthorityEpoch = 1;
+                    _recoveryAnchor = default;
                     Match.SetMinimumAuthorityEpoch(1);
                 }
                 _lobby = new LobbySnapshot();
@@ -293,10 +392,24 @@ namespace NamePlaceThing.Bootstrap
                     _drafts.Suspend();
                 else
                     ResetLocalDrafts();
-                _publishedOngoing = false;
+                _publishedStatus = null;
+                _failedStatus = null;
                 _publicationFailed = false;
+                if (lostChat != null)
+                {
+                    _rejectedChatText = lostChat;
+                    _chatError = lostChatError;
+                }
             }
             Render();
+        }
+
+        private void MarkChatSendLost()
+        {
+            if (_sendingChatText == null) return;
+            _rejectedChatText = _sendingChatText;
+            _sendingChatText = null;
+            _chatError = CHAT_LOST_MESSAGE;
         }
 
         public void OnPublicRoomsChanged(RoomSummary[] rooms, bool loading, string error)
@@ -314,29 +427,81 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
 
+        // Called again by Match until review opens (QA M6), so every step here must be repeatable.
         public void OnWritingLocked(int round)
         {
-            if (!NetworkManager.IsServer || _answers == null || _answerRound != round || _lockedAnswers.ContainsKey(round)) return;
-            _answers.Lock();
-            _lockedAnswers.Add(round, _answers.CopyLockedAnswers());
+            if (!NetworkManager.IsServer) return;
+            if (!_lockedAnswers.ContainsKey(round))
+            {
+                var hasAnswers = _answers != null && _answerRound == round;
+                if (!hasAnswers && !ShouldStartReviewWithoutAnswers(round)) return;
+                var locked = new Dictionary<string, Dictionary<string, string[]>>(StringComparer.Ordinal);
+                if (hasAnswers)
+                {
+                    _answers.Lock();
+                    locked = _answers.CopyLockedAnswers();
+                }
+                _lockedAnswers.Add(round, locked);
+            }
             Match.StartReview(round, CopyLockedAnswers(round));
+        }
+
+        // Without a stored answer set the round would wait in WritingLocked for good. After a short grace
+        // the review opens with no answers instead, so the match can continue.
+        private bool ShouldStartReviewWithoutAnswers(int round)
+        {
+            var now = Match.ServerTime;
+            if (_missingAnswersRound != round)
+            {
+                _missingAnswersRound = round;
+                _missingAnswersSince = now;
+                Debug.LogWarning("Writing locked for round " + round + " but no answers are stored for it. Retrying.", this);
+                return false;
+            }
+            if (now - _missingAnswersSince < MISSING_ANSWERS_GRACE_SECONDS) return false;
+            Debug.LogWarning("Starting review for round " + round + " without answers.", this);
+            return true;
         }
 
         public void OnCategoryReviewLocked(LockedCategoryResult result)
         {
             if (!NetworkManager.IsServer || result == null) return;
-            var participants = Match.GetRoundParticipantIdentities();
-            var award = _scoring.AwardLockedCategory(result, participants.Values);
-            if (!Match.PublishCategoryScore(award, result))
-            { Debug.LogError("Locked category score could not be published.", this); return; }
-            _lockedReviewResults.Add(result);
+            // Retained before publishing so a retry, also by a successor host, still has the locked input.
+            if (!_lockedReviewResults.Exists(retained => retained.Round == result.Round && retained.CategoryId == result.CategoryId))
+                _lockedReviewResults.Add(result);
+            _reportedPublishFailureRound = 0;
+            TryPublishLockedCategory(result);
         }
 
         public void OnReviewComplete(int round)
         {
             if (!NetworkManager.IsServer) return;
+            foreach (var locked in _lockedReviewResults)
+                if (locked.Round == round && !_scoring.IsCategoryCommitted(round, locked.CategoryId))
+                    TryPublishLockedCategory(locked);
             if (!Match.MarkRoundResultPublished(round, _scoring.GetStandings(round)))
-                Debug.LogError("Round standings could not be published.", this);
+                ReportPublishFailure(round, "Round standings could not be published.");
+        }
+
+        private bool TryPublishLockedCategory(LockedCategoryResult locked)
+        {
+            var participants = Match.GetRoundParticipantIdentities();
+            var score = _scoring.ScoreLockedCategory(locked, participants.Values);
+            if (!Match.HasPublishedCategory(locked.Round, locked.CategoryId) && !Match.PublishCategoryScore(score, locked))
+            {
+                ReportPublishFailure(locked.Round, "Locked category score could not be published.");
+                return false;
+            }
+            _scoring.CommitCategory(score);
+            return true;
+        }
+
+        // Publication is retried every second; report a failing round only once.
+        private void ReportPublishFailure(int round, string message)
+        {
+            if (_reportedPublishFailureRound == round) return;
+            _reportedPublishFailureRound = round;
+            Debug.LogWarning(message, this);
         }
 
         // Server-only handoff returns a copy and is never part of a public/owner RPC.
@@ -360,13 +525,17 @@ namespace NamePlaceThing.Bootstrap
             var ack = _answers == null
                 ? new DraftAcknowledgement { Round = chunk.Round, CategoryId = chunk.CategoryId, Version = chunk.Version, Error = "No writing round is open." }
                 : _answers.Receive(identity, chunk, canEdit, Match.ServerTime);
-            if (!canEdit && _answers != null && Match.IsWritingPending) ack.Error = "Writing hasn't started yet.";
+            if (!canEdit && _answers != null && Match.IsWritingPending) ack.Error = AnswerParser.WRITING_NOT_STARTED;
             Match.AcknowledgeDraft(sender, ack);
         }
 
         public void OnPlayerDeparted(string identity) { _answers?.ClearPendingDrafts(identity); }
 
-        public void OnDraftAcknowledged(DraftAcknowledgement acknowledgement) { _drafts?.Acknowledge(acknowledgement); }
+        public void OnDraftAcknowledged(DraftAcknowledgement acknowledgement)
+        {
+            if (_status == ConnectionStatus.Connected) RecordRecoveryAnchor(_lastAuthorityEpoch);
+            _drafts?.Acknowledge(acknowledgement);
+        }
 
         private void ResetLocalDrafts()
         {
@@ -403,13 +572,24 @@ namespace NamePlaceThing.Bootstrap
         {
             if (string.IsNullOrEmpty(snapshot.RoomLifetime) &&
                 (_status == ConnectionStatus.WaitingForHost || _status == ConnectionStatus.TransferringHost)) return;
-            if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) _lastAuthorityEpoch = snapshot.AuthorityEpoch;
+            if (!string.IsNullOrEmpty(snapshot.RoomLifetime))
+            {
+                _lastAuthorityEpoch = snapshot.AuthorityEpoch;
+                RecordRecoveryAnchor(snapshot.AuthorityEpoch);
+            }
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
                 _chat.Clear();
-                _chatError = null;
-                _sendingChatText = null;
-                _rejectedChatText = null;
+                // QA R3: losing the connection despawns Match, whose empty snapshot arrives here before the session
+                // reports the drop. That is not a new room: the message in flight got no reply, so keep it to resend.
+                // Returning to the same room after a drop starts from an empty lifetime: keep an unsent message.
+                if (string.IsNullOrEmpty(snapshot.RoomLifetime)) MarkChatSendLost();
+                else if (!string.IsNullOrEmpty(_lobby.RoomLifetime))
+                {
+                    _chatError = null;
+                    _sendingChatText = null;
+                    _rejectedChatText = null;
+                }
                 ClearHistory();
             }
             else if (_lobby.ChatProjectionRevision != snapshot.ChatProjectionRevision)
@@ -424,10 +604,11 @@ namespace NamePlaceThing.Bootstrap
                 _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
+            // Request 14: nothing is held once the match is over, so no Rejoin is offered for it.
+            if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) Session.SetRejoinAllowed(snapshot.Phase != MatchPhase.FinalStandings);
             ConfigureAnswers();
             CompleteLobbyConnection();
-            if (_status == ConnectionStatus.Connected && _lobby.Phase != MatchPhase.Waiting && !_publishedOngoing && !_publicationFailed)
-                PublishOngoing();
+            if (_status == ConnectionStatus.Connected) PublishRoomStatus();
             Render();
         }
 
@@ -495,6 +676,8 @@ namespace NamePlaceThing.Bootstrap
                 {
                     if (!Session.ConfirmAdmission()) return;
                     _status = ConnectionStatus.Connected;
+                    // Sent from Update: admission can be reported from inside the server's own publication.
+                    _profileSubmissionPending = true;
                     _roomsRefreshFailed = false;
                     _message = "Connected.";
                     var attempt = Session.CurrentAttempt;
@@ -559,7 +742,8 @@ namespace NamePlaceThing.Bootstrap
             attempt?.Record("peer_identity_verification", "started");
             var accepted = false;
             ulong? previousClientId = null;
-            var error = Session.IsIdentityBanned(identity) ? "The host removed you from this room." :
+            var error = Session.IsIdentityBanned(identity) ? RemovalMessage.BANNED :
+                Session.WasRefusedForCapacity(identity) ? RoomCapacity.FULL_REASON :
                 "Something went wrong joining. Please leave and join again.";
             try
             {
@@ -599,9 +783,38 @@ namespace NamePlaceThing.Bootstrap
         public void OnPeerAdmission(ulong clientId, bool admitted)
         {
             Session.CurrentAttempt?.Record("peer_admission", admitted ? "completed" : "rejected");
+            // Store the room with this player in it at once, so an early host crash still has a checkpoint (T1).
+            if (admitted) Session.RequestCheckpointUpload();
         }
 
         public void OnRemovalReason(string reason) { Session.SetRemovalReason(reason); OnMatchError(reason); }
+        public void OnKickNotice(bool pending) { Session.SetKickNotice(pending); }
+        public void OnHeldSeatsChanged(string[] identities) { Session.UpdateHeldSeats(identities); }
+
+        public bool IsRoomMember(string serviceIdentity) => Session.IsSessionMember(serviceIdentity);
+
+        // Kicks a player who dropped and has not returned (QA Low 9). While they are still a room-service member
+        // they are removed there, which commits the ban; once they have left the service, the ban alone is the kick.
+        public async void OnAwayKickRequested(string serviceIdentity, string identity)
+        {
+            var generation = Session.RoomGeneration;
+            var removed = false;
+            if (Session.IsSessionMember(serviceIdentity))
+            {
+                removed = await Session.RemovePlayerAsync(serviceIdentity);
+                if (generation != Session.RoomGeneration) return;
+                if (!removed && Session.IsSessionMember(serviceIdentity))
+                {
+                    OnMatchError("Player removal failed. Retrying service removal...");
+                    removed = await Session.RetryPendingRemovalAsync(serviceIdentity);
+                    if (generation != Session.RoomGeneration) return;
+                }
+            }
+            if (!removed && !Session.IsSessionMember(serviceIdentity)) removed = Session.BanIdentity(serviceIdentity);
+            Match.CompleteAwayKick(identity, removed);
+            if (removed) ClearRemovalFailure();
+            else OnMatchError("Couldn't remove that player. Tap them to try again.");
+        }
 
         public async void OnKickRequested(ulong clientId, string identity, string reason)
         {
@@ -611,6 +824,8 @@ namespace NamePlaceThing.Bootstrap
                 Match.CompleteKick(clientId, identity, false);
                 return;
             }
+            // Request 14: the target hears of the kick first, so the room service's removal is not read as a drop.
+            Match.SendKickNotice(clientId, true);
             var removed = await Session.RemovePlayerAsync(serviceIdentity);
             if (generation != Session.RoomGeneration) return;
             if (!removed)
@@ -619,30 +834,47 @@ namespace NamePlaceThing.Bootstrap
                 removed = await Session.RetryPendingRemovalAsync(serviceIdentity);
                 if (generation != Session.RoomGeneration) return;
             }
+            if (!removed) Match.SendKickNotice(clientId, false);
             if (removed && NetworkManager.IsServer && NetworkManager.ConnectedClients.ContainsKey(clientId))
             {
                 Match.SendRemovalReason(clientId, reason);
                 NetworkManager.DisconnectClient(clientId, reason);
             }
             Match.CompleteKick(clientId, identity, removed);
-            if (!removed) OnMatchError("Couldn't remove that player. Tap them to try again.");
+            if (removed) ClearRemovalFailure();
+            else OnMatchError("Couldn't remove that player. Tap them to try again.");
+        }
+
+        // QA R8: a removal that succeeded on its automatic retry must not leave the earlier failure on screen.
+        private void ClearRemovalFailure()
+        {
+            const string FAILURE_PREFIX = "Player removal failed";
+            var changed = false;
+            if (_matchError != null && _matchError.StartsWith(FAILURE_PREFIX, StringComparison.Ordinal)) { _matchError = null; changed = true; }
+            if (_message != null && _message.StartsWith(FAILURE_PREFIX, StringComparison.Ordinal)) { _message = null; changed = true; }
+            if (changed) Render();
         }
         #endregion
 
         #region Publication and presentation
-        private async void PublishOngoing()
+        // Republishes whenever the listed status or round differs from the match, not only once (QA M7).
+        private async void PublishRoomStatus()
         {
-            if (!_isHost || _publicationBusy || _lobby.Phase == MatchPhase.Waiting) return;
+            if (!_isHost || _publicationBusy ||
+                !RoomStatusPublication.TryDescribe(_lobby.Phase, _lobby.CurrentRound, out var status, out var round)) return;
+            var key = RoomStatusPublication.Key(status, round);
+            if (key == _publishedStatus || key == _failedStatus) return;
             _publicationBusy = true;
             _publicationFailed = false;
             var generation = Session.RoomGeneration;
-            var publication = Session.PublishRoomStatusAsync(true, _lobby.CurrentRound);
+            var publication = Session.PublishRoomStatusAsync(status, round);
             Render();
             try
             {
                 var published = await publication;
                 if (generation != Session.RoomGeneration) return;
-                _publishedOngoing = published;
+                if (published) _publishedStatus = key;
+                _failedStatus = published ? null : key;
                 _publicationFailed = !published;
             }
             finally
@@ -650,19 +882,30 @@ namespace NamePlaceThing.Bootstrap
                 _publicationBusy = false;
                 Render();
             }
+            // The match may have moved on while this request was in flight.
+            if (generation == Session.RoomGeneration) PublishRoomStatus();
         }
 
         private void Render()
         {
             if (!_initialized) return;
             _shownRecoverySeconds = _status == ConnectionStatus.Connected ? 0 : Session.RecoverySecondsRemaining;
+            _shownRejoinSeconds = ReadRejoinSeconds();
+            Session.TryGetRejoinOffer(out var rejoinRoom, out _);
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
                 _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
                 _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
-                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText);
+                _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile,
+                rejoinRoom, _shownRejoinSeconds);
             View.Render(presentation);
+        }
+
+        private int ReadRejoinSeconds()
+        {
+            if (_status == ConnectionStatus.Connected || !Session.TryGetRejoinOffer(out _, out var seconds)) return 0;
+            return seconds;
         }
         #endregion
         #region Private recovery ownership
@@ -680,6 +923,19 @@ namespace NamePlaceThing.Bootstrap
         public long ConfirmedRecoveryRevision => _recovery.ConfirmedRevision;
         public string RecoverySourceIdentity => Session.LocalPlayerIdentity;
         public string RecoveryRoomId => Session.RecoveryRoomId;
+        public double RecoveryServerTime => Match.ServerTime;
+        public bool RecoveryKeyUnavailable => _recovery.SealingKeyUnavailable;
+        public bool IsRecoveryPlaceholder(byte[] bytes) => RecoverySystem.IsPlaceholder(bytes);
+        public void OnRecoveryKeyReady(byte[] key) { _recovery.SetKey(key); }
+        public byte[] RestoredRecoveryKey => _recovery.OpenedKey;
+
+        // Clients only: the host's server-time estimate when its state arrived. Never moves to an older authority.
+        private void RecordRecoveryAnchor(long authorityEpoch)
+        {
+            if (NetworkManager.IsServer || !NetworkManager.IsConnectedClient || authorityEpoch < 1 ||
+                authorityEpoch < _recoveryAnchor.AuthorityEpoch) return;
+            _recoveryAnchor = new RecoveryAnchor(authorityEpoch, Match.ServerTime);
+        }
         public RecoverySystem Recovery => _recovery;
 
         public JObject CaptureRecoveryState()
@@ -694,10 +950,10 @@ namespace NamePlaceThing.Bootstrap
         public void OnRecoveryStorageLimit(int maximumBytes) { _recovery.MaximumPayloadBytes = maximumBytes; }
         public void OnRecoveryStorageReadback(byte[] bytes) { _recovery.ConfirmStored(bytes); }
 
-        public bool OnRestoreAuthority(string previousHost, long hostLossDetectedUnixMilliseconds)
+        public bool OnRestoreAuthority(string previousHost, IReadOnlyList<byte[]> recoveryKeys)
         {
             if (!Match.IsSpawned || !Session.CanRestoreAuthority) return false;
-            try { return ImportStagedRecovery(previousHost, hostLossDetectedUnixMilliseconds); }
+            try { return ImportStagedRecovery(previousHost, recoveryKeys); }
             catch (Exception exception)
             {
                 Debug.LogWarning("Could not import host checkpoint: " + exception.Message);
@@ -707,13 +963,24 @@ namespace NamePlaceThing.Bootstrap
 
         public bool OnResumeAuthority(string previousHost, bool allowMissingPlayers)
         {
-            return Match.ResumeRecovery(previousHost, Session.IsSessionMember, allowMissingPlayers);
+            return Match.ResumeRecovery(previousHost, IsAwaitedMember, Session.IsIdentityBanned, allowMissingPlayers);
         }
 
-        private bool ImportStagedRecovery(string previousHost, long hostLossDetectedUnixMilliseconds)
+        // A restored ban (also a kick that was still pending) is never waited for: that player can't be admitted.
+        private bool IsAwaitedMember(string identity)
         {
-            if (!_recovery.TryCopyFreshStagedCheckpoint(hostLossDetectedUnixMilliseconds, out var checkpoint) ||
-                checkpoint.SourceHostIdentity != previousHost || checkpoint.AuthorityEpoch < _lastAuthorityEpoch) return false;
+            return Session.IsSessionMember(identity) && !Session.IsIdentityBanned(identity);
+        }
+
+        private bool ImportStagedRecovery(string previousHost, IReadOnlyList<byte[]> recoveryKeys)
+        {
+            if (!_recovery.TryCopyFreshStagedCheckpoint(recoveryKeys, _recoveryAnchor, out var checkpoint))
+            {
+                Debug.LogWarning("Host checkpoint rejected: " + _recovery.LastError, this);
+                return false;
+            }
+            if (!string.IsNullOrEmpty(_recovery.LastWarning)) Debug.LogWarning(_recovery.LastWarning, this);
+            if (checkpoint.SourceHostIdentity != previousHost || checkpoint.AuthorityEpoch < _lastAuthorityEpoch) return false;
             var newAuthorityEpoch = checkpoint.AuthorityEpoch + 1;
             var state = checkpoint.State;
             var answers = state["Answers"] is JObject answerState ? AnswerSystem.ImportRecovery(answerState) : null;

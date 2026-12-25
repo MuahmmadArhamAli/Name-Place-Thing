@@ -32,7 +32,14 @@ namespace NamePlaceThing.Match
         void OnIdentityVerificationTimedOut(bool challengeIssued);
         void OnPeerAdmission(ulong clientId, bool admitted);
         void OnRemovalReason(string reason);
+        // Client: the host is removing this player (pending) or the removal failed. Arrives before the room
+        // service's removal, which stops this client's network.
+        void OnKickNotice(bool pending);
+        // Host: identities whose seats are held for a return and who are not in the room now (request 14).
+        void OnHeldSeatsChanged(string[] identities);
         void OnKickRequested(ulong clientId, string identity, string reason);
+        void OnAwayKickRequested(string serviceIdentity, string identity);
+        bool IsRoomMember(string serviceIdentity);
     }
 }
 

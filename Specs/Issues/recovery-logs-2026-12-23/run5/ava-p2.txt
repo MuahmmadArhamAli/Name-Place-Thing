@@ -1,0 +1,249 @@
+19:20:15.085 [Log] ConnectionDiagnostics utc=19:20:15.083 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=attempt event=started elapsedMs=1.220 trigger=user protocol=DTLS
+19:20:15.094 [Log] ConnectionDiagnostics utc=19:20:15.094 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=services_auth_wait event=started elapsedMs=13.873 state=ready
+19:20:15.098 [Log] ConnectionDiagnostics utc=19:20:15.098 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=16.359 durationMs=2.495
+19:20:16.082 [Log] ConnectionDiagnostics utc=19:20:16.081 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=999.863 relaySubsteps=unobservable sdkRetries=unobservable
+19:20:20.015 [Log] TransportProbe utc=19:20:20.015 role=client localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+19:20:21.045 [Log] TransportProbe utc=19:20:21.045 role=client localId=0 event=relay_status from=NotEstablished to=Established
+19:20:21.397 [Log] ConnectionDiagnostics utc=19:20:21.397 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=connected elapsedMs=6315.470 source=transport_callback
+19:20:21.833 [Log] ConnectionDiagnostics utc=19:20:21.833 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=ngo_connection event=connected elapsedMs=6751.108 source=networkmanager_callback
+19:20:23.093 [Log] ConnectionDiagnostics utc=19:20:23.092 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=8010.679 durationMs=7010.816
+19:20:23.095 [Log] ConnectionDiagnostics utc=19:20:23.095 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=lobby_admission event=started elapsedMs=8013.444
+19:20:23.098 [Log] ConnectionDiagnostics utc=19:20:23.097 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=identity_verification event=requested elapsedMs=8015.267 source=bootstrap
+19:20:23.354 [Log] ConnectionDiagnostics utc=19:20:23.353 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=identity_proof_write event=started elapsedMs=8271.860
+19:20:23.726 [Log] ConnectionDiagnostics utc=19:20:23.725 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=8643.157 durationMs=371.299
+19:20:24.310 [Log] ConnectionDiagnostics utc=19:20:24.310 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=9228.334 durationMs=1214.891
+19:20:24.312 [Log] ConnectionDiagnostics utc=19:20:24.312 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=9230.756 durationMs=1215.491
+19:20:24.312 [Log] ConnectionDiagnostics utc=19:20:24.312 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=lobby_admission event=completed elapsedMs=9231.830 durationMs=1218.387
+19:20:24.314 [Log] ConnectionDiagnostics utc=19:20:24.314 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=attempt event=connected elapsedMs=9233.067 durationMs=9233.067
+19:20:30.016 [Log] TransportProbe utc=19:20:30.016 role=client localId=1 event=summary receivedBytesPerSecond=1046 peakBytesPerSecond=6224 peers=1 silent=0 rtt=235
+19:20:40.020 [Log] TransportProbe utc=19:20:40.020 role=client localId=1 event=summary receivedBytesPerSecond=1113 peakBytesPerSecond=7232 peers=1 silent=0 rtt=235
+19:20:46.568 [Log] TransportProbe utc=19:20:46.568 role=client localId=1 event=silence_started peer=0 lastHeardUtc=19:20:44.053 connected=True
+19:20:47.224 [Log] TransportProbe utc=19:20:47.224 role=client localId=1 event=silence_ended peer=0 gapMs=3171 probeSeq=48 probeAgeMs=114
+19:20:49.341 [Log] ConnectionDiagnostics utc=19:20:49.341 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=34259.415
+19:20:49.366 [Log] ConnectionDiagnostics utc=19:20:49.366 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=disconnected elapsedMs=34284.191 scope=local code=TransportShutdown
+19:20:49.370 [Log] ConnectionDiagnostics utc=19:20:49.370 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=34288.290 source=client_callback
+19:20:49.419 [Log] TransportProbe utc=19:20:49.419 role=client localId=0 event=stopped silentPeers=0
+19:20:52.502 [Log] ConnectionDiagnostics utc=19:20:52.501 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=ngo_server event=started elapsedMs=37419.666 source=networkmanager_callback
+19:20:52.505 [Log] TransportProbe utc=19:20:52.505 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+19:20:53.617 [Log] TransportProbe utc=19:20:53.617 role=host localId=0 event=relay_status from=NotEstablished to=Established
+19:20:53.855 [Log] ConnectionDiagnostics utc=19:20:53.854 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=38772.770
+19:20:55.826 [Log] ConnectionDiagnostics utc=19:20:55.826 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=connected elapsedMs=40745.222 source=transport_callback
+19:20:55.863 [Log] ConnectionDiagnostics utc=19:20:55.862 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=connected elapsedMs=40781.368 source=transport_callback
+19:20:56.053 [Log] ConnectionDiagnostics utc=19:20:56.053 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=connected elapsedMs=40971.337 source=transport_callback
+19:20:57.169 [Log] ConnectionDiagnostics utc=19:20:57.169 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=42087.143
+19:20:57.367 [Log] ConnectionDiagnostics utc=19:20:57.366 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=42285.443
+19:20:57.502 [Log] ConnectionDiagnostics utc=19:20:57.501 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=42420.032 durationMs=332.889
+19:20:57.505 [Log] ConnectionDiagnostics utc=19:20:57.504 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_admission event=completed elapsedMs=42422.727
+19:20:57.572 [Log] ConnectionDiagnostics utc=19:20:57.572 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=rate_limited_retry elapsedMs=42490.173 retryNumber=1 delayMs=1311
+19:20:59.403 [Log] ConnectionDiagnostics utc=19:20:59.402 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=44320.558 durationMs=2035.116
+19:20:59.405 [Log] ConnectionDiagnostics utc=19:20:59.404 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_admission event=completed elapsedMs=44322.707
+19:20:59.776 [Log] ConnectionDiagnostics utc=19:20:59.776 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=recovery_key event=stored elapsedMs=44694.306
+19:20:59.876 [Log] ConnectionDiagnostics utc=19:20:59.874 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=disconnected elapsedMs=44793.908 scope=local code=ClosedByRemote
+19:20:59.882 [Log] TransportProbe utc=19:20:59.882 role=host localId=0 event=peer_removed peer=2
+19:21:02.506 [Log] TransportProbe utc=19:21:02.506 role=host localId=0 event=summary receivedBytesPerSecond=205 peakBytesPerSecond=840 peers=2 silent=0 rtt1=224 rtt3=227
+19:21:12.514 [Log] TransportProbe utc=19:21:12.514 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=220 rtt3=214
+19:21:21.755 [Log] ConnectionDiagnostics utc=19:21:21.755 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=connected elapsedMs=66673.093 source=transport_callback
+19:21:22.521 [Log] TransportProbe utc=19:21:22.521 role=host localId=0 event=summary receivedBytesPerSecond=80 peakBytesPerSecond=80 peers=2 silent=0 rtt1=217 rtt3=232 rtt4=234
+19:21:23.488 [Log] ConnectionDiagnostics utc=19:21:23.488 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=started elapsedMs=68406.547
+19:21:23.805 [Log] ConnectionDiagnostics utc=19:21:23.805 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_identity_verification event=accepted elapsedMs=68723.325 durationMs=316.779
+19:21:23.814 [Log] ConnectionDiagnostics utc=19:21:23.813 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=peer_admission event=completed elapsedMs=68732.129
+19:21:33.086 [Log] TransportProbe utc=19:21:33.085 role=host localId=0 event=summary receivedBytesPerSecond=172 peakBytesPerSecond=400 peers=3 silent=0 rtt1=1622 rtt3=1620 rtt4=1640
+19:21:43.093 [Log] TransportProbe utc=19:21:43.093 role=host localId=0 event=summary receivedBytesPerSecond=107 peakBytesPerSecond=160 peers=3 silent=0 rtt1=215 rtt3=218 rtt4=216
+19:21:53.102 [Log] TransportProbe utc=19:21:53.102 role=host localId=0 event=summary receivedBytesPerSecond=126 peakBytesPerSecond=232 peers=3 silent=0 rtt1=201 rtt3=212 rtt4=217
+19:22:03.110 [Log] TransportProbe utc=19:22:03.110 role=host localId=0 event=summary receivedBytesPerSecond=112 peakBytesPerSecond=280 peers=3 silent=0 rtt1=217 rtt3=218 rtt4=212
+19:22:13.118 [Log] TransportProbe utc=19:22:13.117 role=host localId=0 event=summary receivedBytesPerSecond=217 peakBytesPerSecond=648 peers=3 silent=0 rtt1=203 rtt3=216 rtt4=502
+19:22:23.124 [Log] TransportProbe utc=19:22:23.123 role=host localId=0 event=summary receivedBytesPerSecond=352 peakBytesPerSecond=1168 peers=3 silent=0 rtt1=215 rtt3=234 rtt4=216
+19:22:33.125 [Log] TransportProbe utc=19:22:33.125 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=211 rtt3=234 rtt4=233
+19:22:43.141 [Log] TransportProbe utc=19:22:43.141 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt3=231 rtt4=218
+19:22:53.145 [Log] TransportProbe utc=19:22:53.145 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt3=217 rtt4=214
+19:23:03.152 [Log] TransportProbe utc=19:23:03.152 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=234 rtt3=218 rtt4=217
+19:23:13.164 [Log] TransportProbe utc=19:23:13.164 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=225 rtt3=225 rtt4=225
+19:23:17.936 [Warning] Recovery storage readback could not confirm a checkpoint: RateLimitExceeded: Download migration data failed
+19:23:23.167 [Log] TransportProbe utc=19:23:23.167 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt3=217 rtt4=218
+19:23:33.180 [Log] TransportProbe utc=19:23:33.180 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt3=217 rtt4=214
+19:23:43.182 [Log] TransportProbe utc=19:23:43.180 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt3=212 rtt4=218
+19:23:53.197 [Log] TransportProbe utc=19:23:53.197 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt3=217 rtt4=233
+19:24:03.214 [Log] TransportProbe utc=19:24:03.213 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=120 peers=3 silent=0 rtt1=218 rtt3=219 rtt4=218
+19:24:13.231 [Log] TransportProbe utc=19:24:13.231 role=host localId=0 event=summary receivedBytesPerSecond=132 peakBytesPerSecond=240 peers=3 silent=0 rtt1=227 rtt3=224 rtt4=224
+19:24:23.231 [Log] TransportProbe utc=19:24:23.231 role=host localId=0 event=summary receivedBytesPerSecond=108 peakBytesPerSecond=160 peers=3 silent=0 rtt1=230 rtt3=235 rtt4=215
+19:24:33.237 [Log] TransportProbe utc=19:24:33.236 role=host localId=0 event=summary receivedBytesPerSecond=116 peakBytesPerSecond=120 peers=3 silent=0 rtt1=217 rtt3=218 rtt4=219
+19:24:43.246 [Log] TransportProbe utc=19:24:43.246 role=host localId=0 event=summary receivedBytesPerSecond=124 peakBytesPerSecond=160 peers=3 silent=0 rtt1=215 rtt3=233 rtt4=216
+19:24:53.253 [Log] TransportProbe utc=19:24:53.251 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=216 rtt3=239 rtt4=218
+19:25:03.253 [Log] TransportProbe utc=19:25:03.253 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=219 rtt3=221 rtt4=218
+19:25:13.258 [Log] TransportProbe utc=19:25:13.258 role=host localId=0 event=summary receivedBytesPerSecond=120 peakBytesPerSecond=120 peers=3 silent=0 rtt1=228 rtt3=232 rtt4=210
+19:25:22.146 [Log] QA freeze start 230s (host crash sim)
+19:29:12.147 [Log] QA freeze end
+19:29:12.204 [Log] TransportProbe utc=19:29:12.204 role=host localId=0 event=summary receivedBytesPerSecond=10 peakBytesPerSecond=1600 peers=3 silent=0 rtt1=214 rtt3=231732 rtt4=214
+19:29:12.205 [Warning] Recovery uploads stopped (no checkpoint request for 25 s). The game uploads checkpoints itself now.
+19:29:12.206 [Log] ConnectionDiagnostics utc=19:29:12.206 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=recovery_upload event=manual_mode elapsedMs=537124.391
+19:29:12.994 [Exception] SessionException: Upload migration data failed | Unity.Services.Multiplayer.LobbyHandler+<>c__DisplayClass102_0.<UploadMigrationDataAsync>g__UploadTask|0 () (at ./Library/PackageCache/com.unity.services.multiplayer@c038e5337965/Runtime/Multiplayer/Lobby/LobbyHandler.cs:804)
+19:29:13.156 [Warning] Recovery storage readback could not confirm a checkpoint: Unknown: Download migration data failed
+19:29:13.186 [Warning] Manual recovery upload failed: Unknown: Upload migration data failed
+19:29:14.636 [Error] DTLS handshake failed at step 12 (SERVER_CHANGE_CIPHER_SPEC). Closing connection.
+19:29:14.638 [Error] Failed to establish connection with the Relay server.
+19:29:14.639 [Log] TransportProbe utc=19:29:14.639 role=host localId=0 event=relay_status from=Established to=AllocationInvalid
+19:29:14.644 [Error] Transport failure! Relay allocation needs to be recreated, and NetworkManager restarted. Use NetworkManager.OnTransportFailure to be notified of such events programmatically.
+19:29:14.646 [Error] [Netcode] Host is shutting down due to network transport failure of UnityTransport!
+19:29:14.648 [Log] ConnectionDiagnostics utc=19:29:14.648 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=failed elapsedMs=539566.175 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=121.7 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+19:29:14.648 [Log] TransportProbe utc=19:29:14.648 role=host localId=0 event=stopped silentPeers=0
+19:29:14.660 [Error] Transport failure! Relay allocation needs to be recreated, and NetworkManager restarted. Use NetworkManager.OnTransportFailure to be notified of such events programmatically.
+19:29:14.660 [Error] [Netcode] Host is shutting down due to network transport failure of UnityTransport!
+19:29:14.662 [Log] ConnectionDiagnostics utc=19:29:14.662 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=transport event=failed elapsedMs=539580.429 source=ngo_transport_failure protocol=DTLS server=True connected=True focused=False unscaledFrameMs=15.9 sessionConnected=True hasDisconnectReason=True paused=False compiling=False
+19:29:14.698 [Log] ConnectionDiagnostics utc=19:29:14.697 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=disconnect event=observed elapsedMs=539615.717 source=client_stopped
+19:29:14.705 [Log] ConnectionDiagnostics utc=19:29:14.704 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=host_step_down event=started elapsedMs=539623.181
+19:29:15.093 [Warning] [Multiplayer]: GameObjectsNetcodeNetworkHandler.StopAsync: Failed to stop session: session was never started.
+19:29:15.097 [Log] ConnectionDiagnostics utc=19:29:15.095 attempt=245a1c38b156405baeeb7a645537e5c0 operation=join_by_code stage=host_step_down event=completed elapsedMs=540014.518
+19:29:38.290 [Log] ConnectionDiagnostics utc=19:29:38.289 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=attempt event=started elapsedMs=0.017 trigger=user protocol=DTLS
+19:29:38.292 [Log] ConnectionDiagnostics utc=19:29:38.291 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=services_auth_wait event=started elapsedMs=2.543 state=ready
+19:29:38.294 [Log] ConnectionDiagnostics utc=19:29:38.293 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=services_auth_wait event=completed elapsedMs=3.816 durationMs=1.275
+19:29:38.635 [Log] ConnectionDiagnostics utc=19:29:38.635 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=sessions_relay_ngo event=started elapsedMs=345.073 relaySubsteps=unobservable sdkRetries=unobservable
+19:29:40.960 [Log] TransportProbe utc=19:29:40.960 role=client localId=0 event=started relayServer=34.47.255.97:37001 secure=1 webSockets=0
+19:29:42.082 [Log] TransportProbe utc=19:29:42.081 role=client localId=0 event=relay_status from=NotEstablished to=Established
+19:29:42.448 [Log] ConnectionDiagnostics utc=19:29:42.448 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=transport event=connected elapsedMs=4158.470 source=transport_callback
+19:29:42.683 [Log] ConnectionDiagnostics utc=19:29:42.681 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=ngo_connection event=connected elapsedMs=4392.698 source=networkmanager_callback
+19:29:43.333 [Log] ConnectionDiagnostics utc=19:29:43.332 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=sessions_relay_ngo event=completed elapsedMs=5042.363 durationMs=4697.291
+19:29:43.334 [Log] ConnectionDiagnostics utc=19:29:43.333 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=lobby_admission event=started elapsedMs=5044.442
+19:29:43.336 [Log] ConnectionDiagnostics utc=19:29:43.336 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=identity_verification event=requested elapsedMs=5046.310 source=bootstrap
+19:29:43.582 [Log] ConnectionDiagnostics utc=19:29:43.582 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=identity_proof_write event=started elapsedMs=5292.154
+19:29:43.936 [Log] ConnectionDiagnostics utc=19:29:43.934 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=identity_proof_write event=completed elapsedMs=5645.270 durationMs=353.116
+19:29:44.500 [Log] ConnectionDiagnostics utc=19:29:44.500 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=lobby_snapshot event=received elapsedMs=6210.721 durationMs=1166.279
+19:29:44.502 [Log] ConnectionDiagnostics utc=19:29:44.500 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=identity_verification event=confirmed_by_admission elapsedMs=6212.006 durationMs=1165.696
+19:29:44.502 [Log] ConnectionDiagnostics utc=19:29:44.502 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=lobby_admission event=completed elapsedMs=6212.946 durationMs=1168.504
+19:29:44.503 [Log] ConnectionDiagnostics utc=19:29:44.503 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=attempt event=connected elapsedMs=6213.882 durationMs=6213.882
+19:29:44.998 [Log] TransportProbe utc=19:29:44.998 role=client localId=6 event=receive_burst bytes=21664 events=3
+19:29:50.967 [Log] TransportProbe utc=19:29:50.967 role=client localId=6 event=summary receivedBytesPerSecond=2249 peakBytesPerSecond=21664 peers=1 silent=0 rtt=249
+19:30:00.970 [Log] TransportProbe utc=19:30:00.970 role=client localId=6 event=summary receivedBytesPerSecond=64 peakBytesPerSecond=64 peers=1 silent=0 rtt=233
+19:30:03.088 [Log] TransportProbe utc=19:30:03.088 role=client localId=6 event=silence_started peer=0 lastHeardUtc=19:30:00.587 connected=True
+19:30:10.986 [Log] TransportProbe utc=19:30:10.986 role=client localId=6 event=summary receivedBytesPerSecond=6 peakBytesPerSecond=64 peers=1 silent=1 rtt=233
+19:30:20.992 [Log] TransportProbe utc=19:30:20.992 role=client localId=6 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=1 silent=1 rtt=233
+19:30:30.596 [Log] ConnectionDiagnostics utc=19:30:30.596 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=transport event=disconnected elapsedMs=52306.527 scope=local code=ProtocolTimeout
+19:30:30.598 [Log] ConnectionDiagnostics utc=19:30:30.598 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=ngo_connection event=disconnected elapsedMs=52308.020 source=client_callback
+19:30:30.598 [Log] ConnectionDiagnostics utc=19:30:30.598 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=disconnect event=observed elapsedMs=52308.959 source=client_callback
+19:30:30.600 [Log] ConnectionDiagnostics utc=19:30:30.600 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_loss event=check_started elapsedMs=52310.695
+19:30:30.607 [Log] TransportProbe utc=19:30:30.607 role=client localId=6 event=stopped silentPeers=1
+19:30:33.442 [Log] ConnectionDiagnostics utc=19:30:33.441 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_loss event=confirmed_by_peer elapsedMs=55151.661
+19:32:25.894 [Warning] [Multiplayer]: NetworkManagerSession.StopAsync: Called after dispose.
+19:32:25.896 [Log] ConnectionDiagnostics utc=19:32:25.894 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=service_host_changed elapsedMs=167605.596
+19:32:29.487 [Log] ConnectionDiagnostics utc=19:32:29.486 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=ngo_server event=started elapsedMs=171196.842 source=networkmanager_callback
+19:32:29.487 [Log] TransportProbe utc=19:32:29.487 role=host localId=0 event=started relayServer=34.87.152.4:37001 secure=1 webSockets=0
+19:32:30.609 [Log] TransportProbe utc=19:32:30.608 role=host localId=0 event=relay_status from=NotEstablished to=Established
+19:32:30.832 [Log] ConnectionDiagnostics utc=19:32:30.832 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=network_rebound elapsedMs=172542.082
+19:32:30.834 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:30.836 [Log] ConnectionDiagnostics utc=19:32:30.836 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=172546.235
+19:32:31.844 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:31.844 [Log] ConnectionDiagnostics utc=19:32:31.844 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=173555.031
+19:32:32.858 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:32.860 [Log] ConnectionDiagnostics utc=19:32:32.860 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=174569.769
+19:32:33.195 [Log] ConnectionDiagnostics utc=19:32:33.194 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=transport event=connected elapsedMs=174904.863 source=transport_callback
+19:32:33.212 [Log] ConnectionDiagnostics utc=19:32:33.212 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=transport event=connected elapsedMs=174922.782 source=transport_callback
+19:32:33.860 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:33.862 [Log] ConnectionDiagnostics utc=19:32:33.862 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=175572.273
+19:32:34.878 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:34.879 [Log] ConnectionDiagnostics utc=19:32:34.879 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=176590.071
+19:32:35.893 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:35.894 [Log] ConnectionDiagnostics utc=19:32:35.893 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=177603.934
+19:32:36.911 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:36.912 [Log] ConnectionDiagnostics utc=19:32:36.911 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=178622.011
+19:32:37.926 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:37.927 [Log] ConnectionDiagnostics utc=19:32:37.927 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=179637.206
+19:32:38.944 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:38.944 [Log] ConnectionDiagnostics utc=19:32:38.944 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=180655.631
+19:32:39.493 [Log] TransportProbe utc=19:32:39.493 role=host localId=0 event=summary receivedBytesPerSecond=132 peakBytesPerSecond=384 peers=2 silent=0 rtt5=220 rtt6=216
+19:32:39.961 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:39.962 [Log] ConnectionDiagnostics utc=19:32:39.962 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=181672.480
+19:32:40.976 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:40.977 [Log] ConnectionDiagnostics utc=19:32:40.977 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=182687.810
+19:32:41.979 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:41.980 [Log] ConnectionDiagnostics utc=19:32:41.980 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=183690.303
+19:32:42.995 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:42.996 [Log] ConnectionDiagnostics utc=19:32:42.996 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=184706.304
+19:32:44.011 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:44.011 [Log] ConnectionDiagnostics utc=19:32:44.011 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=185722.147
+19:32:45.028 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:45.029 [Log] ConnectionDiagnostics utc=19:32:45.029 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=186738.825
+19:32:46.043 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:46.045 [Log] ConnectionDiagnostics utc=19:32:46.045 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=187755.485
+19:32:47.062 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:47.071 [Log] ConnectionDiagnostics utc=19:32:47.071 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=188782.100
+19:32:48.078 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:48.079 [Log] ConnectionDiagnostics utc=19:32:48.079 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=189789.295
+19:32:49.096 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:49.098 [Log] ConnectionDiagnostics utc=19:32:49.098 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=190808.209
+19:32:49.495 [Log] TransportProbe utc=19:32:49.495 role=host localId=0 event=summary receivedBytesPerSecond=144 peakBytesPerSecond=144 peers=2 silent=0 rtt5=215 rtt6=218
+19:32:50.113 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:50.114 [Log] ConnectionDiagnostics utc=19:32:50.114 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=191824.362
+19:32:51.128 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:51.128 [Log] ConnectionDiagnostics utc=19:32:51.128 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=192839.188
+19:32:52.146 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:52.147 [Log] ConnectionDiagnostics utc=19:32:52.147 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=193857.722
+19:32:53.161 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:53.163 [Log] ConnectionDiagnostics utc=19:32:53.163 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=194872.888
+19:32:54.179 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:54.181 [Log] ConnectionDiagnostics utc=19:32:54.180 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=195890.938
+19:32:55.194 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:55.194 [Log] ConnectionDiagnostics utc=19:32:55.194 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=196905.401
+19:32:56.212 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:56.212 [Log] ConnectionDiagnostics utc=19:32:56.212 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=197922.901
+19:32:57.228 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:57.229 [Log] ConnectionDiagnostics utc=19:32:57.228 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=198939.315
+19:32:58.230 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:58.231 [Log] ConnectionDiagnostics utc=19:32:58.231 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=199941.073
+19:32:58.662 [Log] ConnectionDiagnostics utc=19:32:58.662 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=peer_identity_verification event=timed_out elapsedMs=200372.334 source=admission_deadline
+19:32:58.663 [Log] TransportProbe utc=19:32:58.663 role=host localId=0 event=peer_removed peer=5
+19:32:58.680 [Log] ConnectionDiagnostics utc=19:32:58.680 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=peer_identity_verification event=timed_out elapsedMs=200390.441 source=admission_deadline
+19:32:58.681 [Log] TransportProbe utc=19:32:58.681 role=host localId=0 event=peer_removed peer=6
+19:32:59.245 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:32:59.245 [Log] ConnectionDiagnostics utc=19:32:59.245 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=200956.086
+19:32:59.496 [Log] TransportProbe utc=19:32:59.496 role=host localId=0 event=summary receivedBytesPerSecond=144 peakBytesPerSecond=144 peers=0 silent=0
+19:33:00.262 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:00.262 [Log] ConnectionDiagnostics utc=19:33:00.262 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=201973.027
+19:33:01.278 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:01.280 [Log] ConnectionDiagnostics utc=19:33:01.279 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=202989.863
+19:33:02.295 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:02.295 [Log] ConnectionDiagnostics utc=19:33:02.295 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=204005.703
+19:33:03.296 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:03.296 [Log] ConnectionDiagnostics utc=19:33:03.296 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=205007.479
+19:33:04.311 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:04.311 [Log] ConnectionDiagnostics utc=19:33:04.311 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=206022.803
+19:33:05.312 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:05.314 [Log] ConnectionDiagnostics utc=19:33:05.314 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=207024.898
+19:33:06.330 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:06.330 [Log] ConnectionDiagnostics utc=19:33:06.330 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=208040.549
+19:33:07.345 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:07.346 [Log] ConnectionDiagnostics utc=19:33:07.346 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=209056.588
+19:33:08.363 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:08.364 [Log] ConnectionDiagnostics utc=19:33:08.364 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=210074.196
+19:33:09.378 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:09.380 [Log] ConnectionDiagnostics utc=19:33:09.380 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=211090.294
+19:33:09.512 [Log] TransportProbe utc=19:33:09.512 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+19:33:10.395 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:10.396 [Log] ConnectionDiagnostics utc=19:33:10.396 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=212106.287
+19:33:11.397 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:11.398 [Log] ConnectionDiagnostics utc=19:33:11.398 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=213108.264
+19:33:12.410 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:12.412 [Log] ConnectionDiagnostics utc=19:33:12.412 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=214122.472
+19:33:13.428 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:13.429 [Log] ConnectionDiagnostics utc=19:33:13.429 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=215139.505
+19:33:14.444 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:14.445 [Log] ConnectionDiagnostics utc=19:33:14.445 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=216155.388
+19:33:15.461 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:15.461 [Log] ConnectionDiagnostics utc=19:33:15.461 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=217172.587
+19:33:16.466 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:16.467 [Log] ConnectionDiagnostics utc=19:33:16.467 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=218177.730
+19:33:17.469 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:17.470 [Log] ConnectionDiagnostics utc=19:33:17.470 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=219180.019
+19:33:18.479 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:18.480 [Log] ConnectionDiagnostics utc=19:33:18.480 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=220190.608
+19:33:19.495 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:19.496 [Log] ConnectionDiagnostics utc=19:33:19.495 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=221206.355
+19:33:19.528 [Log] TransportProbe utc=19:33:19.528 role=host localId=0 event=summary receivedBytesPerSecond=0 peakBytesPerSecond=0 peers=0 silent=0
+19:33:20.511 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:20.513 [Log] ConnectionDiagnostics utc=19:33:20.513 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=222223.264
+19:33:21.529 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:21.530 [Log] ConnectionDiagnostics utc=19:33:21.530 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=223240.690
+19:33:22.546 [Warning] Host checkpoint rejected: The recovery key that sealed this checkpoint is unavailable (checkpoint epoch 3 revision 14 key 69027a48e26369b3; candidate keys efabf4d66d7d98c2,0e98b50488d6f136).
+19:33:22.547 [Log] ConnectionDiagnostics utc=19:33:22.547 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=host_migration event=recovery_key_mismatch_refresh elapsedMs=224257.395
+19:33:23.447 [Log] ConnectionDiagnostics utc=19:33:23.447 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=cleanup event=started elapsedMs=225157.926
+19:33:23.468 [Log] TransportProbe utc=19:33:23.467 role=client localId=0 event=stopped silentPeers=0
+19:33:24.122 [Log] ConnectionDiagnostics utc=19:33:24.122 attempt=1872b5875b2a4a169d04ce32ab847276 operation=join_by_code stage=cleanup event=completed elapsedMs=225832.220 durationMs=674.295
+19:34:17.698 [Log] [Wire - ws#]: [12/24/2026 12:34:17 AM] FATAL <>c__DisplayClass169_0.<startReceiving>b__2:2577 The header part of a frame could not be read.

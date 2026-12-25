@@ -59,7 +59,10 @@ namespace NamePlaceThing.Match
 
         public bool Advance(double now)
         {
-            if (_state.Number == 0 || _state.Stage == WritingStage.Locked || !_state.HasDeadline || now < _state.Deadline) return false;
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked) return false;
+            // WaitingForDone has no deadline, so an empty round (also an imported one) must be closed first.
+            if (LockIfNoParticipants()) return true;
+            if (!_state.HasDeadline || now < _state.Deadline) return false;
             if (_state.Stage == WritingStage.TickTick) Lock(WritingLockReason.TickTickDeadline);
             else if (!_tickTickEnabled) Lock(WritingLockReason.NormalDeadline);
             else
@@ -77,6 +80,7 @@ namespace NamePlaceThing.Match
                 }
                 if (trigger != null) StartTickTick(trigger.ClientId, normalDeadline);
                 if (_state.HasDeadline && now >= _state.Deadline) Lock(WritingLockReason.TickTickDeadline);
+                LockIfNoParticipants();
             }
             return true;
         }
@@ -103,21 +107,29 @@ namespace NamePlaceThing.Match
         #region Participant commands
         public bool HasParticipant(ulong clientId) => _identities.ContainsKey(clientId);
 
-        public bool HasWritingLock(ulong clientId)
+        // What a departing participant gets back on return: its own lock and its Writing Done with the time it was set.
+        public bool TryGetReturnState(ulong clientId, out bool writingLocked, out bool done, out double doneAt)
         {
             var player = Find(clientId);
-            return player != null && IsWritingLocked(player);
+            writingLocked = player != null && player.IsWritingLocked;
+            done = player != null && player.Done;
+            doneAt = 0;
+            if (done) _doneTimes.TryGetValue(clientId, out doneAt);
+            return player != null;
         }
 
         public bool RestoreParticipant(int round, ulong previousClientId, ulong clientId, string identity,
-            bool writingLocked, double now)
+            bool writingLocked, bool done, double doneAt, double now)
         {
             Advance(now);
             if (_state.Number != round || _state.Stage == WritingStage.Locked ||
                 _identities.ContainsKey(clientId) || _identities.ContainsValue(identity)) return false;
             _identities.Add(clientId, identity);
-            _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked });
+            _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked, Done = done });
+            if (done) _doneTimes[clientId] = doneAt;
             if (_state.HasTrigger && _state.TriggerClientId == previousClientId) _state.TriggerClientId = clientId;
+            // Normal time ended while this Done player was away and nobody else was Done: their Done counts now.
+            if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
             return true;
         }
 
@@ -143,7 +155,7 @@ namespace NamePlaceThing.Match
             if (_state.Number == 0 || _state.Stage == WritingStage.Locked || player == null) return false;
             if (!HasWritingStarted(now)) { error = "Writing hasn't started yet."; return false; }
             if (IsWritingLocked(player) && !done)
-            { error = "Writing Done cannot be cleared for this participant."; return false; }
+            { error = DoneLockReason(player); return false; }
             if (player.Done == done || player.IsWritingLocked) return true;
             player.Done = done;
             if (done) _doneTimes[clientId] = now;
@@ -151,6 +163,15 @@ namespace NamePlaceThing.Match
             if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
             error = "";
             return true;
+        }
+
+        // QA N7: say why Done stays set, so a refused unmark is never silent.
+        private string DoneLockReason(RoundParticipant player)
+        {
+            if (_state.HasTrigger && _state.TriggerClientId == player.ClientId)
+                return "Your Done started the countdown, so it can't be undone this round.";
+            if (!_editAfterDone) return "Editing after Done is off in this room, so Done can't be undone.";
+            return "Your answers are locked for this round.";
         }
 
         public bool SetEndVote(ulong clientId, bool yes, double now, out string error)
@@ -165,7 +186,9 @@ namespace NamePlaceThing.Match
             return true;
         }
 
-        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> bindings)
+        // Bindings: connected participants. Historical: every former connection id, including absent participants,
+        // so a trigger that is away keeps a placeholder id its return slot can claim.
+        public void RebindRecovery(IReadOnlyDictionary<ulong, ulong> bindings, IReadOnlyDictionary<ulong, ulong> historical)
         {
             var identities = new Dictionary<ulong, string>();
             var doneTimes = new Dictionary<ulong, double>();
@@ -179,8 +202,9 @@ namespace NamePlaceThing.Match
             }
             RecoveryJson.Replace(_identities, identities);
             RecoveryJson.Replace(_doneTimes, doneTimes);
-            if (_state.HasTrigger && bindings.TryGetValue(_state.TriggerClientId, out var trigger))
+            if (_state.HasTrigger && historical.TryGetValue(_state.TriggerClientId, out var trigger))
                 _state.TriggerClientId = trigger;
+            LockIfNoParticipants();
             EvaluateVotes();
         }
 
@@ -190,6 +214,7 @@ namespace NamePlaceThing.Match
             _participants.RemoveAll(player => player.ClientId == clientId);
             _identities.Remove(clientId);
             _doneTimes.Remove(clientId);
+            LockIfNoParticipants();
             EvaluateVotes();
         }
 
@@ -209,6 +234,13 @@ namespace NamePlaceThing.Match
             var votes = 0;
             foreach (var player in _participants) if (player.EndVote) votes++;
             if (_participants.Count > 0 && votes >= Threshold(_participants.Count)) Lock(WritingLockReason.EndVote);
+        }
+        // Without a deadline, only a participant can end writing through Done or an end vote.
+        private bool LockIfNoParticipants()
+        {
+            if (_state.Stage != WritingStage.WaitingForDone || _participants.Count > 0) return false;
+            Lock(WritingLockReason.NoParticipants);
+            return true;
         }
         private void Lock(WritingLockReason reason)
         {

@@ -8,6 +8,7 @@ namespace NamePlaceThing.Bootstrap
         void Join(string code);
         void RefreshRooms();
         void JoinRoom(string roomId);
+        void Rejoin();
         void Leave();
         void SetReady(bool ready);
         void UpdateSettings(LobbySettings settings);
@@ -19,10 +20,12 @@ namespace NamePlaceThing.Bootstrap
         void SetInvalidVote(int round, string categoryId, string answerId, bool invalid);
         void SetReviewDone(int round, string categoryId, bool done);
         void Kick(ulong clientId);
+        void KickAway(string playerKey);
         void SendChat(string text);
         void LoadEarlierChat(long beforeSequence);
         void ClearChatFeedback();
         void LoadHistoryRound(int round);
         void RetryPublication();
+        void SetProfile(PlayerProfile profile);
     }
 }

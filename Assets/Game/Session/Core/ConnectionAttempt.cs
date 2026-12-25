@@ -39,7 +39,7 @@ namespace NamePlaceThing.Session
             var elapsed = ElapsedMs;
             var duration = startedAt.HasValue ? FormattableString.Invariant($" durationMs={elapsed - startedAt.Value:F3}") : "";
             Debug.Log(FormattableString.Invariant(
-                $"ConnectionDiagnostics attempt={_id} operation={_operation} stage={stage} event={status} elapsedMs={elapsed:F3}{duration}{detail}"), _context);
+                $"ConnectionDiagnostics utc={DateTime.UtcNow:HH:mm:ss.fff} attempt={_id} operation={_operation} stage={stage} event={status} elapsedMs={elapsed:F3}{duration}{detail}"), _context);
         }
 
         internal void RecordNgoConnected(string source)
@@ -68,7 +68,15 @@ namespace NamePlaceThing.Session
             if (exception is Unity.Services.Core.RequestFailedException request)
                 detail += " errorCode=" + request.ErrorCode.ToString(CultureInfo.InvariantCulture);
             if (exception is Unity.Services.Multiplayer.SessionException session)
+            {
                 detail += " sessionError=" + session.Error;
+                // Unknown hides the service's reason (a full room, a Lobby events failure), so keep its text.
+                if (session.Error == Unity.Services.Multiplayer.SessionError.Unknown && !string.IsNullOrEmpty(session.Message))
+                {
+                    var message = session.Message.Replace(' ', '_');
+                    detail += " message=" + (message.Length > 120 ? message.Substring(0, 120) : message);
+                }
+            }
             return detail;
         }
         #endregion

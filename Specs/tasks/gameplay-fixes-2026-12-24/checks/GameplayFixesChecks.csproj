@@ -1,0 +1,32 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Compiles the real plain-C# rule sources (no Unity) and checks the 2026-12-24 gameplay fixes. -->
+  <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><EnableDefaultCompileItems>false</EnableDefaultCompileItems><Nullable>disable</Nullable></PropertyGroup>
+  <ItemGroup>
+    <Compile Include="Program.cs" />
+    <Compile Include="../../../../Assets/Game/Answers/Core/*.cs" />
+    <Compile Include="../../../../Assets/Game/Answers/Interfaces/*.cs" />
+    <Compile Include="../../../../Assets/Game/Recovery/Core/RecoveryJson.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundRules.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundReturnSlot.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/SeatHolds.cs" />
+    <Compile Include="../../../../Assets/Game/Session/Core/RoomCapacity.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundSnapshot.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/RoundParticipant.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/WritingStage.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/WritingLockReason.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/LobbySettings.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/CategorySettings.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/LobbySnapshot.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/LobbyPlayer.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/MatchPhase.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/PlayerProfile.cs" />
+    <Compile Include="../../../../Assets/Game/Match/Core/PlayerProfileRules.cs" />
+    <Compile Include="../../../../Assets/Game/History/Core/HistoryRoundSummary.cs" />
+    <Compile Include="../../../../Assets/Game/Review/Core/*.cs" />
+    <Compile Include="../../../../Assets/Game/Scoring/Core/*.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Unity's own Newtonsoft build, from the main checkout's package cache. -->
+    <Reference Include="Newtonsoft.Json"><HintPath>D:/Projects/Name_Place_Thing/Library/PackageCache/com.unity.nuget.newtonsoft-json@4dfd81071c64/Runtime/Newtonsoft.Json.dll</HintPath></Reference>
+  </ItemGroup>
+</Project>

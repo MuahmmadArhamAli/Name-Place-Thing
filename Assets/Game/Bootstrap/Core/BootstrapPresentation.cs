@@ -40,6 +40,11 @@ namespace NamePlaceThing.Bootstrap
         public readonly HistoryRound HistoryDetail;
         public readonly bool HistoryLoading;
         public readonly string HistoryError;
+        public readonly PlayerProfile LocalProfile;
+        public readonly bool HasSavedProfile;
+        // Request 14: the room this player dropped from, offered while its seat is held; 0 seconds hides it.
+        public readonly string RejoinRoomName;
+        public readonly int RejoinSeconds;
 
         public BootstrapPresentation(ConnectionStatus connectionStatus, string message, string joinCode,
             bool isHost, bool isPrivate, int maximumPlayers, bool roomsLoading, bool publicationFailed,
@@ -48,7 +53,9 @@ namespace NamePlaceThing.Bootstrap
             HistoryRound historyDetail = null, bool historyLoading = false, string historyError = null,
             LobbySettings editableSettings = null, int recoverySeconds = 0, bool isExpiredReturnCleaningUp = false,
             bool roomsLoaded = false, bool roomsRefreshFailed = false, string settingsError = null, string matchError = null,
-            string reviewError = null, bool chatSending = false, string rejectedChatText = null)
+            string reviewError = null, bool chatSending = false, string rejectedChatText = null,
+            PlayerProfile localProfile = default, bool hasSavedProfile = false, string rejoinRoomName = null,
+            int rejoinSeconds = 0)
         {
             Drafts = drafts ?? Array.Empty<DraftPresentation>();
             ServerTime = serverTime;
@@ -79,6 +86,10 @@ namespace NamePlaceThing.Bootstrap
             HistoryDetail = historyDetail;
             HistoryLoading = historyLoading;
             HistoryError = historyError;
+            LocalProfile = localProfile;
+            HasSavedProfile = hasSavedProfile;
+            RejoinRoomName = rejoinRoomName ?? string.Empty;
+            RejoinSeconds = rejoinSeconds;
             ConnectedPlayerCount = lobby?.Players.Length ?? 0;
             Phase = lobby?.Phase ?? MatchPhase.Waiting;
         }

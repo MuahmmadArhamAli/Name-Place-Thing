@@ -1,3 +1,4 @@
+using NamePlaceThing.Match;
 using NamePlaceThing.Recovery;
 using Newtonsoft.Json.Linq;
 using System;
@@ -44,7 +45,7 @@ namespace NamePlaceThing.Chat
             return false;
         }
 
-        public bool TryAccept(string identity, string author, string text, double serverTime, out string error)
+        public bool TryAccept(string identity, PlayerProfile author, string text, double serverTime, out string error)
         {
             if (!TryValidate(text, out var trimmed, out error)) return false;
             if (!_acceptedTimes.TryGetValue(identity, out var times))
@@ -60,7 +61,8 @@ namespace NamePlaceThing.Chat
             }
 
             times.Enqueue(serverTime);
-            _messages.Add(new ChatMessage { Sequence = (long)_messages.Count + 1, Author = author, Text = trimmed });
+            _messages.Add(new ChatMessage { Sequence = (long)_messages.Count + 1, Author = author.Name,
+                AuthorFace = author.Face, AuthorColor = author.Color, Text = trimmed });
             return true;
         }
         #endregion
@@ -99,6 +101,7 @@ namespace NamePlaceThing.Chat
                 {
                     var message = _messages[start + index];
                     message.Author = project(message.Author);
+                    message.AuthorFace = project(message.AuthorFace);
                     message.Text = project(message.Text);
                     messages[index] = message;
                 }
@@ -130,7 +133,13 @@ namespace NamePlaceThing.Chat
         public static ChatSystem ImportRecovery(JObject state)
         {
             var result = new ChatSystem();
-            result._messages.AddRange(RecoveryJson.Read<ChatMessage[]>(state, "Messages"));
+            foreach (var saved in RecoveryJson.Read<ChatMessage[]>(state, "Messages"))
+            {
+                var message = saved;
+                // Checkpoints captured before avatars existed carry no face.
+                if (string.IsNullOrEmpty(message.AuthorFace)) message.AuthorFace = PlayerProfileRules.DEFAULT_FACE;
+                result._messages.Add(message);
+            }
             RecoveryJson.Replace(result._starts, RecoveryJson.Read<Dictionary<ulong, int>>(state, "Starts"));
             return result;
         }

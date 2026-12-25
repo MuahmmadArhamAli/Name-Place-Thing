@@ -1,3 +1,4 @@
+using NamePlaceThing.Match;
 using NamePlaceThing.Recovery;
 using Newtonsoft.Json.Linq;
 using System;
@@ -8,6 +9,9 @@ namespace NamePlaceThing.Review
     // Server-only rules. The owner supplies the locked copy, authenticated identities, and server time.
     public sealed class ReviewSystem
     {
+        // QA Low 3: a category nobody answered is shown only long enough to read "Nobody answered this one".
+        public const int EMPTY_CATEGORY_SECONDS = 3;
+
         private readonly int _round;
         private readonly string[] _categories;
         private readonly Dictionary<string, Dictionary<string, string[]>> _answers;
@@ -62,13 +66,15 @@ namespace NamePlaceThing.Review
                     // Public IDs contain only round, category and frozen round client ID, never service identity.
                     var id = _round + ":" + _categories[_index].Length + ":" + _categories[_index] + ":" +
                         authorClientId + ":" + ordinal++;
-                    lines.Add(new ReviewAnswerSnapshot { AnswerId = id, AuthorDisplayName = "Player " + authorClientId,
+                    lines.Add(new ReviewAnswerSnapshot { AnswerId = id, AuthorDisplayName = PlayerProfileRules.DEFAULT_NAME,
+                        AuthorAvatarFace = PlayerProfileRules.DEFAULT_FACE,
                         AuthorClientId = authorClientId, Text = canonical });
                     _answerAuthors.Add(id, author);
                     _votes.Add(id, new HashSet<ulong>());
                 }
             }
             _current = lines.ToArray();
+            if (_current.Length == 0) _deadline = now + Math.Min(reviewSeconds, EMPTY_CATEGORY_SECONDS);
             _open = true;
             Recompute();
             return true;
@@ -115,9 +121,11 @@ namespace NamePlaceThing.Review
             return true;
         }
 
-        public bool RestoreParticipant(int round, string categoryId, ulong clientId, string identity, double now)
+        // A returning participant gets review eligibility back for whichever category of its round is open now. Its
+        // departure usually completed "all Done" and locked the category it left in (Low 13).
+        public bool RestoreParticipant(int round, ulong clientId, string identity, double now)
         {
-            if (!_open || _round != round || OpenCategoryId != categoryId || ShouldLock(now) ||
+            if (_round != round || IsComplete || ShouldLock(now) ||
                 _eligible.ContainsKey(clientId) || _eligible.ContainsValue(identity) ||
                 !_authorClients.ContainsKey(identity)) return false;
             _eligible.Add(clientId, identity);
@@ -195,6 +203,7 @@ namespace NamePlaceThing.Review
             {
                 var source = _current[i];
                 answers[i] = new ReviewAnswerSnapshot { AnswerId = source.AnswerId, AuthorDisplayName = source.AuthorDisplayName,
+                    AuthorAvatarFace = source.AuthorAvatarFace, AuthorAvatarColor = source.AuthorAvatarColor,
                     AuthorClientId = source.AuthorClientId,
                     Text = source.Text, InvalidVotes = source.InvalidVotes, EligibleOthers = source.EligibleOthers, IsValid = source.IsValid };
                 answers[i].InvalidVoterClientIds = (ulong[])source.InvalidVoterClientIds.Clone();

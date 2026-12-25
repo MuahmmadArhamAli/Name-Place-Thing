@@ -14,13 +14,24 @@ namespace NamePlaceThing.Match
             }
 
             foreach (var player in snapshot.Players)
+            {
                 player.DisplayName = VulgarWordMask.Apply(player.DisplayName);
+                player.AvatarFace = VulgarWordMask.Apply(player.AvatarFace);
+            }
+
+            if (snapshot.AwayPlayers != null)
+                foreach (var player in snapshot.AwayPlayers)
+                {
+                    player.DisplayName = VulgarWordMask.Apply(player.DisplayName);
+                    player.AvatarFace = VulgarWordMask.Apply(player.AvatarFace);
+                }
 
             if (snapshot.Review != null)
             {
                 foreach (var answer in snapshot.Review.Answers)
                 {
                     answer.AuthorDisplayName = VulgarWordMask.Apply(answer.AuthorDisplayName);
+                    answer.AuthorAvatarFace = VulgarWordMask.Apply(answer.AuthorAvatarFace);
                     answer.Text = VulgarWordMask.Apply(answer.Text);
                 }
             }
@@ -29,7 +40,10 @@ namespace NamePlaceThing.Match
                 category.ProjectDisplayText(VulgarWordMask.Apply);
 
             foreach (var row in snapshot.Standings)
+            {
                 row.DisplayName = VulgarWordMask.Apply(row.DisplayName);
+                row.AvatarFace = VulgarWordMask.Apply(row.AvatarFace);
+            }
         }
         #endregion
     }
