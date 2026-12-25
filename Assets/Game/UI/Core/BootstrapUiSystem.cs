@@ -36,6 +36,9 @@ namespace NamePlaceThing.UI
         private const float SETTINGS_APPLY_DELAY = 0.6f;
 
         [SerializeField] private PortraitSafeArea SafeArea;
+        // Request 15 group B: lifts this content (the page track) above an open phone keyboard.
+        [SerializeField] private KeyboardLift KeyboardLift;
+        [SerializeField] private RectTransform KeyboardLiftContent;
         [SerializeField] private GameObject EntryPanel;
         [SerializeField] private GameObject MainMenu;
         [SerializeField] private GameObject[] EntrySubpages;
@@ -128,7 +131,7 @@ namespace NamePlaceThing.UI
         [SerializeField] private RectTransform ChatMessageTemplate;
         [SerializeField] private TMP_Text ChatEmpty;
         [SerializeField] private TMP_Text ChatError;
-        [SerializeField] private TMP_InputField ChatInput;
+        [SerializeField] private GameInputField ChatInput;
         [SerializeField] private Button ChatSendButton;
         [SerializeField] private Button ChatEarlierButton;
         [SerializeField] private ScrollRect HistoryScroll;
@@ -211,8 +214,8 @@ namespace NamePlaceThing.UI
             Pager.Initialize(this);
             InitializeCapacitySlider();
             ResolveSettingsDetails();
-            foreach (var input in GetComponentsInChildren<TMP_InputField>(true))
-                KeepKeyboardEdits(input);
+            KeyboardLift.Initialize(KeyboardLiftContent);
+            WarnAboutPlainTextFields();
             DoneButton.onClick.AddListener(() =>
             {
                 var local = LocalParticipant();
@@ -291,19 +294,11 @@ namespace NamePlaceThing.UI
             ToolsLeaveButton.onClick.AddListener(() => _handler.Leave());
             ChatInput.onValueChanged.AddListener(_ =>
             {
-                if (_chatSendRequested && !ChatInput.wasCanceled) _chatEditedSinceSend = true;
+                if (_chatSendRequested) _chatEditedSinceSend = true;
             });
-            ChatSendButton.onClick.AddListener(() =>
-            {
-                if (_chatSendRequested || _presentation.ChatSending ||
-                    _presentation.ConnectionStatus != ConnectionStatus.Connected) return;
-                _chatSendRequested = true;
-                _chatEditedSinceSend = false;
-                var text = ChatInput.text;
-                // Request 15: the message leaves the box and shows in the list at once; a rejection puts it back.
-                ChatInput.SetTextWithoutNotify(string.Empty);
-                _handler.SendChat(text);
-            });
+            ChatSendButton.onClick.AddListener(() => SendChatDraft(false));
+            // Request 15 group B: Enter or the keyboard's Done key sends too; the draft is never lost or sent twice.
+            ChatInput.onSubmit.AddListener(_ => SendChatDraft(true));
             ChatEarlierButton.onClick.AddListener(() =>
             {
                 if (_presentation.ChatMessages.Length > 0)
@@ -754,11 +749,8 @@ namespace NamePlaceThing.UI
                         }
                         var status = row.Find("DraftStatus").GetComponent<TMP_Text>();
                         string categoryId = category.Id;
-                        KeepKeyboardEdits(input);
-                        input.onValueChanged.AddListener(value =>
-                        {
-                            if (!input.wasCanceled) _handler.EditAnswer(categoryId, value);
-                        });
+                        // Every change is the player's current text (GameInputField keeps it when the keyboard closes).
+                        input.onValueChanged.AddListener(value => _handler.EditAnswer(categoryId, value));
                         _answerInputs.Add(categoryId, input);
                         _answerStatuses.Add(categoryId, status);
                         row.gameObject.SetActive(true);
@@ -1239,7 +1231,7 @@ namespace NamePlaceThing.UI
                 _followLatestChat = true;
                 _chatSendRequested = false;
                 _chatEditedSinceSend = false;
-                ChatInput.SetTextWithoutNotify(string.Empty);
+                ChatInput.ReplaceText(string.Empty);
                 foreach (var row in _chatRows.Values)
                 {
                     row.gameObject.SetActive(false);
@@ -1486,19 +1478,28 @@ namespace NamePlaceThing.UI
         #endregion
 
         #region Input and feedback
-        private static void KeepKeyboardEdits(TMP_InputField field)
+        // Request 15 group B: every text field must be a GameInputField to get the phone fixes.
+        private void WarnAboutPlainTextFields()
         {
-            string latestEdit = null;
-            field.onValueChanged.AddListener(value =>
+            foreach (var input in GetComponentsInChildren<TMP_InputField>(true))
             {
-                // uGUI emits a value change with its original text before EndEdit on keyboard cancellation.
-                if (!field.wasCanceled) latestEdit = value;
-            });
-            field.onEndEdit.AddListener(_ =>
-            {
-                if (field.wasCanceled && latestEdit != null) field.SetTextWithoutNotify(latestEdit);
-                latestEdit = null;
-            });
+                if (input is GameInputField) continue;
+                Debug.LogWarning("[Input] " + input.name + " is a plain TMP_InputField; run Tools/NamePlaceThing/Upgrade Text Fields.", input);
+            }
+        }
+
+        private void SendChatDraft(bool fromKeyboard)
+        {
+            if (_chatSendRequested || _presentation.ChatSending ||
+                _presentation.ConnectionStatus != ConnectionStatus.Connected) return;
+            var text = ChatInput.text;
+            // Closing the keyboard on an empty box is not a send; the button keeps the host's empty-message reply.
+            if (fromKeyboard && string.IsNullOrWhiteSpace(text)) return;
+            _chatSendRequested = true;
+            _chatEditedSinceSend = false;
+            // Request 15: the message leaves the box and shows in the list at once; a rejection puts it back.
+            ChatInput.ReplaceText(string.Empty);
+            _handler.SendChat(text);
         }
 
         private static void SetInputPanel(GameObject panel, bool active)
@@ -1609,7 +1610,7 @@ namespace NamePlaceThing.UI
             if (!_chatSendRequested || _presentation.ChatSending) return;
             bool rejected = _presentation.RejectedChatText != null;
             if (rejected && !_chatEditedSinceSend && string.IsNullOrEmpty(ChatInput.text))
-                ChatInput.SetTextWithoutNotify(_presentation.RejectedChatText);
+                ChatInput.ReplaceText(_presentation.RejectedChatText);
             _chatSendRequested = false;
         }
 
