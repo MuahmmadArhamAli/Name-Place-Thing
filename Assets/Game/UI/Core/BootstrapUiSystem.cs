@@ -3,6 +3,7 @@ using System.Linq;
 using System.Collections.Generic;
 using System.Text;
 using NamePlaceThing.Answers;
+using NamePlaceThing.Audio;
 using NamePlaceThing.Bootstrap;
 using NamePlaceThing.Chat;
 using NamePlaceThing.History;
@@ -18,7 +19,7 @@ using UnityEngine.EventSystems;
 namespace NamePlaceThing.UI
 {
     public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IMatchKickListHandler,
-        ISettingsFormHandler, IChipListHandler
+        ISettingsFormHandler, IChipListHandler, IRoundIntroMotionHandler
     {
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
         // Request 15 group C: the thinner tab bar lifts its selected icon less.
@@ -43,6 +44,8 @@ namespace NamePlaceThing.UI
         private const int ENTRY_PAGE_JOIN = 1;
         // The scoreboard's countdown length (MatchSystem.SCOREBOARD_SECONDS), for the results clock's sweep.
         private const double SCOREBOARD_SECONDS = 15;
+        // Request 15 group D: countdown beeps are about a second apart; closer ones are the clock settling.
+        private const float MIN_COUNTDOWN_BEEP_GAP = 0.5f;
 
         [SerializeField] private PortraitSafeArea SafeArea;
         // Request 15 group B: lifts this content (the page track) above an open phone keyboard.
@@ -143,6 +146,9 @@ namespace NamePlaceThing.UI
         [SerializeField] private Transform HistoryRows;
         [SerializeField] private TMP_Text HistorySectionTemplate;
         [SerializeField] private Button HistoryBackButton;
+        // Request 15 group D: the game's sounds, and the crown for the final podium.
+        [SerializeField] private SoundSystem Sound;
+        [SerializeField] private Sprite PodiumCrown;
         // Request 15 group C: each category's answers are chips.
         private readonly Dictionary<string, ChipList> _answerChips = new();
         private readonly Dictionary<ChipList, string> _answerCategories = new();
@@ -155,6 +161,13 @@ namespace NamePlaceThing.UI
         private readonly StatusBannerMotion _banner = new();
         private readonly RoundIntroMotion _roundIntro = new();
         private readonly ScoreRevealMotion _scoreReveal = new();
+        private readonly HurryUpAlertMotion _hurryUpAlert = new();
+        private readonly PodiumView _podium = new();
+        private readonly TimerSoundCues _timerCues = new();
+        private RectTransform _scoreTrophy;
+        private float _lastCountdownBeepAt = float.NegativeInfinity;
+        // The standings shown as score rows: everyone, or on the final results only the players below the podium.
+        private IReadOnlyList<ScoreRowSnapshot> _scoreRowStandings = Array.Empty<ScoreRowSnapshot>();
         private double _serverTime;
         private double _presentationTime;
         private bool _writingHeld;
@@ -213,6 +226,7 @@ namespace NamePlaceThing.UI
         {
             _handler = handler;
             SafeArea.Initialize();
+            Sound.Initialize();
             InitializeMotion();
             _loading.Initialize(LoadingPanel, LoadingSpinner, LoadingCaption);
             Pager.Initialize(this);
@@ -322,6 +336,9 @@ namespace NamePlaceThing.UI
         {
             _roundIntro.Reset();
             _scoreReveal.Reset();
+            _hurryUpAlert.Reset();
+            _podium.Reset();
+            _timerCues.Reset();
             _tweens.Reset();
             _motion?.Reset();
             _loading.Reset();
@@ -569,6 +586,7 @@ namespace NamePlaceThing.UI
             _lastConnectedPresentation = _presentation;
             var lobby = _presentation.Lobby;
             var previousLobby = previous.Lobby;
+            RenderHurryUpAlert(writing);
             if (lobby == null || _showChat || _showHistory) return;
 
             if (writing && lobby.Round != null)
@@ -583,8 +601,6 @@ namespace NamePlaceThing.UI
                     else
                         _feedback.Accent(WritingDetails);
                 }
-                if (round.Stage == WritingStage.HurryUp && (newRound || previousRound.Stage != WritingStage.HurryUp))
-                    _feedback.Accent(WritingTimer.Clock);
                 var previousParticipant = previousRound?.Participants.FirstOrDefault(player => player.ClientId == previous.LocalClientId);
                 if (!newRound && previousParticipant?.Done == false && LocalParticipant()?.Done == true)
                 {
@@ -669,6 +685,10 @@ namespace NamePlaceThing.UI
                 WritingTimer.SetCaption(hurryUp ? "Hurry up!" : null);
             }
             RenderClockUrgency(secondsLeft);
+            bool timeUp = round.Stage == WritingStage.Locked &&
+                (round.LockReason == WritingLockReason.WritingDeadline || round.LockReason == WritingLockReason.HurryUpDeadline);
+            double deadline = round.HasDeadline ? round.Deadline : double.MaxValue;
+            PlayTimerCue("writing:" + round.Number, secondsLeft, deadline, serverTime, timeUp, true);
         }
 
         private static double WritingCountdownLength(RoundSnapshot round)
@@ -690,6 +710,7 @@ namespace NamePlaceThing.UI
             int secondsLeft = (int)Math.Max(0, Math.Ceiling(review.Deadline - serverTime));
             double length = _presentation.Lobby.Settings?.ReviewSeconds ?? secondsLeft;
             ReviewTimer.ShowCountdown(secondsLeft, length, false);
+            PlayTimerCue("review:" + review.Round + ":" + review.CategoryId, secondsLeft, review.Deadline, serverTime, false, true);
             if (serverTime >= review.Deadline)
             {
                 ReviewDoneButton.interactable = false;
@@ -700,7 +721,12 @@ namespace NamePlaceThing.UI
         private void RenderResultsClock(double serverTime)
         {
             var lobby = _presentation.Lobby;
-            if (lobby?.Phase == MatchPhase.FinalStandings) return;
+            if (lobby?.Phase == MatchPhase.FinalStandings)
+            {
+                // No countdown here, but following "final" still sounds the last review category's alarm if it ran out.
+                PlayTimerCue("final", -1, double.MaxValue, serverTime, false, false);
+                return;
+            }
             if (lobby == null)
             {
                 ResultsTimer.ShowWaiting();
@@ -720,6 +746,8 @@ namespace NamePlaceThing.UI
             int secondsLeft = (int)Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime));
             ResultsTimer.ShowCountdown(secondsLeft, SCOREBOARD_SECONDS, false);
             ResultsTimer.SetCaption("Next round");
+            // The scoreboard's end starts the next round, which has its own sound (the letter draw), so no alarm.
+            PlayTimerCue("results:" + lobby.StandingsRound, secondsLeft, lobby.ScoreboardDeadline, serverTime, false, false);
         }
 
         private RoundParticipant LocalParticipant()
@@ -1067,6 +1095,8 @@ namespace NamePlaceThing.UI
                 ResultsDetails.text = "Adding up the scores…";
                 ResultsStandings.text = string.Empty;
                 if (ScoreRowTemplate != null) ScoreRowTemplate.parent.gameObject.SetActive(false);
+                _podium.Hide();
+                _scoreRowStandings = Array.Empty<ScoreRowSnapshot>();
                 ResultsTimer.ShowWaiting();
                 UpdateFeedback(ResultsFeedback, null);
                 return;
@@ -1077,26 +1107,35 @@ namespace NamePlaceThing.UI
             if (!final && LocalParticipant() == null)
                 ResultsDetails.text += "\nYou'll join in next round";
             ResultsTimer.gameObject.SetActive(!final);
+            // Request 15 group D: the podium is the final results' centrepiece, so the trophy steps aside.
+            if (_scoreTrophy != null) _scoreTrophy.gameObject.SetActive(!final);
             ResultsHistoryButton.gameObject.SetActive(lobby.History.Any(round => round.Round == lobby.StandingsRound));
             UpdateFeedback(ResultsFeedback, LockedDraftNotice());
             if (!scoresAvailable)
             {
                 ResultsStandings.text = "Adding up the scores…";
                 ResultsHistoryButton.gameObject.SetActive(false);
+                _podium.Hide();
+                _scoreRowStandings = Array.Empty<ScoreRowSnapshot>();
                 RenderClock(_serverTime);
                 return;
             }
+            IReadOnlyList<ScoreRowSnapshot> rowStandings = lobby.Standings;
+            if (final) rowStandings = _podium.Render(lobby.Standings);
+            else _podium.Hide();
+            _scoreRowStandings = rowStandings;
             var lines = new StringBuilder();
             lines.AppendLine("Standings");
             foreach (var scorer in lobby.Standings)
                 lines.AppendLine(scorer.Rank + ". " + scorer.DisplayName + "   +" +
                     scorer.RoundPoints + "   " + scorer.TotalPoints + " pts");
             var scores = lines.ToString();
-            string scoreRowsKey = scores + string.Join(";", lobby.Standings.Select(scorer => scorer.AvatarFace + "|" + scorer.AvatarColor));
+            string scoreRowsKey = scores + final + rowStandings.Count + string.Join(";", lobby.Standings.Select(scorer => scorer.AvatarFace + "|" + scorer.AvatarColor));
             if (ScoreRowTemplate == null) ResultsStandings.text = scores;
             else
             {
-                ResultsStandings.text = "Leaderboard";
+                ResultsStandings.text = final ? "Everyone else" : "Leaderboard";
+                ResultsStandings.transform.parent.gameObject.SetActive(!final || rowStandings.Count > 0);
                 ScoreRowTemplate.parent.gameObject.SetActive(true);
                 if (_scoreRowsKey != scoreRowsKey)
                 {
@@ -1109,7 +1148,7 @@ namespace NamePlaceThing.UI
                         child.gameObject.SetActive(false);
                         Destroy(child.gameObject);
                     }
-                    foreach (var scorer in lobby.Standings)
+                    foreach (var scorer in rowStandings)
                     {
                         var row = Instantiate(ScoreRowTemplate, ScoreRowTemplate.parent);
                         SetRowLabel(row, "Rank", scorer.Rank.ToString());
@@ -1718,10 +1757,13 @@ namespace NamePlaceThing.UI
             _banner.Initialize(StatusBanner, Status.gameObject, _tweens);
             _menuIntro.Initialize(MainMenu, transform, _tweens);
             _menuIntro.Request();
-            _roundIntro.Initialize(transform, LoadingPanel == null ? null : LoadingPanel.transform, RoundLetterTile,
+            var loadingOverlay = LoadingPanel == null ? null : LoadingPanel.transform;
+            _roundIntro.Initialize(this, transform, loadingOverlay, RoundLetterTile,
                 RoundLetter, RoundLetters, AnswerList, AnswerTemplate, _tweens);
-            var trophy = ResultsPanel == null ? null : FindPart(ResultsPanel.transform, "Score Trophy") as RectTransform;
-            _scoreReveal.Initialize(ResultsPanel, trophy, ResultsDetails, ScoreRowTemplate, _tweens);
+            _hurryUpAlert.Initialize(transform, loadingOverlay, WritingTimer, ResultsDetails, _tweens);
+            _scoreTrophy = ResultsPanel == null ? null : FindPart(ResultsPanel.transform, "Score Trophy") as RectTransform;
+            _scoreReveal.Initialize(ResultsPanel, _scoreTrophy, ResultsDetails, ScoreRowTemplate, _tweens);
+            InitializePodium();
             // Row templates are included, so the rows cloned from them squash too.
             foreach (var button in GetComponentsInChildren<Button>(true))
             {
@@ -1741,6 +1783,10 @@ namespace NamePlaceThing.UI
             {
                 _roundIntro.Reset();
                 _scoreReveal.Reset();
+                _hurryUpAlert.Reset();
+                _podium.Reset();
+                _timerCues.Reset();
+                if (leftRoom) Sound.StopAll();
                 return;
             }
 
@@ -1754,8 +1800,58 @@ namespace NamePlaceThing.UI
 
             bool scoresAvailable = results && lobby?.Settings != null && lobby.StandingsRound > 0 &&
                 lobby.Standings.Length > 0;
-            if (scoresAvailable && onGamePage) _scoreReveal.Present(lobby.StandingsRound, lobby.Standings);
+            // Request 15 group D: on the final results the rows are only the players below the podium.
+            if (scoresAvailable && onGamePage) _scoreReveal.Present(lobby.StandingsRound, _scoreRowStandings);
             else _scoreReveal.Complete();
+            bool podium = scoresAvailable && lobby.Phase == MatchPhase.FinalStandings;
+            if (podium && onGamePage) _podium.Present(lobby.StandingsRound);
+            else _podium.Complete();
+        }
+
+        private void RenderHurryUpAlert(bool writing)
+        {
+            var round = writing ? _presentation.Lobby?.Round : null;
+            // Writing that ends during the alert (everyone Done) takes the alert with it.
+            if (round == null || round.Stage == WritingStage.Locked)
+            {
+                _hurryUpAlert.Complete();
+                return;
+            }
+            if (round.Stage != WritingStage.HurryUp) return;
+
+            bool onGamePage = !_showChat && !_showHistory;
+            double secondsSinceStart = _serverTime - round.HurryUpStartedAt;
+            _hurryUpAlert.Present(round.Number, secondsSinceStart, onGamePage);
+        }
+
+        /// <summary>Request 15 group D: the final podium sits above the score rows, its fireworks over the results screen.</summary>
+        private void InitializePodium()
+        {
+            if (ResultsPanel == null || ScoreRowTemplate == null) return;
+
+            var rows = ScoreRowTemplate.parent;
+            var content = (RectTransform)rows.parent;
+            var standingsCard = ResultsStandings.transform.parent;
+            int index = standingsCard.parent == content ? standingsCard.GetSiblingIndex() : rows.GetSiblingIndex();
+            var avatar = FindPart(ScoreRowTemplate, "Avatar") as RectTransform;
+            var name = FindPart(ScoreRowTemplate, "Name")?.GetComponent<TMP_Text>();
+            var pedestal = ScoreRowTemplate.GetComponent<Image>()?.sprite;
+            var spark = FindPart(ScoreRowTemplate, "Rank Badge")?.GetComponent<Image>()?.sprite;
+            var effects = CreateEffectsLayer(ResultsPanel.transform);
+            _podium.Initialize(content, index, avatar, ResultsDetails, name, pedestal, PodiumCrown, spark, effects, _tweens);
+        }
+
+        private static RectTransform CreateEffectsLayer(Transform screen)
+        {
+            var layer = (RectTransform)new GameObject("Fireworks", typeof(RectTransform)).transform;
+            layer.SetParent(screen, false);
+            layer.gameObject.layer = screen.gameObject.layer;
+            layer.anchorMin = Vector2.zero;
+            layer.anchorMax = Vector2.one;
+            layer.offsetMin = Vector2.zero;
+            layer.offsetMax = Vector2.zero;
+            layer.SetAsLastSibling();
+            return layer;
         }
 
         private void PlayScreenEntrance(GameObject screen, bool swiped)
@@ -1865,6 +1961,30 @@ namespace NamePlaceThing.UI
 
             _awaitingJoinResult = false;
             if (failed) _feedback.Shake((RectTransform)JoinCodeInput.transform);
+        }
+        #endregion
+
+        #region Sounds
+        /// <summary>Request 15 group D: the visible countdown's beep in its last seconds and alarm when time runs out.</summary>
+        private void PlayTimerCue(string countdown, int secondsLeft, double deadline, double serverTime, bool timeUp,
+            bool alarmWhenUp)
+        {
+            var cue = _timerCues.Tick(countdown, secondsLeft, deadline, serverTime, timeUp, alarmWhenUp);
+            // The alarm may belong to the countdown that just ended, so it names the moment rather than this countdown.
+            if ((cue & TimerCue.Alarm) != 0) Sound.PlayAlarm("time up (now showing " + countdown + ")");
+            if ((cue & TimerCue.Beep) == 0) return;
+
+            // A client's clock can settle by a second as a countdown starts (4 then 3 within a frame or two): one beep.
+            float now = Time.unscaledTime;
+            if (now - _lastCountdownBeepAt < MIN_COUNTDOWN_BEEP_GAP) return;
+
+            _lastCountdownBeepAt = now;
+            Sound.PlayBeep(1f, countdown + " " + secondsLeft + "s");
+        }
+
+        public void OnDrawLetterShown(float pitch, bool picked)
+        {
+            Sound.PlayBeep(pitch, picked ? "letter draw pick" : "letter draw");
         }
         #endregion
 

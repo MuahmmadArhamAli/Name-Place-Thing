@@ -30,8 +30,14 @@ namespace NamePlaceThing.UI
         private const float CARD_SECONDS = 0.25f;
         private const float CARD_STAGGER_SECONDS = 0.06f;
         private const float CARD_OFFSET = 40f;
+        // Request 15 group D: each drawn letter beeps, from this pitch while the draw is fast down to the low one.
+        private const float FAST_BEEP_PITCH = 1.6f;
+        private const float SLOW_BEEP_PITCH = 0.85f;
+        private const float PICK_BEEP_PITCH = 0.7f;
+        private const float MIN_BEEP_GAP_SECONDS = 0.03f;
 
         private TweenRegistry _tweens;
+        private IRoundIntroMotionHandler _handler;
         private Image _boardTile;
         private Image _boardLetter;
         private Sprite[] _letters;
@@ -45,6 +51,7 @@ namespace NamePlaceThing.UI
         private Image _flyingBackground;
         private Image _flyingLetter;
         private float _bigScale;
+        private float _lastBeepTime = float.NegativeInfinity;
         private int _seenRound;
         private readonly List<Card> _cards = new();
 
@@ -57,9 +64,11 @@ namespace NamePlaceThing.UI
 
         public bool IsPlaying => _overlayGroup != null && _tweens.IsPlaying(_overlayGroup, MotionChannel.Fade);
 
-        public void Initialize(Transform overlayParent, Transform loadingOverlay, Image boardTile, Image boardLetter,
-            Sprite[] letters, Transform answerList, Transform answerTemplate, TweenRegistry tweens)
+        public void Initialize(IRoundIntroMotionHandler handler, Transform overlayParent, Transform loadingOverlay,
+            Image boardTile, Image boardLetter, Sprite[] letters, Transform answerList, Transform answerTemplate,
+            TweenRegistry tweens)
         {
+            _handler = handler;
             _tweens = tweens;
             _boardTile = boardTile;
             _boardLetter = boardLetter;
@@ -141,11 +150,31 @@ namespace NamePlaceThing.UI
             {
                 var sprite = RandomLetterExcept(shown, letter);
                 shown = sprite;
-                intro.InsertCallback(time, () => _flyingLetter.sprite = sprite);
+                float pitch = BeepPitch(interval);
+                intro.InsertCallback(time, () => ShowDrawnLetter(sprite, pitch, false));
                 time += interval * stretch;
             }
 
-            intro.InsertCallback(rollSeconds, () => _flyingLetter.sprite = letter);
+            intro.InsertCallback(rollSeconds, () => ShowDrawnLetter(letter, PICK_BEEP_PITCH, true));
+        }
+
+        private void ShowDrawnLetter(Sprite sprite, float pitch, bool picked)
+        {
+            _flyingLetter.sprite = sprite;
+            // A slow frame can pass several letters at once; they beep once, so the beeps never pile up.
+            float now = Time.unscaledTime;
+            bool sameFrame = now - _lastBeepTime < MIN_BEEP_GAP_SECONDS;
+            if (sameFrame && !picked) return;
+
+            _lastBeepTime = now;
+            _handler.OnDrawLetterShown(pitch, picked);
+        }
+
+        /// <summary>The slower the draw (the longer this letter stays), the lower its beep, in steps of one letter.</summary>
+        private static float BeepPitch(float interval)
+        {
+            float slowness = Mathf.InverseLerp(FAST_INTERVAL, SLOW_INTERVAL, interval);
+            return Mathf.Lerp(FAST_BEEP_PITCH, SLOW_BEEP_PITCH, slowness);
         }
 
         private Sprite RandomLetterExcept(Sprite previous, Sprite answer)
