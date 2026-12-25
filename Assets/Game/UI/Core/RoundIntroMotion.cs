@@ -238,7 +238,8 @@ namespace NamePlaceThing.UI
         #region Setup
         private void ScrollBoardToTop()
         {
-            var scroll = _boardTile.GetComponentInParent<ScrollRect>();
+            // Request 15 group C: the letter is pinned above the scrolling answers, so scroll the answers.
+            var scroll = _answerList.GetComponentInParent<ScrollRect>();
             if (scroll == null) return;
 
             scroll.StopMovement();

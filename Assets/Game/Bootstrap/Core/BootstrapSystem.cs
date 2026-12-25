@@ -104,7 +104,7 @@ namespace NamePlaceThing.Bootstrap
         }
 
         #region UI commands
-        public async void Host(string roomName, bool isPrivate, int maximumPlayers)
+        public async void Host(string roomName, bool isPrivate, int maximumPlayers, LobbySettings settings)
         {
             if (!_initialized) return;
             if (maximumPlayers < 2 || maximumPlayers > 20)
@@ -115,7 +115,7 @@ namespace NamePlaceThing.Bootstrap
             _failedStatus = null;
             _publicationFailed = false;
             _recovery.Reset();
-            Match.ConfigureRoom(maximumPlayers);
+            Match.ConfigureRoom(maximumPlayers, settings);
             await Session.HostAsync(roomName, isPrivate, maximumPlayers);
         }
         public async void Join(string code) { if (_initialized) { _recovery.Reset(); await Session.JoinByCodeAsync(code); } }

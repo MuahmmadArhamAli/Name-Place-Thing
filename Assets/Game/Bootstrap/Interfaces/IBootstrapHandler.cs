@@ -4,7 +4,7 @@ namespace NamePlaceThing.Bootstrap
 {
     public interface IBootstrapHandler
     {
-        void Host(string roomName, bool isPrivate, int maximumPlayers);
+        void Host(string roomName, bool isPrivate, int maximumPlayers, LobbySettings settings);
         void Join(string code);
         void RefreshRooms();
         void JoinRoom(string roomId);

@@ -27,6 +27,7 @@ internal static class Program
         KickMessage();
         Request15Settings();
         Request15KickInAnyPhase();
+        Request15HostChosenSettings();
         Console.WriteLine($"\n{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -341,6 +342,28 @@ internal static class Program
         round.RemoveParticipant(2, 13);
         Check("kicking the last writer while everyone else is Done ends writing",
             round.Snapshot().LockReason == WritingLockReason.AllDone, round.Snapshot().LockReason.ToString());
+    }
+
+    private static void Request15HostChosenSettings()
+    {
+        Console.WriteLine("== Request 15 group C: settings chosen on the host screen before the room exists ==");
+        var rules = new LobbyRules();
+        var chosen = rules.CreateDefaults(2);
+        chosen.Rounds = 5;
+        chosen.WritingTimeInfinite = true;
+        chosen.MaskVulgarWords = false;
+        chosen.Categories = chosen.Categories.Take(4).Select(category => new CategorySettings
+            { Id = string.Empty, Name = category.Name, Description = "", Examples = "" }).ToArray();
+        var initial = rules.CreateInitialSettings(6, chosen);
+        Check("the room starts with the host's chosen settings", initial.Rounds == 5 && initial.WritingTimeInfinite &&
+            !initial.MaskVulgarWords && initial.Categories.Length == 4 && initial.HasHurryUp);
+        Check("the room's capacity comes from the host screen", initial.MaximumPlayers == 6);
+        Check("new categories get ids", initial.Categories.All(category => !string.IsNullOrEmpty(category.Id)));
+        var tooFew = Copy(chosen);
+        tooFew.Categories = tooFew.Categories.Take(2).ToArray();
+        var fallback = rules.CreateInitialSettings(6, tooFew);
+        Check("settings that would be refused fall back to the defaults", fallback.Rounds == 3 && fallback.Categories.Length == 6);
+        Check("no chosen settings means the defaults", rules.CreateInitialSettings(4, null).Categories.Length == 6);
     }
 
     private static ReviewAnswerSnapshot Find(ReviewSystem review, string text) =>

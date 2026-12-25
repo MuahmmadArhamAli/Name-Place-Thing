@@ -20,6 +20,24 @@ namespace NamePlaceThing.Match
             return settings;
         }
 
+        // Request 15 group C: the host picks the settings before the room exists. They are checked like any later
+        // change; anything that would be refused falls back to the defaults.
+        public LobbySettings CreateInitialSettings(int maximumPlayers, LobbySettings chosen)
+        {
+            var defaults = CreateDefaults(maximumPlayers);
+            if (chosen == null) return defaults;
+
+            var proposed = new LobbySettings
+            {
+                MaximumPlayers = maximumPlayers, Rounds = chosen.Rounds, WritingSeconds = chosen.WritingSeconds,
+                WritingTimeInfinite = chosen.WritingTimeInfinite, ReviewSeconds = chosen.ReviewSeconds,
+                TickTickEnabled = chosen.TickTickEnabled, TickTickSeconds = chosen.TickTickSeconds,
+                MaskVulgarWords = chosen.MaskVulgarWords, Categories = chosen.Categories
+            };
+            bool valid = TryValidate(proposed, null, out var accepted, out _);
+            return valid ? accepted : defaults;
+        }
+
         #region Validation
         public bool TryValidate(LobbySettings proposed, LobbySettings accepted, out LobbySettings result, out string error)
         {

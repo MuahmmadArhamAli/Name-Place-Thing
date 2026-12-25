@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Collections.Generic;
 using System.Text;
+using NamePlaceThing.Answers;
 using NamePlaceThing.Bootstrap;
 using NamePlaceThing.Chat;
 using NamePlaceThing.History;
@@ -16,11 +17,13 @@ using UnityEngine.EventSystems;
 
 namespace NamePlaceThing.UI
 {
-    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IMatchKickListHandler
+    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IMatchKickListHandler,
+        ISettingsFormHandler, IChipListHandler
     {
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
-        private const float TAB_ICON_LIFT = 12f;
-        private const float TAB_ICON_SELECTED_SCALE = 1.18f;
+        // Request 15 group C: the thinner tab bar lifts its selected icon less.
+        private const float TAB_ICON_LIFT = 4f;
+        private const float TAB_ICON_SELECTED_SCALE = 1.12f;
         private const float CAPACITY_POP_SCALE = 1.15f;
         private const float DONE_STAMP_SCALE = 1.1f;
         private const float CLOCK_POP_SCALE = 1.15f;
@@ -34,6 +37,12 @@ namespace NamePlaceThing.UI
         private const int MAXIMUM_PLAYERS = 20;
         // Request 15: settings apply without a Save button, this long after the host's last change.
         private const float SETTINGS_APPLY_DELAY = 0.6f;
+        // Request 15 group C: the room list refreshes when it opens and this often while it stays open.
+        private const float ROOM_REFRESH_SECONDS = 8f;
+        private const int ENTRY_PAGE_HOST = 0;
+        private const int ENTRY_PAGE_JOIN = 1;
+        // The scoreboard's countdown length (MatchSystem.SCOREBOARD_SECONDS), for the results clock's sweep.
+        private const double SCOREBOARD_SECONDS = 15;
 
         [SerializeField] private PortraitSafeArea SafeArea;
         // Request 15 group B: lifts this content (the page track) above an open phone keyboard.
@@ -44,8 +53,8 @@ namespace NamePlaceThing.UI
         [SerializeField] private GameObject[] EntrySubpages;
         [SerializeField] private ProfilePage ProfilePage;
         [SerializeField] private Button HostMenuButton;
+        // Request 15 group C: the one Join button; it opens the room list, which also joins by code.
         [SerializeField] private Button FindMenuButton;
-        [SerializeField] private Button JoinMenuButton;
         [SerializeField] private GameObject LoadingPanel;
         [SerializeField] private RectTransform LoadingSpinner;
         [SerializeField] private TMP_Text LoadingCaption;
@@ -73,17 +82,9 @@ namespace NamePlaceThing.UI
         [SerializeField] private TMP_Text SettingsDetails;
         [SerializeField] private Transform Roster;
         [SerializeField] private Button PlayerTemplate;
-        [SerializeField] private TMP_InputField RoundsInput;
-        [SerializeField] private TMP_InputField WritingInput;
-        [SerializeField] private TMP_InputField ReviewInput;
-        [SerializeField] private TMP_InputField TickSecondsInput;
-        [SerializeField] private Toggle TickToggle;
-        // Request 15: the old edit-after-Done toggle, now "Infinite writing time".
-        [UnityEngine.Serialization.FormerlySerializedAs("EditToggle")]
-        [SerializeField] private Toggle InfiniteWritingToggle;
-        [SerializeField] private Toggle MaskToggle;
-        [SerializeField] private TMP_InputField CategoriesInput;
-        [SerializeField] private Button ApplyButton;
+        // Request 15 group C: settings are chosen on the host screen and changed in the waiting room.
+        [SerializeField] private SettingsForm HostSettingsForm;
+        [SerializeField] private SettingsForm RoomSettingsForm;
         [SerializeField] private Button ReadyButton;
         [SerializeField] private Button StartButton;
         [SerializeField] private Button RetryButton;
@@ -93,7 +94,7 @@ namespace NamePlaceThing.UI
         [SerializeField] private Image RoundLetter;
         [SerializeField] private Sprite[] RoundLetters;
         [SerializeField] private TMP_Text WritingDetails;
-        [SerializeField] private TMP_Text WritingClock;
+        [SerializeField] private TimerView WritingTimer;
         [SerializeField] private TMP_Text WritingRoster;
         [SerializeField] private TMP_Text WritingFeedback;
         [SerializeField] private Transform AnswerList;
@@ -104,7 +105,7 @@ namespace NamePlaceThing.UI
         [SerializeField] private Button WritingLeaveButton;
         [SerializeField] private GameObject ReviewPanel;
         [SerializeField] private TMP_Text ReviewDetails;
-        [SerializeField] private TMP_Text ReviewClock;
+        [SerializeField] private TimerView ReviewTimer;
         [SerializeField] private TMP_Text ReviewFeedback;
         [SerializeField] private Transform ReviewAnswerList;
         [SerializeField] private Button ReviewAnswerTemplate;
@@ -113,7 +114,7 @@ namespace NamePlaceThing.UI
         [SerializeField] private Button ReviewLeaveButton;
         [SerializeField] private GameObject ResultsPanel;
         [SerializeField] private TMP_Text ResultsDetails;
-        [SerializeField] private TMP_Text ResultsClock;
+        [SerializeField] private TimerView ResultsTimer;
         [SerializeField] private TMP_Text ResultsFeedback;
         [SerializeField] private TMP_Text ResultsStandings;
         [SerializeField] private RectTransform ScoreRowTemplate;
@@ -142,7 +143,9 @@ namespace NamePlaceThing.UI
         [SerializeField] private Transform HistoryRows;
         [SerializeField] private TMP_Text HistorySectionTemplate;
         [SerializeField] private Button HistoryBackButton;
-        private readonly Dictionary<string, TMP_InputField> _answerInputs = new();
+        // Request 15 group C: each category's answers are chips.
+        private readonly Dictionary<string, ChipList> _answerChips = new();
+        private readonly Dictionary<ChipList, string> _answerCategories = new();
         private readonly Dictionary<string, TMP_Text> _answerStatuses = new();
         private readonly Dictionary<string, Button> _reviewRows = new();
         private string _answerKey;
@@ -164,10 +167,11 @@ namespace NamePlaceThing.UI
         private readonly List<Transform> _waitingIcons = new();
         private GameObject _shownSubpage;
         private GameObject _profileDestination;
-        private Color _clockColor;
         private int _clockSecond;
         private int _shownCapacity;
         private string _roomListKey;
+        private float _roomsRefreshAt;
+        private bool _roomBrowserOpen;
         private long _lastSeenChatSequence;
         private bool _pageSwiped;
         private bool _awaitingJoinResult;
@@ -213,6 +217,9 @@ namespace NamePlaceThing.UI
             _loading.Initialize(LoadingPanel, LoadingSpinner, LoadingCaption);
             Pager.Initialize(this);
             InitializeCapacitySlider();
+            WritingTimer.Initialize();
+            ReviewTimer.Initialize();
+            ResultsTimer.Initialize();
             ResolveSettingsDetails();
             KeyboardLift.Initialize(KeyboardLiftContent);
             WarnAboutPlainTextFields();
@@ -276,8 +283,9 @@ namespace NamePlaceThing.UI
             ReadyButton.onClick.AddListener(ToggleReady);
             StartButton.onClick.AddListener(() =>
             {
-                // Request 15: a change still waiting for its delay is applied first. A real change asks everyone to
-                // tap Ready again, so the start waits for that instead of being refused.
+                // Request 15: a change still waiting for its delay is applied first (a category being typed counts).
+                // A real change asks everyone to tap Ready again, so the start waits for that instead of being refused.
+                RoomSettingsForm.CommitTyping();
                 if (FlushSettings())
                 {
                     _settingsValidation = "Your last change was applied. Everyone taps Ready again, then start.";
@@ -317,7 +325,7 @@ namespace NamePlaceThing.UI
             _tweens.Reset();
             _motion?.Reset();
             _loading.Reset();
-            RestoreClockColor();
+            ResetClockUrgency();
         }
 
         #region Presentation
@@ -395,7 +403,6 @@ namespace NamePlaceThing.UI
                 string settingsFeedback = _settingsValidation ?? presentation.SettingsError;
                 if (!string.IsNullOrEmpty(settingsFeedback)) settingsDescription += "\n" + settingsFeedback;
                 if (SettingsDetails != null) SettingsDetails.text = settingsDescription;
-                ApplyButton.gameObject.SetActive(false);
                 SessionDetails.text = presentation.JoinCode;
                 if (RoomPrivacyLabel != null) RoomPrivacyLabel.text = presentation.IsPrivate ? "Private" : "Public";
                 if (RoomPlayersLabel != null) RoomPlayersLabel.text = lobby.Players.Length + "/" + presentation.MaximumPlayers;
@@ -406,30 +413,14 @@ namespace NamePlaceThing.UI
                 if (!string.IsNullOrEmpty(presentation.MatchError)) PhaseDetails.text += "\n" + presentation.MatchError;
                 if (SettingsDetails == null) PhaseDetails.text += "\n" + settingsDescription;
                 string json = JsonUtility.ToJson(settings);
-                // While the host has a change waiting to apply, the form keeps what they typed.
-                bool changePending = editing && _settingsApplyAt >= 0f;
+                // While the host has a change waiting to apply or is typing a category, the form keeps it.
+                bool changePending = editing && (_settingsApplyAt >= 0f || RoomSettingsForm.IsTyping);
                 if (_settingsJson != json && !changePending)
                 {
                     _settingsJson = json;
-                    ShowSettingText(RoundsInput, settings.Rounds.ToString());
-                    ShowSettingText(WritingInput, settings.WritingSeconds.ToString());
-                    ShowSettingText(ReviewInput, settings.ReviewSeconds.ToString());
-                    ShowSettingText(TickSecondsInput, settings.TickTickSeconds.ToString());
-                    InfiniteWritingToggle.SetIsOnWithoutNotify(settings.WritingTimeInfinite);
-                    TickToggle.SetIsOnWithoutNotify(settings.HasHurryUp);
-                    MaskToggle.SetIsOnWithoutNotify(settings.MaskVulgarWords);
-                    ShowSettingText(CategoriesInput, string.Join("\n", settings.Categories.Select(c => c.Name + " | " + c.Description + " | " + c.Examples)));
+                    RoomSettingsForm.Show(settings);
                 }
-                bool infinite = InfiniteWritingToggle.isOn;
-                SetInputAvailable(RoundsInput, editing);
-                SetInputAvailable(WritingInput, editing && !infinite);
-                SetInputAvailable(ReviewInput, editing);
-                SetInputAvailable(TickSecondsInput, editing);
-                SetInputAvailable(CategoriesInput, editing);
-                InfiniteWritingToggle.interactable = MaskToggle.interactable = editing;
-                // Infinite writing time forces the hurry-up timer on.
-                TickToggle.interactable = editing && !infinite;
-                if (infinite) TickToggle.SetIsOnWithoutNotify(true);
+                RoomSettingsForm.SetEditable(editing);
                 StartButton.gameObject.SetActive(presentation.IsHost);
                 StartButton.interactable = lobby.CanStart;
                 var local = lobby.Players.FirstOrDefault(p => p.ClientId == presentation.LocalClientId);
@@ -444,7 +435,6 @@ namespace NamePlaceThing.UI
                 _settingsApplyAt = -1f;
                 _reviewRows.Clear();
                 JoinCodeInput.SetTextWithoutNotify(string.Empty);
-                CategoriesInput.SetTextWithoutNotify(string.Empty);
                 SessionDetails.text = PhaseDetails.text = string.Empty;
                 ClearRows(Roster, PlayerTemplate);
                 _knownPlayers.Clear();
@@ -594,7 +584,7 @@ namespace NamePlaceThing.UI
                         _feedback.Accent(WritingDetails);
                 }
                 if (round.Stage == WritingStage.HurryUp && (newRound || previousRound.Stage != WritingStage.HurryUp))
-                    _feedback.Accent(WritingClock);
+                    _feedback.Accent(WritingTimer.Clock);
                 var previousParticipant = previousRound?.Participants.FirstOrDefault(player => player.ClientId == previous.LocalClientId);
                 if (!newRound && previousParticipant?.Done == false && LocalParticipant()?.Done == true)
                 {
@@ -628,24 +618,12 @@ namespace NamePlaceThing.UI
             _serverTime = serverTime;
             if (ReviewPanel != null && ReviewPanel.activeSelf)
             {
-                var review = _presentation.Lobby?.Review;
-                ReviewClock.text = review == null ? string.Empty :
-                    "Time left: " + Math.Max(0, Math.Ceiling(review.Deadline - serverTime)) + "s";
-                if (review != null && serverTime >= review.Deadline)
-                {
-                    ReviewDoneButton.interactable = false;
-                    foreach (var row in _reviewRows.Values) row.interactable = false;
-                }
+                RenderReviewClock(serverTime);
                 return;
             }
             if (ResultsPanel != null && ResultsPanel.activeSelf)
             {
-                var lobby = _presentation.Lobby;
-                ResultsClock.text = lobby?.Phase == MatchPhase.FinalStandings ? string.Empty : lobby == null ?
-                    "Tallying scores…" : "Next round in " + Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime)) + "s";
-                bool waitingForPlayers = lobby != null && lobby.Phase == MatchPhase.RoundScoreboard &&
-                    lobby.Players.Length < MatchSystem.MINIMUM_ROUND_PLAYERS && serverTime >= lobby.ScoreboardDeadline;
-                if (waitingForPlayers) ResultsClock.text = "Waiting for another player to start the next round";
+                RenderResultsClock(serverTime);
                 return;
             }
             var round = _presentation.Lobby?.Round;
@@ -655,27 +633,93 @@ namespace NamePlaceThing.UI
             {
                 _writingHeld = false;
                 RenderWriting();
-                _feedback.Pop(WritingClock, CLOCK_POP_SCALE);
+                _feedback.Pop(WritingTimer.Clock, CLOCK_POP_SCALE);
                 return;
             }
+            RenderWritingClock(round, serverTime);
+        }
+
+        // Request 15 group C: timers are a clock with the seconds, not "Time left" text.
+        private void RenderWritingClock(RoundSnapshot round, double serverTime)
+        {
             bool held = serverTime < round.WritingStartsAt;
+            bool hurryUp = round.Stage == WritingStage.HurryUp;
             // The countdown starts when writing does, so the intro is not counted.
             double remaining = Math.Max(0, Math.Ceiling(round.Deadline - Math.Max(serverTime, round.WritingStartsAt)));
             int secondsLeft = -1;
-            if (!held && round.Stage != WritingStage.Locked && round.HasDeadline)
-                secondsLeft = (int)remaining;
-            RenderClockUrgency(secondsLeft);
             if (round.Stage == WritingStage.Locked)
-                WritingClock.text = "Pens down! Time to check answers.";
-            else if (!round.HasDeadline)
-                WritingClock.text = held ? "Get ready…" : "No time limit until someone finishes";
+            {
+                WritingTimer.ShowStopped();
+                WritingTimer.SetCaption("Pens down!");
+            }
             else if (held)
-                WritingClock.text = "Get ready…";
+            {
+                WritingTimer.ShowWaiting();
+                WritingTimer.SetCaption("Get ready");
+            }
+            else if (!round.HasDeadline)
+            {
+                WritingTimer.ShowInfinite();
+                WritingTimer.SetCaption(null);
+            }
             else
             {
-                string caption = round.Stage == WritingStage.HurryUp ? "Hurry up!" : "Time left";
-                WritingClock.text = caption + (round.Stage == WritingStage.HurryUp ? " " : ": ") + remaining + "s";
+                secondsLeft = (int)remaining;
+                WritingTimer.ShowCountdown(secondsLeft, WritingCountdownLength(round), hurryUp);
+                WritingTimer.SetCaption(hurryUp ? "Hurry up!" : null);
             }
+            RenderClockUrgency(secondsLeft);
+        }
+
+        private static double WritingCountdownLength(RoundSnapshot round)
+        {
+            if (round.Stage == WritingStage.HurryUp) return round.HurryUpDeadline - round.HurryUpStartedAt;
+            if (round.HasWritingDeadline) return round.WritingDeadline - round.WritingStartsAt;
+            return round.Deadline - round.WritingStartsAt;
+        }
+
+        private void RenderReviewClock(double serverTime)
+        {
+            var review = _presentation.Lobby?.Review;
+            if (review == null)
+            {
+                ReviewTimer.ShowWaiting();
+                return;
+            }
+
+            int secondsLeft = (int)Math.Max(0, Math.Ceiling(review.Deadline - serverTime));
+            double length = _presentation.Lobby.Settings?.ReviewSeconds ?? secondsLeft;
+            ReviewTimer.ShowCountdown(secondsLeft, length, false);
+            if (serverTime >= review.Deadline)
+            {
+                ReviewDoneButton.interactable = false;
+                foreach (var row in _reviewRows.Values) row.interactable = false;
+            }
+        }
+
+        private void RenderResultsClock(double serverTime)
+        {
+            var lobby = _presentation.Lobby;
+            if (lobby?.Phase == MatchPhase.FinalStandings) return;
+            if (lobby == null)
+            {
+                ResultsTimer.ShowWaiting();
+                ResultsTimer.SetCaption("Tallying scores");
+                return;
+            }
+
+            bool waitingForPlayers = lobby.Phase == MatchPhase.RoundScoreboard &&
+                lobby.Players.Length < MatchSystem.MINIMUM_ROUND_PLAYERS && serverTime >= lobby.ScoreboardDeadline;
+            if (waitingForPlayers)
+            {
+                ResultsTimer.ShowWaiting();
+                ResultsTimer.SetCaption("Waiting for another player");
+                return;
+            }
+
+            int secondsLeft = (int)Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime));
+            ResultsTimer.ShowCountdown(secondsLeft, SCOREBOARD_SECONDS, false);
+            ResultsTimer.SetCaption("Next round");
         }
 
         private RoundParticipant LocalParticipant()
@@ -700,8 +744,9 @@ namespace NamePlaceThing.UI
             var local = LocalParticipant();
             bool open = round.Stage != WritingStage.Locked && lobby.Phase == MatchPhase.Ongoing;
             _writingHeld = _serverTime < round.WritingStartsAt;
+            // Request 15 group C: pinned beside the big letter, so the line stays short.
             WritingDetails.text = "Round " + round.Number + " of " + lobby.Settings.Rounds +
-                "\n" + (local == null ? "You'll join in next round" : local.Done ? "All done — nice work!" : "Everything starts with " + round.Letter);
+                "\n" + (local == null ? "Joining next round" : local.Done ? "All done!" : "Starts with " + round.Letter);
             WritingRoster.text = string.Join("\n", lobby.Players.Select(player =>
             {
                 var participant = round.Participants.FirstOrDefault(p => p.ClientId == player.ClientId);
@@ -721,7 +766,8 @@ namespace NamePlaceThing.UI
                         child.gameObject.SetActive(false);
                         Destroy(child.gameObject);
                     }
-                _answerInputs.Clear();
+                _answerChips.Clear();
+                _answerCategories.Clear();
                 _answerStatuses.Clear();
                 if (local != null)
                 {
@@ -729,9 +775,7 @@ namespace NamePlaceThing.UI
                     {
                         var row = Instantiate(AnswerTemplate, AnswerList);
                         row.name = "Answer_" + category.Id;
-                        var input = row.GetComponentInChildren<TMP_InputField>(true);
-                        input.characterLimit = 0;
-                        input.lineType = TMP_InputField.LineType.MultiLineNewline;
+                        var chips = row.GetComponentInChildren<ChipList>(true);
                         var caption = row.Find("Category").GetComponent<TMP_Text>();
                         var hint = (category.Description + " " + category.Examples).Trim();
                         string safeName = category.Name.Replace("<", "‹");
@@ -743,32 +787,37 @@ namespace NamePlaceThing.UI
                         var card = row.GetComponent<Image>();
                         if (card != null)
                         {
-                            var index = _answerInputs.Count % 3;
+                            var index = _answerChips.Count % 3;
                             card.color = index == 0 ? new Color32(255, 217, 228, 255) :
                                 index == 1 ? new Color32(255, 236, 180, 255) : new Color32(191, 235, 255, 255);
                         }
                         var status = row.Find("DraftStatus").GetComponent<TMP_Text>();
                         string categoryId = category.Id;
-                        // Every change is the player's current text (GameInputField keeps it when the keyboard closes).
-                        input.onValueChanged.AddListener(value => _handler.EditAnswer(categoryId, value));
-                        _answerInputs.Add(categoryId, input);
+                        // Every chip, and the text being typed for the next one, is sent as the player's answers.
+                        chips.Initialize(this);
+                        chips.SetLimits(0, AnswerParser.MAX_LINE_LENGTH);
+                        string letter = round.Letter;
+                        chips.SetValidity(answer => StartsWithLetter(answer, letter));
+                        _answerChips.Add(categoryId, chips);
+                        _answerCategories.Add(chips, categoryId);
                         _answerStatuses.Add(categoryId, status);
                         row.gameObject.SetActive(true);
                     }
                 }
             }
             AnswerList.gameObject.SetActive(local != null);
-            foreach (var pair in _answerInputs)
+            foreach (var pair in _answerChips)
             {
                 var draft = _presentation.Drafts.FirstOrDefault(d => d.CategoryId == pair.Key);
-                var input = pair.Value;
+                var chips = pair.Value;
                 bool editable = open && !_writingHeld && local != null && !local.Done && draft.CanEdit;
-                SetInputAvailable(input, editable);
-                string draftText = draft.Text ?? string.Empty;
-                // Reconcile inactive fields while the focused field owns its caret, selection and IME.
-                if (!input.isFocused && input.text != draftText) input.SetTextWithoutNotify(draftText);
+                chips.SetEditable(editable);
+                // The chip being typed owns its caret and keyboard; the saved answers redraw the chips otherwise.
+                var draftAnswers = AnswerLines(draft.Text);
+                bool differs = string.Join("\n", draftAnswers) != string.Join("\n", chips.Values());
+                if (!chips.IsTyping && differs) chips.SetItems(draftAnswers);
                 var category = lobby.Settings.Categories.First(item => item.Id == pair.Key);
-                string status = draft.Status ?? "";
+                string status = AnswerWording(draft.Status ?? "");
                 _answerStatuses[pair.Key].text = draft.NeedsCorrection && open
                     ? category.Name + " — " + status
                     : status;
@@ -795,7 +844,7 @@ namespace NamePlaceThing.UI
                 if (invalid.CategoryId != null)
                 {
                     var category = lobby.Settings.Categories.First(item => item.Id == invalid.CategoryId);
-                    feedback = category.Name + " — " + invalid.Status + " Fix this answer before you finish.";
+                    feedback = category.Name + " — " + AnswerWording(invalid.Status) + " Fix this answer before you finish.";
                     _writingDonePending = false;
                 }
                 else if (canRetry)
@@ -833,6 +882,44 @@ namespace NamePlaceThing.UI
             return RoundLetters != null && index >= 0 && index < RoundLetters.Length ? RoundLetters[index] : null;
         }
 
+        public void OnChipsChanged(ChipList list, bool typingOnly)
+        {
+            if (!_answerCategories.TryGetValue(list, out var categoryId)) return;
+
+            string text = string.Join("\n", list.Values());
+            _handler.EditAnswer(categoryId, text);
+        }
+
+        // The saved draft is one answer per line; empty lines are not answers.
+        private static List<string> AnswerLines(string draftText)
+        {
+            var lines = new List<string>();
+            var parts = (draftText ?? string.Empty).Replace("\r", string.Empty).Split('\n');
+            foreach (var part in parts)
+            {
+                string answer = part.Trim();
+                if (answer.Length > 0) lines.Add(answer);
+            }
+            return lines;
+        }
+
+        private static bool StartsWithLetter(string answer, string letter)
+        {
+            if (string.IsNullOrEmpty(answer) || string.IsNullOrEmpty(letter)) return true;
+
+            string first = char.ToUpperInvariant(answer[0]).ToString();
+            return first == letter;
+        }
+
+        // The answer checks count lines; on screen each line is an answer chip.
+        private static string AnswerWording(string status)
+        {
+            if (string.IsNullOrEmpty(status)) return status;
+
+            string wording = status.Replace("line(s)", "answer(s)").Replace("lines starting", "answers starting").Replace("lines to fix", "answers to fix");
+            return wording.Replace("Line ", "Answer ");
+        }
+
         private void RenderReview()
         {
             var lobby = _presentation.Lobby;
@@ -840,7 +927,7 @@ namespace NamePlaceThing.UI
             if (review == null || lobby.Settings == null)
             {
                 ReviewDetails.text = lobby?.Phase == MatchPhase.ReviewComplete ? "Adding up the scores…" : "Getting answers ready…";
-                ReviewClock.text = string.Empty;
+                ReviewTimer.ShowWaiting();
                 UpdateFeedback(ReviewFeedback, LockedDraftNotice());
                 ReviewDoneButton.interactable = false;
                 ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
@@ -973,7 +1060,7 @@ namespace NamePlaceThing.UI
                 ResultsDetails.text = "Adding up the scores…";
                 ResultsStandings.text = string.Empty;
                 if (ScoreRowTemplate != null) ScoreRowTemplate.parent.gameObject.SetActive(false);
-                ResultsClock.text = string.Empty;
+                ResultsTimer.ShowWaiting();
                 UpdateFeedback(ResultsFeedback, null);
                 return;
             }
@@ -982,7 +1069,7 @@ namespace NamePlaceThing.UI
             ResultsDetails.text = final ? "Final Results" : "Round " + lobby.CurrentRound + " of " + lobby.Settings.Rounds;
             if (!final && LocalParticipant() == null)
                 ResultsDetails.text += "\nYou'll join in next round";
-            ResultsClock.gameObject.SetActive(!final);
+            ResultsTimer.gameObject.SetActive(!final);
             ResultsHistoryButton.gameObject.SetActive(lobby.History.Any(round => round.Round == lobby.StandingsRound));
             UpdateFeedback(ResultsFeedback, LockedDraftNotice());
             if (!scoresAvailable)
@@ -1084,9 +1171,9 @@ namespace NamePlaceThing.UI
             string feedback = string.Empty;
             if (presentation.RoomsLoading) feedback = "Looking for rooms…";
             else if (presentation.RoomsRefreshFailed)
-                feedback = "Couldn't load rooms. Tap Refresh to try again.";
+                feedback = "Couldn't load rooms. Trying again shortly.";
             else if (!presentation.RoomsLoaded && presentation.Rooms.Length == 0)
-                feedback = "Tap Refresh to find a room.";
+                feedback = "Looking for rooms…";
             else if (presentation.Rooms.Length == 0)
                 feedback = "No open rooms right now. Why not host one?";
             UpdateFeedback(EmptyRooms, feedback);
@@ -1614,12 +1701,6 @@ namespace NamePlaceThing.UI
             _chatSendRequested = false;
         }
 
-        private bool ReadSetting(TMP_InputField field, string name, int minimum, int maximum, out int value)
-        {
-            if (int.TryParse(field.text, out value) && value >= minimum && value <= maximum) return true;
-            _settingsValidation = name + " must be between " + minimum + " and " + maximum + ".";
-            return false;
-        }
         #endregion
 
         #region Motion
@@ -1634,7 +1715,6 @@ namespace NamePlaceThing.UI
                 RoundLetter, RoundLetters, AnswerList, AnswerTemplate, _tweens);
             var trophy = ResultsPanel == null ? null : FindPart(ResultsPanel.transform, "Score Trophy") as RectTransform;
             _scoreReveal.Initialize(ResultsPanel, trophy, ResultsDetails, ScoreRowTemplate, _tweens);
-            _clockColor = WritingClock.color;
             // Row templates are included, so the rows cloned from them squash too.
             foreach (var button in GetComponentsInChildren<Button>(true))
             {
@@ -1758,17 +1838,15 @@ namespace NamePlaceThing.UI
         private void RenderClockUrgency(int secondsLeft)
         {
             bool urgent = secondsLeft >= 0 && secondsLeft <= CLOCK_URGENT_SECONDS;
-            WritingClock.color = urgent ? new Color32(255, 82, 72, 255) : _clockColor;
             if (secondsLeft == _clockSecond) return;
 
             _clockSecond = secondsLeft;
-            if (urgent && secondsLeft > 0) _feedback.Pop(WritingClock, CLOCK_POP_SCALE);
+            if (urgent && secondsLeft > 0) _feedback.Pop(WritingTimer.Clock, CLOCK_POP_SCALE);
         }
 
-        private void RestoreClockColor()
+        private void ResetClockUrgency()
         {
             _clockSecond = -1;
-            if (_motion != null) WritingClock.color = _clockColor;
         }
 
         private void RenderJoinResult(bool connected, bool busy)
@@ -1787,17 +1865,15 @@ namespace NamePlaceThing.UI
         private void InitializeProfilePage()
         {
             ProfilePage.Initialize(this);
-            HostMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[0]));
-            FindMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[1]));
-            JoinMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[2]));
+            HostMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[ENTRY_PAGE_HOST]));
+            FindMenuButton.onClick.AddListener(() => ShowProfilePage(EntrySubpages[ENTRY_PAGE_JOIN]));
             CreateRejoinButton();
         }
 
-        // The scene is generated by BootstrapSceneBuilder, so the Rejoin button is a copy of the Join menu button
-        // made here, with the copied navigation replaced.
+        // The Rejoin button is a copy of the Join menu button made here, with the copied navigation replaced.
         private void CreateRejoinButton()
         {
-            _rejoinButton = Instantiate(JoinMenuButton, JoinMenuButton.transform.parent);
+            _rejoinButton = Instantiate(FindMenuButton, FindMenuButton.transform.parent);
             _rejoinButton.name = "Rejoin Menu Button";
             _rejoinButton.transform.SetSiblingIndex(HostMenuButton.transform.GetSiblingIndex());
             _rejoinButton.onClick = new Button.ButtonClickedEvent();
@@ -1863,7 +1939,20 @@ namespace NamePlaceThing.UI
                 Render(_presentation);
                 return;
             }
-            _handler.Host(RoomNameInput.text.Trim(), isPrivate, capacity);
+            // Request 15 group C: the room starts with the settings chosen on this screen.
+            var settings = HostSettingsForm.Read(capacity, true, out string settingsError);
+            // The host's own rules check the settings too, so a room never starts with defaults by surprise.
+            if (settings != null && !new LobbyRules().TryValidate(settings, null, out _, out settingsError))
+                settings = null;
+            if (settings == null)
+            {
+                _entryValidation = settingsError;
+                HostSettingsForm.ShowFeedback(settingsError);
+                Render(_presentation);
+                return;
+            }
+            HostSettingsForm.ShowFeedback(null);
+            _handler.Host(RoomNameInput.text.Trim(), isPrivate, capacity, settings);
         }
 
         private void InitializeCapacitySlider()
@@ -1893,18 +1982,30 @@ namespace NamePlaceThing.UI
         #endregion
 
         #region Settings form
-        // Request 15: every field sends its change after a short pause; Start sends a pending change at once.
+        // Request 15: every change is sent after a short pause; Start sends a pending change at once.
         private void InitializeSettingsForm()
         {
-            foreach (var input in new[] { RoundsInput, WritingInput, ReviewInput, TickSecondsInput, CategoriesInput })
-                input.onValueChanged.AddListener(_ => ScheduleSettingsApply());
-            foreach (var toggle in new[] { TickToggle, InfiniteWritingToggle, MaskToggle })
-                toggle.onValueChanged.AddListener(_ => ScheduleSettingsApply());
-            InfiniteWritingToggle.onValueChanged.AddListener(_ => Render(_presentation));
+            int capacity = Mathf.RoundToInt(CapacitySlider.value);
+            var rules = new LobbyRules();
+            HostSettingsForm.Initialize(this, rules.CreateDefaults(capacity));
+            RoomSettingsForm.Initialize(this, rules.CreateDefaults(capacity));
+        }
+
+        public void OnSettingsFormChanged(SettingsForm form)
+        {
+            if (form == RoomSettingsForm)
+            {
+                ScheduleSettingsApply();
+                return;
+            }
+
+            // The host screen's settings are read when the room is created.
+            HostSettingsForm.ShowFeedback(null);
         }
 
         private void Update()
         {
+            RefreshOpenRoomList();
             if (_settingsApplyAt < 0f || Time.realtimeSinceStartup < _settingsApplyAt) return;
             FlushSettings();
         }
@@ -1942,43 +2043,36 @@ namespace NamePlaceThing.UI
             return changed;
         }
 
-        private static void ShowSettingText(TMP_InputField input, string text)
-        {
-            // The focused field owns its caret: an echo from the host must not rewrite what is being typed.
-            if (input.isFocused || input.text == text) return;
-            input.SetTextWithoutNotify(text);
-        }
-
         private LobbySettings ReadSettingsForm()
         {
             _settingsValidation = null;
-            var settings = _presentation.EditableSettings;
-            bool infinite = InfiniteWritingToggle.isOn;
-            int writing = settings.WritingSeconds;
-            if (!ReadSetting(RoundsInput, "Rounds", 1, 26, out int rounds) ||
-                !infinite && !ReadSetting(WritingInput, "Writing time", 10, 600, out writing) ||
-                !ReadSetting(ReviewInput, "Review time", 10, 300, out int review) ||
-                !ReadSetting(TickSecondsInput, "Hurry-up time", 5, 120, out int tick))
-                return null;
-            var lines = CategoriesInput.text.Split(new[] { '\n' }, StringSplitOptions.RemoveEmptyEntries);
-            var existing = settings.Categories;
-            var names = lines.Select(line => line.Split('|')[0].Trim()).ToArray();
-            var usedIds = new System.Collections.Generic.HashSet<string>();
-            var categories = lines.Select((line, index) =>
-            {
-                var parts = line.Split('|');
-                var previous = existing.FirstOrDefault(c => string.Equals(c.Name, names[index], StringComparison.OrdinalIgnoreCase) && !usedIds.Contains(c.Id));
-                if (previous == null && index < existing.Length && !usedIds.Contains(existing[index].Id) &&
-                    !names.Any(name => string.Equals(name, existing[index].Name, StringComparison.OrdinalIgnoreCase))) previous = existing[index];
-                string id = previous == null ? string.Empty : previous.Id;
-                if (previous != null) usedIds.Add(id);
-                return new CategorySettings { Id = id, Name = names[index], Description = parts.Length > 1 ? parts[1].Trim() : "", Examples = parts.Length > 2 ? parts[2].Trim() : "" };
-            }).ToArray();
-            // Infinite writing time keeps the host's own hurry-up choice for when it is switched off again.
-            bool hurryUp = infinite ? settings.TickTickEnabled : TickToggle.isOn;
-            return new LobbySettings { MaximumPlayers = settings.MaximumPlayers, Rounds = rounds,
-                WritingSeconds = writing, WritingTimeInfinite = infinite, ReviewSeconds = review, TickTickSeconds = tick,
-                TickTickEnabled = hurryUp, MaskVulgarWords = MaskToggle.isOn, Categories = categories };
+            int capacity = _presentation.EditableSettings.MaximumPlayers;
+            var settings = RoomSettingsForm.Read(capacity, false, out string error);
+            _settingsValidation = error;
+            return settings;
+        }
+        #endregion
+
+        #region Room list
+        // Request 15 group C: the room list loads when it opens and keeps itself fresh while open.
+        private void RefreshOpenRoomList()
+        {
+            var browser = EntrySubpages[ENTRY_PAGE_JOIN];
+            bool open = browser.activeInHierarchy;
+            bool opened = open && !_roomBrowserOpen;
+            _roomBrowserOpen = open;
+            if (!open) return;
+
+            float now = Time.realtimeSinceStartup;
+            if (opened) _roomsRefreshAt = now;
+            var status = _presentation.ConnectionStatus;
+            bool outOfRoom = status == ConnectionStatus.Entry || status == ConnectionStatus.Disconnected ||
+                status == ConnectionStatus.Error;
+            bool idle = outOfRoom && !_presentation.RoomsLoading;
+            if (now < _roomsRefreshAt || !idle) return;
+
+            _roomsRefreshAt = now + ROOM_REFRESH_SECONDS;
+            _handler.RefreshRooms();
         }
         #endregion
     }
