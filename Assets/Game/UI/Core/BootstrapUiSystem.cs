@@ -816,11 +816,10 @@ namespace NamePlaceThing.UI
                 var draftAnswers = AnswerLines(draft.Text);
                 bool differs = string.Join("\n", draftAnswers) != string.Join("\n", chips.Values());
                 if (!chips.IsTyping && differs) chips.SetItems(draftAnswers);
-                var category = lobby.Settings.Categories.First(item => item.Id == pair.Key);
-                string status = AnswerWording(draft.Status ?? "");
-                _answerStatuses[pair.Key].text = draft.NeedsCorrection && open
-                    ? category.Name + " — " + status
-                    : status;
+                // Request 15 group C review: the problem is said once, on its own card, in chip words.
+                string status = draft.NeedsCorrection ? WrongLetterNotice(chips.Values(), round.Letter, draft.Status)
+                    : ChipWording(draft.Status);
+                _answerStatuses[pair.Key].text = status;
             }
             DoneButton.gameObject.SetActive(local != null);
             var writingLocked = local != null && local.IsWritingLocked;
@@ -843,8 +842,7 @@ namespace NamePlaceThing.UI
                 var invalid = _presentation.Drafts.FirstOrDefault(draft => draft.NeedsCorrection);
                 if (invalid.CategoryId != null)
                 {
-                    var category = lobby.Settings.Categories.First(item => item.Id == invalid.CategoryId);
-                    feedback = category.Name + " — " + AnswerWording(invalid.Status) + " Fix this answer before you finish.";
+                    // The card under the answers says what is wrong; nothing is repeated above the cards.
                     _writingDonePending = false;
                 }
                 else if (canRetry)
@@ -911,12 +909,21 @@ namespace NamePlaceThing.UI
             return first == letter;
         }
 
-        // The answer checks count lines; on screen each line is an answer chip.
-        private static string AnswerWording(string status)
+        // The answer checks count lines; on screen each answer is a chip, so name the chip instead.
+        private static string WrongLetterNotice(List<string> answers, string letter, string checkStatus)
         {
-            if (string.IsNullOrEmpty(status)) return status;
+            var wrong = answers.Where(answer => !StartsWithLetter(answer, letter)).ToList();
+            if (wrong.Count == 0) return ChipWording(checkStatus);
 
-            string wording = status.Replace("line(s)", "answer(s)").Replace("lines starting", "answers starting").Replace("lines to fix", "answers to fix");
+            string first = wrong[0].Replace("<", "‹");
+            if (first.Length > 24) first = first.Substring(0, 24) + "…";
+            if (wrong.Count == 1) return first + " doesn't start with " + letter + ", so it won't count.";
+            return first + " and " + (wrong.Count - 1) + " more don't start with " + letter + ", so they won't count.";
+        }
+
+        private static string ChipWording(string status)
+        {
+            string wording = (status ?? string.Empty).Replace("line(s)", "answer(s)").Replace("lines", "answers");
             return wording.Replace("Line ", "Answer ");
         }
 
