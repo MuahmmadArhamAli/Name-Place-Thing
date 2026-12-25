@@ -17,9 +17,9 @@ namespace NamePlaceThing.Match
         private readonly Func<int, int> _drawIndex;
         private readonly int _roundLimit;
         private readonly int _writingSeconds;
-        private readonly int _tickTickSeconds;
-        private readonly bool _tickTickEnabled;
-        private readonly bool _editAfterDone;
+        private readonly bool _writingTimeInfinite;
+        private readonly int _hurryUpSeconds;
+        private readonly bool _hurryUpEnabled;
         private RoundSnapshot _state = new();
 
         public RoundRules(LobbySettings settings, Func<int, int> drawIndex)
@@ -27,9 +27,9 @@ namespace NamePlaceThing.Match
             if (settings.Rounds < 1 || settings.Rounds > 26) throw new ArgumentOutOfRangeException(nameof(settings));
             _roundLimit = settings.Rounds;
             _writingSeconds = settings.WritingSeconds;
-            _tickTickSeconds = settings.TickTickSeconds;
-            _tickTickEnabled = settings.TickTickEnabled;
-            _editAfterDone = settings.EditAfterDone;
+            _writingTimeInfinite = settings.WritingTimeInfinite;
+            _hurryUpSeconds = settings.TickTickSeconds;
+            _hurryUpEnabled = settings.HasHurryUp;
             _drawIndex = drawIndex;
             for (var letter = 'A'; letter <= 'Z'; letter++) _unusedLetters.Add(letter);
         }
@@ -52,36 +52,22 @@ namespace NamePlaceThing.Match
             }
             var writingStartsAt = now + ROUND_INTRO_SECONDS;
             _state = new RoundSnapshot { Number = _state.Number + 1, Letter = letter.ToString(),
-                Stage = WritingStage.Protected, HasDeadline = true, WritingStartsAt = writingStartsAt,
-                Deadline = writingStartsAt + _writingSeconds };
+                Stage = WritingStage.Open, WritingStartsAt = writingStartsAt,
+                HasWritingDeadline = !_writingTimeInfinite, WritingDeadline = writingStartsAt + _writingSeconds };
+            UpdateDeadline();
             return true;
         }
 
+        // Request 15: writing ends at the writing deadline or the hurry-up deadline, whichever comes first.
         public bool Advance(double now)
         {
             if (_state.Number == 0 || _state.Stage == WritingStage.Locked) return false;
-            // WaitingForDone has no deadline, so an empty round (also an imported one) must be closed first.
+            // Without any deadline, only a participant can end writing, so an empty round is closed at once.
             if (LockIfNoParticipants()) return true;
             if (!_state.HasDeadline || now < _state.Deadline) return false;
-            if (_state.Stage == WritingStage.TickTick) Lock(WritingLockReason.TickTickDeadline);
-            else if (!_tickTickEnabled) Lock(WritingLockReason.NormalDeadline);
-            else
-            {
-                var normalDeadline = _state.Deadline;
-                _state.Stage = WritingStage.WaitingForDone;
-                _state.HasDeadline = false;
-                RoundParticipant trigger = null;
-                foreach (var player in _participants)
-                {
-                    if (!player.Done) continue;
-                    if (trigger == null || _doneTimes[player.ClientId] < _doneTimes[trigger.ClientId] ||
-                        _doneTimes[player.ClientId] == _doneTimes[trigger.ClientId] &&
-                        string.CompareOrdinal(_identities[player.ClientId], _identities[trigger.ClientId]) < 0) trigger = player;
-                }
-                if (trigger != null) StartTickTick(trigger.ClientId, normalDeadline);
-                if (_state.HasDeadline && now >= _state.Deadline) Lock(WritingLockReason.TickTickDeadline);
-                LockIfNoParticipants();
-            }
+            var hurryUpEnded = _state.Stage == WritingStage.HurryUp &&
+                (!_state.HasWritingDeadline || _state.HurryUpDeadline <= _state.WritingDeadline);
+            Lock(hurryUpEnded ? WritingLockReason.HurryUpDeadline : WritingLockReason.WritingDeadline);
             return true;
         }
 
@@ -98,6 +84,8 @@ namespace NamePlaceThing.Match
             }
             return new RoundSnapshot { Number = _state.Number, Letter = _state.Letter, Stage = _state.Stage,
                 HasDeadline = _state.HasDeadline, Deadline = _state.Deadline, WritingStartsAt = _state.WritingStartsAt,
+                HasWritingDeadline = _state.HasWritingDeadline, WritingDeadline = _state.WritingDeadline,
+                HurryUpStartedAt = _state.HurryUpStartedAt, HurryUpDeadline = _state.HurryUpDeadline,
                 Participants = players,
                 HasTrigger = _state.HasTrigger, TriggerClientId = _state.TriggerClientId,
                 YesVotes = votes, VoteThreshold = Threshold(players.Length), LockReason = _state.LockReason };
@@ -128,14 +116,16 @@ namespace NamePlaceThing.Match
             _participants.Add(new RoundParticipant { ClientId = clientId, IsWritingLocked = writingLocked, Done = done });
             if (done) _doneTimes[clientId] = doneAt;
             if (_state.HasTrigger && _state.TriggerClientId == previousClientId) _state.TriggerClientId = clientId;
-            // Normal time ended while this Done player was away and nobody else was Done: their Done counts now.
-            if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
+            // A Done that never started the hurry-up (the room had none running yet) starts it now.
+            if (done && _hurryUpEnabled && !_state.HasTrigger) StartHurryUp(clientId, now);
+            LockIfAllDone();
             return true;
         }
 
+        // Request 15: only the player whose Done started the hurry-up is locked for the round. Everyone else may
+        // un-tick Done; nobody edits while Done is ticked (CanEdit).
         private bool IsWritingLocked(RoundParticipant player) =>
-            player.IsWritingLocked || player.Done && (!_editAfterDone ||
-                _state.HasTrigger && _state.TriggerClientId == player.ClientId);
+            player.IsWritingLocked || _state.HasTrigger && _state.TriggerClientId == player.ClientId;
 
         public bool CanEdit(ulong clientId, double now)
         {
@@ -160,7 +150,8 @@ namespace NamePlaceThing.Match
             player.Done = done;
             if (done) _doneTimes[clientId] = now;
             else _doneTimes.Remove(clientId);
-            if (done && _state.Stage == WritingStage.WaitingForDone) StartTickTick(clientId, now);
+            if (done && _hurryUpEnabled && !_state.HasTrigger) StartHurryUp(clientId, now);
+            LockIfAllDone();
             error = "";
             return true;
         }
@@ -169,8 +160,7 @@ namespace NamePlaceThing.Match
         private string DoneLockReason(RoundParticipant player)
         {
             if (_state.HasTrigger && _state.TriggerClientId == player.ClientId)
-                return "Your Done started the countdown, so it can't be undone this round.";
-            if (!_editAfterDone) return "Editing after Done is off in this room, so Done can't be undone.";
+                return "Your Done started the hurry-up, so it can't be undone this round.";
             return "Your answers are locked for this round.";
         }
 
@@ -178,8 +168,9 @@ namespace NamePlaceThing.Match
         {
             Advance(now);
             var player = Find(clientId);
-            error = "End votes require an active participant after normal writing time, while writing is open.";
-            if (_state.Number == 0 || _state.Stage == WritingStage.Protected || _state.Stage == WritingStage.Locked || player == null) return false;
+            error = "End votes require an active participant while writing is open.";
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked || player == null) return false;
+            if (!HasWritingStarted(now)) { error = "Writing hasn't started yet."; return false; }
             player.EndVote = yes;
             EvaluateVotes();
             error = "";
@@ -206,6 +197,7 @@ namespace NamePlaceThing.Match
                 _state.TriggerClientId = trigger;
             LockIfNoParticipants();
             EvaluateVotes();
+            LockIfAllDone();
         }
 
         public void RemoveParticipant(ulong clientId, double now)
@@ -216,29 +208,47 @@ namespace NamePlaceThing.Match
             _doneTimes.Remove(clientId);
             LockIfNoParticipants();
             EvaluateVotes();
+            LockIfAllDone();
         }
 
         public static int Threshold(int count) { return (7 * count + 9) / 10; }
         private RoundParticipant Find(ulong clientId) { return _participants.Find(player => player.ClientId == clientId); }
-        private void StartTickTick(ulong clientId, double now)
+        private void StartHurryUp(ulong clientId, double now)
         {
-            _state.Stage = WritingStage.TickTick;
-            _state.HasDeadline = true;
-            _state.Deadline = now + _tickTickSeconds;
+            _state.Stage = WritingStage.HurryUp;
+            _state.HurryUpStartedAt = now;
+            _state.HurryUpDeadline = now + _hurryUpSeconds;
             _state.HasTrigger = true;
             _state.TriggerClientId = clientId;
+            UpdateDeadline();
+        }
+        private void UpdateDeadline()
+        {
+            var hurryUp = _state.Stage == WritingStage.HurryUp;
+            _state.HasDeadline = _state.HasWritingDeadline || hurryUp;
+            if (_state.HasWritingDeadline && hurryUp) _state.Deadline = Math.Min(_state.WritingDeadline, _state.HurryUpDeadline);
+            else if (hurryUp) _state.Deadline = _state.HurryUpDeadline;
+            else if (_state.HasWritingDeadline) _state.Deadline = _state.WritingDeadline;
+            else _state.Deadline = 0;
         }
         private void EvaluateVotes()
         {
-            if (_state.Stage != WritingStage.WaitingForDone && _state.Stage != WritingStage.TickTick) return;
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked) return;
             var votes = 0;
             foreach (var player in _participants) if (player.EndVote) votes++;
             if (_participants.Count > 0 && votes >= Threshold(_participants.Count)) Lock(WritingLockReason.EndVote);
         }
-        // Without a deadline, only a participant can end writing through Done or an end vote.
+        // Request 15: when every round participant is Done, writing ends at once.
+        private void LockIfAllDone()
+        {
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked || _participants.Count == 0) return;
+            foreach (var player in _participants) if (!player.Done) return;
+            Lock(WritingLockReason.AllDone);
+        }
+        // Without a deadline (infinite writing time, no hurry-up yet), only a participant can end writing.
         private bool LockIfNoParticipants()
         {
-            if (_state.Stage != WritingStage.WaitingForDone || _participants.Count > 0) return false;
+            if (_state.Number == 0 || _state.Stage == WritingStage.Locked || _state.HasDeadline || _participants.Count > 0) return false;
             Lock(WritingLockReason.NoParticipants);
             return true;
         }
@@ -255,6 +265,8 @@ namespace NamePlaceThing.Match
         {
             var state = Snapshot();
             if (state.HasDeadline) state.Deadline = Math.Max(0, state.Deadline - now);
+            if (state.HasWritingDeadline) state.WritingDeadline = Math.Max(0, state.WritingDeadline - now);
+            if (state.HasTrigger) { state.HurryUpDeadline = Math.Max(0, state.HurryUpDeadline - now); state.HurryUpStartedAt -= now; }
             // Not clamped: a negative offset keeps how long ago writing opened.
             state.WritingStartsAt -= now;
             var doneAges = new Dictionary<ulong, double>();
@@ -267,6 +279,8 @@ namespace NamePlaceThing.Match
             var result = new RoundRules(settings, drawIndex);
             result._state = RecoveryJson.Read<RoundSnapshot>(state, "State");
             if (result._state.HasDeadline) result._state.Deadline += now;
+            if (result._state.HasWritingDeadline) result._state.WritingDeadline += now;
+            if (result._state.HasTrigger) { result._state.HurryUpDeadline += now; result._state.HurryUpStartedAt += now; }
             result._state.WritingStartsAt += now;
             result._unusedLetters.Clear();
             result._unusedLetters.AddRange(RecoveryJson.Read<char[]>(state, "UnusedLetters"));
@@ -279,6 +293,8 @@ namespace NamePlaceThing.Match
         public void ShiftRecoveryClock(double duration)
         {
             if (_state.HasDeadline) _state.Deadline += duration;
+            if (_state.HasWritingDeadline) _state.WritingDeadline += duration;
+            if (_state.HasTrigger) { _state.HurryUpDeadline += duration; _state.HurryUpStartedAt += duration; }
             _state.WritingStartsAt += duration;
             var ids = new List<ulong>(_doneTimes.Keys);
             foreach (var id in ids) _doneTimes[id] += duration;

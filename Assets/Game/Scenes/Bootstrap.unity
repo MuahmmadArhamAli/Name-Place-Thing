@@ -3020,7 +3020,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Hurry-up timer after first finish
+  m_text: Hurry-up timer on first finish
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b868a4eb2c137934db5e023c07030f2d, type: 2}
   m_sharedMaterial: {fileID: -8792552154145136374, guid: b868a4eb2c137934db5e023c07030f2d, type: 2}
@@ -23623,7 +23623,7 @@ MonoBehaviour:
   ReviewInput: {fileID: 638697099}
   TickSecondsInput: {fileID: 286489366}
   TickToggle: {fileID: 1195299162}
-  EditToggle: {fileID: 2074817581}
+  InfiniteWritingToggle: {fileID: 2074817581}
   MaskToggle: {fileID: 934890048}
   CategoriesInput: {fileID: 1245805504}
   ApplyButton: {fileID: 1864767353}
@@ -30242,7 +30242,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Allow changes after finishing
+  m_text: Infinite writing time (forces hurry-up on)
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: b868a4eb2c137934db5e023c07030f2d, type: 2}
   m_sharedMaterial: {fileID: -8792552154145136374, guid: b868a4eb2c137934db5e023c07030f2d, type: 2}
@@ -37423,19 +37423,6 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 100, y: 100}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &1821567035
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1821567027}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 6f092322246cd684089ea6f13df2737e, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  Group: {fileID: 1821567034}
 --- !u!114 &1821567034
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -37462,6 +37449,19 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 0
   m_ReverseArrangement: 0
+--- !u!114 &1821567035
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1821567027}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6f092322246cd684089ea6f13df2737e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  Group: {fileID: 1821567034}
 --- !u!1 &1823023297
 GameObject:
   m_ObjectHideFlags: 0
@@ -43887,7 +43887,7 @@ GameObject:
   - component: {fileID: 2074817577}
   - component: {fileID: 2074817581}
   m_Layer: 0
-  m_Name: Allow editing after Done
+  m_Name: Infinite writing time
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

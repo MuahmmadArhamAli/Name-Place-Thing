@@ -29,7 +29,8 @@ namespace NamePlaceThing.Match
                 accepted != null && proposed.MaximumPlayers != accepted.MaximumPlayers)
                 error = "Room capacity is fixed at creation and must be 2–20.";
             else if (proposed.Rounds < 1 || proposed.Rounds > 26) error = "Rounds must be 1–26.";
-            else if (proposed.WritingSeconds < 10 || proposed.WritingSeconds > 600) error = "Writing time must be 10–600 seconds.";
+            else if (!proposed.WritingTimeInfinite && (proposed.WritingSeconds < 10 || proposed.WritingSeconds > 600))
+                error = "Writing time must be 10–600 seconds or infinite.";
             else if (proposed.ReviewSeconds < 10 || proposed.ReviewSeconds > 300) error = "Review time must be 10–300 seconds.";
             else if (proposed.TickTickSeconds < 5 || proposed.TickTickSeconds > 120) error = "Tick-tick time must be 5–120 seconds.";
             else if (proposed.Categories == null || proposed.Categories.Length < 3 || proposed.Categories.Length > 20)
@@ -63,9 +64,10 @@ namespace NamePlaceThing.Match
             result = new LobbySettings
             {
                 MaximumPlayers = proposed.MaximumPlayers, Rounds = proposed.Rounds,
-                WritingSeconds = proposed.WritingSeconds, ReviewSeconds = proposed.ReviewSeconds,
+                WritingSeconds = Math.Clamp(proposed.WritingSeconds, 10, 600), WritingTimeInfinite = proposed.WritingTimeInfinite,
+                ReviewSeconds = proposed.ReviewSeconds,
                 TickTickEnabled = proposed.TickTickEnabled, TickTickSeconds = proposed.TickTickSeconds,
-                EditAfterDone = proposed.EditAfterDone, MaskVulgarWords = proposed.MaskVulgarWords, Categories = categories
+                MaskVulgarWords = proposed.MaskVulgarWords, Categories = categories
             };
             return true;
         }
@@ -77,7 +79,7 @@ namespace NamePlaceThing.Match
             if (first.MaximumPlayers != second.MaximumPlayers || first.Rounds != second.Rounds ||
                 first.WritingSeconds != second.WritingSeconds || first.ReviewSeconds != second.ReviewSeconds ||
                 first.TickTickEnabled != second.TickTickEnabled || first.TickTickSeconds != second.TickTickSeconds ||
-                first.EditAfterDone != second.EditAfterDone || first.MaskVulgarWords != second.MaskVulgarWords) return false;
+                first.WritingTimeInfinite != second.WritingTimeInfinite || first.MaskVulgarWords != second.MaskVulgarWords) return false;
             var firstCategories = first.Categories ?? Array.Empty<CategorySettings>();
             var secondCategories = second.Categories ?? Array.Empty<CategorySettings>();
             if (firstCategories.Length != secondCategories.Length) return false;

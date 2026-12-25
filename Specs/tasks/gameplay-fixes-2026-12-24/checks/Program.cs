@@ -108,10 +108,10 @@ drafts.Acknowledge(new DraftAcknowledgement { Round = 1, CategoryId = "place", V
 drafts.Tick(0.7);
 Check(!handler.Done, "N8 Done(true), Done(false), edit: the withdrawn Done is not sent");
 Check(handler.Sent.Count == 1 && handler.Sent[0].Text == "Estonia", "N8 the edit is still saved normally");
-var n8Rules = new RoundRules(new LobbySettings { EditAfterDone = false }, count => 0);
+var n8Rules = new RoundRules(new LobbySettings(), count => 0);
 n8Rules.BeginNextRound(new Dictionary<ulong, string> { [1] = "ben", [2] = "ava" }, 0);
 n8Rules.SetDone(1, true, 10, out _);
-Check(!n8Rules.CanEdit(1, 11), "N8 server refuses edits after Done when edit-after-Done is off");
+Check(!n8Rules.CanEdit(1, 11), "N8 server refuses edits while Done is ticked (request 15)");
 
 // ---------- N9: text typed during the round intro is kept and sent when writing opens ----------
 handler = new Handler();
@@ -148,20 +148,18 @@ r1Late.BeginNextRound(new Dictionary<ulong, string> { [1] = "hana", [2] = "ava" 
 Check(!r1Late.RestoreParticipant(1, 9, 9, "cid", false, false, 0, 30), "R1 no seat once writing has locked");
 
 // ---------- N7: a refused unmark says why ----------
-var tickSettings = new LobbySettings { TickTickEnabled = true, EditAfterDone = true, WritingSeconds = 60, TickTickSeconds = 15 };
+var tickSettings = new LobbySettings { TickTickEnabled = true, WritingSeconds = 60, TickTickSeconds = 15 };
 var tickRules = new RoundRules(tickSettings, count => 0);
-tickRules.BeginNextRound(new Dictionary<ulong, string> { [1] = "ben", [2] = "ava" }, 0);
+tickRules.BeginNextRound(new Dictionary<ulong, string> { [1] = "ben", [2] = "ava", [3] = "cid" }, 0);
 tickRules.SetDone(1, true, 10, out _);
 tickRules.SetDone(2, true, 11, out _);
-tickRules.Advance(64);
-var refused = !tickRules.SetDone(1, false, 65, out var triggerError);
-Check(refused && triggerError.Contains("countdown"), "N7 trigger's unmark is refused with the reason: " + triggerError);
-Check(tickRules.SetDone(2, false, 66, out _), "N7 other Done players may still unmark during tick-tick");
-var basicRules = new RoundRules(new LobbySettings { EditAfterDone = false }, count => 0);
+var refused = !tickRules.SetDone(1, false, 12, out var triggerError);
+Check(refused && triggerError.Contains("hurry-up"), "N7 the hurry-up starter's unmark is refused with the reason: " + triggerError);
+Check(tickRules.SetDone(2, false, 13, out _), "N7 other Done players may still unmark during the hurry-up");
+var basicRules = new RoundRules(new LobbySettings(), count => 0);
 basicRules.BeginNextRound(new Dictionary<ulong, string> { [1] = "ben", [2] = "ava" }, 0);
 basicRules.SetDone(1, true, 10, out _);
-refused = !basicRules.SetDone(1, false, 11, out var offError);
-Check(refused && offError.Contains("Editing after Done is off"), "N7 edit-after-Done off gives its own reason: " + offError);
+Check(basicRules.SetDone(1, false, 11, out _) && basicRules.CanEdit(1, 12), "N7 without a hurry-up a Done player may unmark and edit (request 15)");
 
 // ---------- Low 3: an empty category closes quickly ----------
 var categories = new[] { "name", "animal" };
@@ -239,6 +237,147 @@ var benBack = holdRules.Snapshot().Participants.FirstOrDefault(participant => pa
 Check(benBack != null && benBack.Done && benBack.IsWritingLocked, "R14 the return keeps Done and the writing lock (M1)");
 var leftSlot = new RoundReturnSlot(3, 1, MatchPhase.Ongoing, null, SeatHolds.HoldUntil(false, holdWriting), false, false, 0);
 Check(!SeatHolds.IsHeld(leftSlot, holdWriting), "R14 a voluntary leave holds no seat");
+
+// ---------- Request 15 group A: writing time, hurry-up, Done lock ----------
+var three = new Dictionary<ulong, string> { [1] = "ava", [2] = "ben", [3] = "cid" };
+var open15 = RoundRules.ROUND_INTRO_SECONDS;
+var infinite = new LobbySettings { WritingTimeInfinite = true, TickTickEnabled = false, TickTickSeconds = 15 };
+Check(infinite.HasHurryUp, "R15 infinite writing time forces the hurry-up on");
+var infiniteRules = new RoundRules(infinite, count => 0);
+infiniteRules.BeginNextRound(three, 0);
+var infiniteState = infiniteRules.Snapshot();
+Check(!infiniteState.HasDeadline && !infiniteState.HasWritingDeadline && infiniteState.Stage == WritingStage.Open,
+    "R15 infinite writing time has no deadline");
+infiniteRules.Advance(100000);
+Check(infiniteRules.Snapshot().Stage == WritingStage.Open && infiniteRules.CanEdit(2, 100000), "R15 infinite writing stays open for hours");
+infiniteRules.SetDone(1, true, 100000, out _);
+infiniteState = infiniteRules.Snapshot();
+Check(infiniteState.Stage == WritingStage.HurryUp && infiniteState.HasDeadline && infiniteState.Deadline == 100015 &&
+    infiniteState.HurryUpStartedAt == 100000 && infiniteState.TriggerClientId == 1, "R15 the first Done starts the hurry-up in infinite mode");
+infiniteRules.Advance(100015);
+Check(infiniteRules.Snapshot().LockReason == WritingLockReason.HurryUpDeadline, "R15 infinite mode ends at the hurry-up deadline");
+
+var hurry = new LobbySettings { WritingSeconds = 60, TickTickEnabled = true, TickTickSeconds = 15 };
+var early = new RoundRules(hurry, count => 0);
+early.BeginNextRound(three, 0);
+early.SetDone(2, true, 10, out _);
+var earlyState = early.Snapshot();
+Check(earlyState.Stage == WritingStage.HurryUp && earlyState.Deadline == 25 && earlyState.WritingDeadline == open15 + 60,
+    "R15 the first Done starts the hurry-up at once, with writing time left: " + earlyState.Deadline);
+early.Advance(24.9);
+Check(early.Snapshot().Stage == WritingStage.HurryUp, "R15 writing stays open until the hurry-up ends");
+early.Advance(25);
+Check(early.Snapshot().LockReason == WritingLockReason.HurryUpDeadline, "R15 writing ends at the hurry-up end when it comes first");
+var late = new RoundRules(hurry, count => 0);
+late.BeginNextRound(three, 0);
+late.SetDone(2, true, 55, out _);
+Check(late.Snapshot().Deadline == open15 + 60, "R15 the writing deadline wins when it comes first");
+late.Advance(open15 + 60);
+Check(late.Snapshot().LockReason == WritingLockReason.WritingDeadline, "R15 the lock names the writing deadline");
+
+var noHurry = new RoundRules(new LobbySettings { WritingSeconds = 60 }, count => 0);
+noHurry.BeginNextRound(three, 0);
+noHurry.SetDone(1, true, 10, out _);
+var noHurryState = noHurry.Snapshot();
+Check(noHurryState.Stage == WritingStage.Open && noHurryState.Deadline == open15 + 60 && !noHurryState.HasTrigger,
+    "R15 without a hurry-up, Done changes nothing for others");
+
+var locks = new RoundRules(hurry, count => 0);
+locks.BeginNextRound(three, 0);
+locks.SetDone(1, true, 10, out _);
+locks.SetDone(2, true, 11, out _);
+var lockState = locks.Snapshot();
+Check(lockState.Participants[0].IsWritingLocked && !lockState.Participants[1].IsWritingLocked, "R15 only the hurry-up starter is locked");
+Check(!locks.CanEdit(2, 12), "R15 nobody edits while Done is ticked");
+Check(locks.SetDone(2, false, 12, out _) && locks.CanEdit(2, 13), "R15 a later Done player may un-tick and edit");
+Check(!locks.SetDone(1, false, 13, out _) && !locks.CanEdit(1, 13), "R15 the starter stays locked");
+Check(locks.Snapshot().Deadline == 25, "R15 un-ticking does not move the hurry-up deadline");
+locks.SetDone(2, true, 14, out _);
+locks.SetDone(3, true, 15, out _);
+Check(locks.Snapshot().LockReason == WritingLockReason.AllDone, "R15 all participants Done ends writing at once");
+var leaveAllDone = new RoundRules(hurry, count => 0);
+leaveAllDone.BeginNextRound(three, 0);
+leaveAllDone.SetDone(1, true, 10, out _);
+leaveAllDone.SetDone(2, true, 11, out _);
+leaveAllDone.RemoveParticipant(3, 12);
+Check(leaveAllDone.Snapshot().LockReason == WritingLockReason.AllDone, "R15 the last writer leaving with everyone else Done ends writing");
+
+var votes15 = new RoundRules(new LobbySettings { WritingSeconds = 60 }, count => 0);
+votes15.BeginNextRound(three, 0);
+Check(!votes15.SetEndVote(1, true, 1, out _), "R15 no end vote during the round intro");
+votes15.SetEndVote(1, true, 5, out _);
+votes15.SetEndVote(2, true, 5, out _);
+Check(votes15.Snapshot().Stage == WritingStage.Open && votes15.Snapshot().VoteThreshold == 3, "R15 70% of 3 still needs 3 votes");
+votes15.SetEndVote(3, true, 6, out _);
+Check(votes15.Snapshot().LockReason == WritingLockReason.EndVote, "R15 the end vote still ends writing");
+
+var saved = new RoundRules(hurry, count => 0);
+saved.BeginNextRound(three, 0);
+saved.SetDone(1, true, 10, out _);
+saved.SetDone(2, true, 12, out _);
+var exported = saved.ExportRecovery(14);
+var restored = RoundRules.ImportRecovery(exported, hurry, count => 0, 1000);
+var restoredState = restored.Snapshot();
+Check(restoredState.Stage == WritingStage.HurryUp && restoredState.Deadline == 1011 && restoredState.HurryUpDeadline == 1011 &&
+    restoredState.WritingDeadline == 1000 + open15 + 60 - 14 && restoredState.HurryUpStartedAt == 996,
+    "R15 a checkpoint restores the hurry-up timer: " + restoredState.Deadline + "/" + restoredState.WritingDeadline);
+Check(!restored.SetDone(1, false, 1001, out _) && restored.SetDone(2, false, 1001, out _),
+    "R15 after restore the starter is still locked and others may un-tick");
+restored.ShiftRecoveryClock(20);
+Check(restored.Snapshot().Deadline == 1031 && restored.Snapshot().HurryUpDeadline == 1031, "R15 a host-wait pause shifts the hurry-up deadline");
+var infiniteSaved = new RoundRules(infinite, count => 0);
+infiniteSaved.BeginNextRound(three, 0);
+var infiniteRestored = RoundRules.ImportRecovery(infiniteSaved.ExportRecovery(50), infinite, count => 0, 2000).Snapshot();
+Check(!infiniteRestored.HasDeadline && !infiniteRestored.HasWritingDeadline && infiniteRestored.Stage == WritingStage.Open,
+    "R15 a checkpoint keeps infinite writing time");
+var migrated = RoundRules.ImportRecovery(saved.ExportRecovery(14), hurry, count => 0, 500);
+migrated.RebindRecovery(new Dictionary<ulong, ulong> { [1] = 11, [2] = 12, [3] = 13 }, new Dictionary<ulong, ulong> { [1] = 11, [2] = 12, [3] = 13 });
+Check(migrated.Snapshot().TriggerClientId == 11 && !migrated.SetDone(11, false, 501, out _), "R15 host migration keeps the starter locked under its new id");
+
+// ---------- Request 15 group A: client-first pending actions ----------
+var pending = new NamePlaceThing.Bootstrap.PendingActions();
+var hostView = new LobbySnapshot { RoomLifetime = "room", Phase = MatchPhase.Ongoing,
+    Players = new[] { new LobbyPlayer { ClientId = 1, DisplayName = "Ava" } },
+    Round = new RoundSnapshot { Number = 2, Stage = WritingStage.Open, VoteThreshold = 1,
+        Participants = new[] { new RoundParticipant { ClientId = 1 } } } };
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.WritingDone, 2, null, null, true, true, 0);
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.EndVote, 2, null, null, true, true, 0);
+var pendingShown = pending.Apply(hostView, 1);
+Check(pendingShown.Round.Participants[0].Done && pendingShown.Round.Participants[0].EndVote && pendingShown.Round.YesVotes == 1,
+    "R15 own Done and vote show before the host confirms");
+Check(!hostView.Round.Participants[0].Done && hostView.Round.YesVotes == 0, "R15 the host's snapshot itself is untouched");
+Check(pending.Reconcile(hostView, 1, 1).Count == 0 && pending.Count == 2, "R15 an older snapshot keeps the actions pending");
+var confirmedView = pending.Apply(hostView, 1);
+var results = pending.Reconcile(confirmedView, 1, 0.12);
+Check(results.Count == 2 && results.All(result => result.Confirmed && Math.Abs(result.DelaySeconds - 0.12) < 1e-9) && pending.Count == 0,
+    "R15 a matching host snapshot confirms the actions and reports the delay");
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.WritingDone, 2, null, null, true, true, 10);
+results = pending.Reconcile(hostView, 1, 10 + NamePlaceThing.Bootstrap.PendingActions.CONFIRM_TIMEOUT_SECONDS + 0.1);
+Check(results.Count == 1 && !results[0].Confirmed && results[0].RollbackReason != null && !pending.Apply(hostView, 1).Round.Participants[0].Done,
+    "R15 an unconfirmed action rolls back with a reason");
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.WritingDone, 2, null, null, true, false, 20);
+Check(pending.Reconcile(hostView, 1, 40).Count == 0, "R15 a Done waiting for its saves does not time out before it is sent");
+results = pending.Reject(action => action.Kind == NamePlaceThing.Bootstrap.PendingActionKind.WritingDone, "Writing is closed.");
+Check(results.Count == 1 && results[0].RollbackReason == "Writing is closed." && pending.Count == 0, "R15 a host rejection rolls back and keeps its reason");
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.EndVote, 2, null, null, true, true, 0);
+var nextRound = new LobbySnapshot { Phase = MatchPhase.Review, Players = hostView.Players };
+results = pending.Reconcile(nextRound, 1, 1);
+Check(results.Count == 1 && results[0].RollbackReason == null && pending.Count == 0, "R15 a closed round drops its pending vote quietly");
+var lobbyView = new LobbySnapshot { Phase = MatchPhase.Waiting, Players = new[] { new LobbyPlayer { ClientId = 1 }, new LobbyPlayer { ClientId = 2 } } };
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.Ready, 0, null, null, true, true, 0);
+var readyView = pending.Apply(lobbyView, 1);
+Check(readyView.Players[0].IsReady && !readyView.Players[1].IsReady && !lobbyView.Players[0].IsReady, "R15 own Ready shows at once");
+pending.Clear();
+var reviewView = new LobbySnapshot { Phase = MatchPhase.Review, Review = new ReviewSnapshot { Round = 2, CategoryId = "name",
+    Participants = new[] { new ReviewParticipantSnapshot { ClientId = 1 }, new ReviewParticipantSnapshot { ClientId = 2 } },
+    Answers = new[] { new ReviewAnswerSnapshot { AnswerId = "a1", AuthorClientId = 2, EligibleOthers = 1, IsValid = true } } } };
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.InvalidVote, 2, "name", "a1", true, true, 0);
+pending.Add(NamePlaceThing.Bootstrap.PendingActionKind.ReviewDone, 2, "name", null, true, true, 0);
+var reviewShown = pending.Apply(reviewView, 1);
+Check(reviewShown.Review.Answers[0].InvalidVotes == 1 && !reviewShown.Review.Answers[0].IsValid && reviewShown.Review.Participants[0].Done,
+    "R15 own review vote and Review Done show at once");
+results = pending.Reject(action => action.CategoryId == "name", "This review category closed.");
+Check(results.Count == 2 && pending.Apply(reviewView, 1) == reviewView, "R15 a rejected review vote rolls back");
 
 // ---------- Low 16: absent sections are null again after a JsonUtility round-trip ----------
 // JsonUtility (not available outside Unity) turns a null section into a default object; build that shape directly.

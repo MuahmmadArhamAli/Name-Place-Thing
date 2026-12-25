@@ -25,6 +25,8 @@ internal static class Program
         SeatHoldRules();
         RejoinOffer();
         KickMessage();
+        Request15Settings();
+        Request15KickInAnyPhase();
         Console.WriteLine($"\n{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -170,7 +172,8 @@ internal static class Program
         var round = new RoundRules(settings, count => 0);
         var players = new Dictionary<ulong, string> { [1] = "a", [2] = "b", [3] = "target" };
         round.BeginNextRound(players, 0);
-        var afterNormalTime = RoundRules.ROUND_INTRO_SECONDS + 31;
+        // Request 15: end votes count from the start of writing; there is no waiting stage after normal time.
+        var afterNormalTime = RoundRules.ROUND_INTRO_SECONDS + 5;
         round.Advance(afterNormalTime);
         round.SetEndVote(1, true, afterNormalTime, out _);
         round.SetEndVote(3, true, afterNormalTime, out _);
@@ -294,6 +297,52 @@ internal static class Program
             RemovalMessage.IsKickOrBan(RemovalMessage.BANNED) && !RemovalMessage.IsKickOrBan("Lost connection to the game."));
     }
 
+    // Request 15: infinite writing time, the removed edit-after-Done setting, and settings that save themselves.
+    private static void Request15Settings()
+    {
+        Console.WriteLine("== Request 15: writing time can be infinite ==");
+        var rules = new LobbyRules();
+        rules.TryValidate(rules.CreateDefaults(4), null, out var current, out _);
+        var infinite = Copy(current);
+        infinite.WritingTimeInfinite = true;
+        infinite.WritingSeconds = 0;
+        Check("infinite writing time is accepted whatever the seconds field holds",
+            rules.TryValidate(infinite, current, out var acceptedInfinite, out var infiniteError), infiniteError);
+        Check("the accepted infinite settings keep a valid finite fallback",
+            acceptedInfinite.WritingTimeInfinite && acceptedInfinite.WritingSeconds == 10, "seconds=" + acceptedInfinite.WritingSeconds);
+        Check("infinite forces the hurry-up on without changing the host's own choice",
+            acceptedInfinite.HasHurryUp && !acceptedInfinite.TickTickEnabled);
+        Check("switching infinite on is a settings change (Ready clears)", !LobbyRules.HaveSameSettings(current, acceptedInfinite));
+        var tooShort = Copy(current);
+        tooShort.WritingSeconds = 5;
+        Check("a finite writing time under 10 s is still rejected", !rules.TryValidate(tooShort, current, out _, out var shortError) &&
+            shortError.Contains("infinite"), shortError);
+        // A form auto-apply sends the unchanged settings again: Ready must survive it.
+        rules.TryValidate(Copy(acceptedInfinite), acceptedInfinite, out var resent, out _);
+        Check("re-sending unchanged settings keeps Ready", LobbyRules.HaveSameSettings(acceptedInfinite, resent));
+        var plain = new LobbySettings();
+        Check("no hurry-up by default", !plain.HasHurryUp);
+    }
+
+    // Request 15: the round primitives a kick in any phase composes (MatchSystem.SuspendForKick in writing,
+    // ReviewSystem in review; in standings the player only leaves the roster).
+    private static void Request15KickInAnyPhase()
+    {
+        Console.WriteLine("== Request 15: kicking the hurry-up starter or the last writer ==");
+        var settings = new LobbySettings { Rounds = 3, WritingSeconds = 60, TickTickEnabled = true, TickTickSeconds = 10 };
+        var round = new RoundRules(settings, count => 0);
+        round.BeginNextRound(new Dictionary<ulong, string> { [1] = "a", [2] = "b", [3] = "target" }, 0);
+        round.SetDone(3, true, 10, out _);
+        round.RemoveParticipant(3, 11);
+        var afterKick = round.Snapshot();
+        Check("kicking the starter keeps the hurry-up running", afterKick.Stage == WritingStage.HurryUp && afterKick.Deadline == 20);
+        round.SetDone(1, true, 12, out _);
+        Check("the next Done does not restart the hurry-up", round.Snapshot().Deadline == 20 && round.Snapshot().Stage == WritingStage.HurryUp);
+        round.RemoveParticipant(2, 13);
+        Check("kicking the last writer while everyone else is Done ends writing",
+            round.Snapshot().LockReason == WritingLockReason.AllDone, round.Snapshot().LockReason.ToString());
+    }
+
     private static ReviewAnswerSnapshot Find(ReviewSystem review, string text) =>
         review.Snapshot().Answers.FirstOrDefault(answer => answer.Text == text);
 
@@ -301,7 +350,7 @@ internal static class Program
     {
         MaximumPlayers = settings.MaximumPlayers, Rounds = settings.Rounds, WritingSeconds = settings.WritingSeconds,
         ReviewSeconds = settings.ReviewSeconds, TickTickEnabled = settings.TickTickEnabled,
-        TickTickSeconds = settings.TickTickSeconds, EditAfterDone = settings.EditAfterDone,
+        TickTickSeconds = settings.TickTickSeconds, WritingTimeInfinite = settings.WritingTimeInfinite,
         MaskVulgarWords = settings.MaskVulgarWords,
         Categories = settings.Categories.Select(category => new CategorySettings
             { Id = category.Id, Name = category.Name, Description = category.Description, Examples = category.Examples }).ToArray()

@@ -24,6 +24,7 @@
     <Compile Include="../../../../Assets/Game/History/Core/HistoryRoundSummary.cs" />
     <Compile Include="../../../../Assets/Game/Review/Core/*.cs" />
     <Compile Include="../../../../Assets/Game/Scoring/Core/*.cs" />
+    <Compile Include="../../../../Assets/Game/Bootstrap/Core/PendingAction*.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Unity's own Newtonsoft build, from the main checkout's package cache. -->

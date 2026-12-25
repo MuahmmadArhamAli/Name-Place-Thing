@@ -64,6 +64,8 @@ namespace NamePlaceThing.Bootstrap
         private int _shownRecoverySeconds;
         private int _shownRejoinSeconds;
         private readonly ChatTranscript _chat = new();
+        // Request 15: this player's own actions, shown before the host confirms them.
+        private readonly PendingActions _pending = new();
         private string _chatError;
         private uint _chatRequest;
         private string _sendingChatText;
@@ -147,6 +149,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
+            _pending.Add(PendingActionKind.Ready, 0, null, null, ready, true, Time.unscaledTimeAsDouble);
             Match.SetReady(ready);
             Render();
         }
@@ -168,17 +171,32 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
-            if (done) _drafts.RequestDone();
+            var round = _lobby.Round?.Number ?? 0;
+            var now = Time.unscaledTimeAsDouble;
+            if (done)
+            {
+                // Shown at once; sent once the answers have saved (SendAcknowledgedDone).
+                _drafts.RequestDone();
+                if (_drafts.IsDoneRequested) _pending.Add(PendingActionKind.WritingDone, round, null, null, true, false, now);
+            }
             else
             {
                 _drafts.CancelDone();
+                _pending.Add(PendingActionKind.WritingDone, round, null, null, false, true, now);
                 Match.SetWritingDone(false);
             }
+            ConfigureAnswers();
+            Render();
         }
         public void EditAnswer(string categoryId, string text) { if (CanSendIntent()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble); }
         public void RetryAnswer(string categoryId) { if (CanSendIntent()) _drafts.Retry(categoryId); }
         public void SendDraftChunk(DraftChunk chunk) { Match.SendDraftChunk(chunk); }
-        public void SendAcknowledgedDone() { if (CanSendIntent()) Match.SetWritingDone(true); }
+        public void SendAcknowledgedDone()
+        {
+            if (!CanSendIntent()) return;
+            _pending.MarkSent(PendingActionKind.WritingDone, Time.unscaledTimeAsDouble);
+            Match.SetWritingDone(true);
+        }
         public void OnDraftsChanged() { Render(); }
         private void Update()
         {
@@ -191,12 +209,14 @@ namespace NamePlaceThing.Bootstrap
             var writingOpen = round == null || round.Number == 0 || Match.ServerTime >= round.WritingStartsAt;
             _drafts.SetWritingOpen(writingOpen);
             _drafts.Tick(Time.unscaledTimeAsDouble);
+            ExpirePendingActions();
             View.RenderClock(Match.ServerTime);
         }
         public void SetEndVote(bool yes)
         {
             if (!CanSendIntent()) return;
             _matchError = null;
+            _pending.Add(PendingActionKind.EndVote, _lobby.Round?.Number ?? 0, null, null, yes, true, Time.unscaledTimeAsDouble);
             Match.SetEndVote(yes);
             Render();
         }
@@ -204,6 +224,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
+            _pending.Add(PendingActionKind.InvalidVote, round, categoryId, answerId, invalid, true, Time.unscaledTimeAsDouble);
             Match.SetInvalidVote(round, categoryId, answerId, invalid);
             Render();
         }
@@ -211,6 +232,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
+            _pending.Add(PendingActionKind.ReviewDone, round, categoryId, null, done, true, Time.unscaledTimeAsDouble);
             Match.SetReviewDone(round, categoryId, done);
             Render();
         }
@@ -264,6 +286,40 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
+        #endregion
+
+        #region Client-first actions
+        // A Done waiting for its saves rolls back when the saves fail; a sent action rolls back when unconfirmed.
+        private void ExpirePendingActions()
+        {
+            if (_pending.Count == 0) return;
+            var results = _pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.unscaledTimeAsDouble);
+            if (_pending.Has(PendingActionKind.WritingDone) && !_drafts.IsDoneRequested)
+                results.AddRange(_pending.Reject(action => action.Kind == PendingActionKind.WritingDone && !action.Sent, null));
+            if (results.Count == 0) return;
+            ReportPendingResults(results);
+            ConfigureAnswers();
+            Render();
+        }
+
+        private void ReportPendingResults(List<PendingActionResult> results)
+        {
+            foreach (var result in results)
+            {
+                var action = result.Action;
+                if (result.Confirmed)
+                {
+                    Debug.Log($"[ClientFirst] {action.Kind}={action.Value} shown at click, host confirmed after " +
+                        $"{result.DelaySeconds * 1000:0} ms (round {action.Round}).");
+                    continue;
+                }
+                if (result.RollbackReason == null) continue;
+                Debug.Log($"[ClientFirst] {action.Kind}={action.Value} rolled back: {result.RollbackReason}");
+                if (action.Kind == PendingActionKind.ReviewDone || action.Kind == PendingActionKind.InvalidVote)
+                    _reviewError = result.RollbackReason;
+                else _matchError = result.RollbackReason;
+            }
+        }
         #endregion
 
         #region Local profile
@@ -562,8 +618,10 @@ namespace NamePlaceThing.Bootstrap
                 _answerRound = number;
             }
             var canEdit = false;
-            if (round != null && _lobby.Phase == MatchPhase.Ongoing)
-                foreach (var participant in round.Participants)
+            // Client-first: a Done or un-Done this player just pressed already decides whether it can type.
+            var shown = _pending.Apply(_lobby, NetworkManager.LocalClientId);
+            if (shown.Round != null && shown.Phase == MatchPhase.Ongoing)
+                foreach (var participant in shown.Round.Participants)
                     if (participant.ClientId == NetworkManager.LocalClientId) canEdit = !participant.Done && !participant.IsWritingLocked;
             _drafts?.Configure(number, round?.Letter, categories, canEdit, round?.Stage == WritingStage.Locked);
         }
@@ -579,6 +637,7 @@ namespace NamePlaceThing.Bootstrap
             }
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
+                _pending.Clear();
                 _chat.Clear();
                 // QA R3: losing the connection despawns Match, whose empty snapshot arrives here before the session
                 // reports the drop. That is not a new room: the message in flight got no reply, so keep it to resend.
@@ -604,6 +663,7 @@ namespace NamePlaceThing.Bootstrap
                 _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
+            ReportPendingResults(_pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.unscaledTimeAsDouble));
             // Request 14: nothing is held once the match is over, so no Rejoin is offered for it.
             if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) Session.SetRejoinAllowed(snapshot.Phase != MatchPhase.FinalStandings);
             ConfigureAnswers();
@@ -643,6 +703,8 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnReviewRejected(int round, string categoryId, string message)
         {
+            ReportPendingResults(_pending.Reject(action => action.Round == round && action.CategoryId == categoryId &&
+                (action.Kind == PendingActionKind.ReviewDone || action.Kind == PendingActionKind.InvalidVote), message));
             var review = _lobby.Review;
             if (review == null || review.Round != round || review.CategoryId != categoryId) return;
             _reviewError = message;
@@ -695,6 +757,8 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnMatchError(string message)
         {
+            ReportPendingResults(_pending.Reject(action => action.Kind == PendingActionKind.Ready ||
+                action.Kind == PendingActionKind.WritingDone || action.Kind == PendingActionKind.EndVote, message));
             if (_status == ConnectionStatus.Connected) _matchError = message;
             else _message = message;
             Render();
@@ -893,13 +957,26 @@ namespace NamePlaceThing.Bootstrap
             _shownRejoinSeconds = ReadRejoinSeconds();
             Session.TryGetRejoinOffer(out var rejoinRoom, out _);
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
-                _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
-                _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
+                _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed,
+                _pending.Apply(_lobby, NetworkManager.LocalClientId), NetworkManager.LocalClientId, _rooms,
+                _drafts?.Present(), Match.ServerTime, PresentChat(), _chatError, _selectedHistoryRound,
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
                 _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile,
                 rejoinRoom, _shownRejoinSeconds);
             View.Render(presentation);
+        }
+
+        // Request 15: a chat message being sent shows in the list at once, under this player's name.
+        private ChatMessage[] PresentChat()
+        {
+            var messages = _chat.Messages;
+            if (_sendingChatText == null || _status != ConnectionStatus.Connected) return messages;
+            var shown = new ChatMessage[messages.Length + 1];
+            Array.Copy(messages, shown, messages.Length);
+            shown[messages.Length] = new ChatMessage { Sequence = long.MaxValue, Author = _localProfile.Name,
+                AuthorFace = _localProfile.Face, AuthorColor = _localProfile.Color, Text = _sendingChatText };
+            return shown;
         }
 
         private int ReadRejoinSeconds()

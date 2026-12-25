@@ -16,6 +16,8 @@ namespace NamePlaceThing.Answers
         private double _nextSend;
         private double _lastTick;
         public DraftSystem(IAnswersHandler handler) { _handler = handler; }
+        // True while a Writing Done waits for the answers to save before it is sent.
+        public bool IsDoneRequested => _doneRequested;
         #region Presentation and edits
         public void Configure(int round, string letter, IEnumerable<string> categories, bool canEdit, bool locked)
         {
