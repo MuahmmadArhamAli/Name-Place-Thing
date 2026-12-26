@@ -52,7 +52,8 @@ namespace NamePlaceThing.Scoring
                 if (!TryPresentation(answer.AuthorIdentity, keys, profiles, out string key, out PlayerProfile profile)) return null;
                 decisions[i] = new CompletedAnswerSnapshot { AnswerId = answer.AnswerId,
                     PlayerKey = key, DisplayName = profile.Name, AvatarFace = profile.Face, AvatarColor = profile.Color,
-                    Text = answer.Text, IsValid = answer.IsValid };
+                    Text = answer.Text, IsValid = answer.IsValid,
+                    InvalidVotes = answer.InvalidVotes, EligibleOthers = answer.EligibleOthers };
             }
             return new CategoryScoreSnapshot { Round = score.Round, CategoryId = score.CategoryId,
                 Awards = publicAwards, Decisions = decisions };

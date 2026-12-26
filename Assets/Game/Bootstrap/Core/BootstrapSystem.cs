@@ -63,7 +63,10 @@ namespace NamePlaceThing.Bootstrap
         private bool _sessionConnected;
         private int _shownRecoverySeconds;
         private int _shownRejoinSeconds;
+        private bool _shownHostSilent;
         private readonly ChatTranscript _chat = new();
+        // Request 15: this player's own actions, shown before the host confirms them.
+        private readonly PendingActions _pending = new();
         private string _chatError;
         private uint _chatRequest;
         private string _sendingChatText;
@@ -102,7 +105,7 @@ namespace NamePlaceThing.Bootstrap
         }
 
         #region UI commands
-        public async void Host(string roomName, bool isPrivate, int maximumPlayers)
+        public async void Host(string roomName, bool isPrivate, int maximumPlayers, LobbySettings settings)
         {
             if (!_initialized) return;
             if (maximumPlayers < 2 || maximumPlayers > 20)
@@ -113,7 +116,7 @@ namespace NamePlaceThing.Bootstrap
             _failedStatus = null;
             _publicationFailed = false;
             _recovery.Reset();
-            Match.ConfigureRoom(maximumPlayers);
+            Match.ConfigureRoom(maximumPlayers, settings);
             await Session.HostAsync(roomName, isPrivate, maximumPlayers);
         }
         public async void Join(string code) { if (_initialized) { _recovery.Reset(); await Session.JoinByCodeAsync(code); } }
@@ -126,18 +129,8 @@ namespace NamePlaceThing.Bootstrap
             _leaving = true;
             try
             {
-                if (CanSendIntent() && _isHost)
-                {
-                    var successor = Match.FindTransferSuccessor();
-                    if (successor != null)
-                    {
-                        _transferSourceEpoch = _lastAuthorityEpoch;
-                        var transferring = await Session.TransferHostAsync(successor, _recovery.GeneratedRevision,
-                            Match.PauseForHostTransfer, Match.CancelHostTransfer);
-                        if (!transferring) _transferSourceEpoch = 0;
-                        return;
-                    }
-                }
+                // Request 16 A: a host leaves at once like anyone else; the Lobby elects a successor, which restores the
+                // match in the background (Session stores a last checkpoint first). No waiting on a transfer here.
                 if (CanSendIntent() && !_isHost) await Match.NotifyVoluntaryLeaveAsync();
                 await Session.LeaveAsync();
             }
@@ -147,6 +140,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
+            _pending.Add(PendingActionKind.Ready, 0, null, null, ready, true, Time.realtimeSinceStartupAsDouble);
             Match.SetReady(ready);
             Render();
         }
@@ -168,35 +162,58 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _matchError = null;
-            if (done) _drafts.RequestDone();
+            var round = _lobby.Round?.Number ?? 0;
+            // Real time, not frame time: a slow or background frame must not inflate the measured confirmation delay.
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (done)
+            {
+                // Shown at once; sent once the answers have saved (SendAcknowledgedDone).
+                _drafts.RequestDone();
+                if (_drafts.IsDoneRequested) _pending.Add(PendingActionKind.WritingDone, round, null, null, true, false, now);
+            }
             else
             {
                 _drafts.CancelDone();
+                _pending.Add(PendingActionKind.WritingDone, round, null, null, false, true, now);
                 Match.SetWritingDone(false);
             }
+            ConfigureAnswers();
+            Render();
         }
-        public void EditAnswer(string categoryId, string text) { if (CanSendIntent()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble); }
+        // Request 16 A: typing goes on while the host changes or this player reconnects; the drafts send once back.
+        public void EditAnswer(string categoryId, string text)
+        {
+            if (CanSendIntent() || IsHoldingRoom()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble);
+        }
         public void RetryAnswer(string categoryId) { if (CanSendIntent()) _drafts.Retry(categoryId); }
         public void SendDraftChunk(DraftChunk chunk) { Match.SendDraftChunk(chunk); }
-        public void SendAcknowledgedDone() { if (CanSendIntent()) Match.SetWritingDone(true); }
+        public void SendAcknowledgedDone()
+        {
+            if (!CanSendIntent()) return;
+            _pending.MarkSent(PendingActionKind.WritingDone, Time.realtimeSinceStartupAsDouble);
+            Match.SetWritingDone(true);
+        }
         public void OnDraftsChanged() { Render(); }
         private void Update()
         {
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
             else if (_status != ConnectionStatus.Connected && _shownRejoinSeconds != ReadRejoinSeconds()) Render();
+            else if (_shownHostSilent != (_status == ConnectionStatus.Connected && Session.IsHostSilent)) Render();
             SubmitPendingProfile();
             if (!CanSendIntent()) return;
             var round = _lobby.Round;
             var writingOpen = round == null || round.Number == 0 || Match.ServerTime >= round.WritingStartsAt;
             _drafts.SetWritingOpen(writingOpen);
             _drafts.Tick(Time.unscaledTimeAsDouble);
+            ExpirePendingActions();
             View.RenderClock(Match.ServerTime);
         }
         public void SetEndVote(bool yes)
         {
             if (!CanSendIntent()) return;
             _matchError = null;
+            _pending.Add(PendingActionKind.EndVote, _lobby.Round?.Number ?? 0, null, null, yes, true, Time.realtimeSinceStartupAsDouble);
             Match.SetEndVote(yes);
             Render();
         }
@@ -204,6 +221,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
+            _pending.Add(PendingActionKind.InvalidVote, round, categoryId, answerId, invalid, true, Time.realtimeSinceStartupAsDouble);
             Match.SetInvalidVote(round, categoryId, answerId, invalid);
             Render();
         }
@@ -211,6 +229,7 @@ namespace NamePlaceThing.Bootstrap
         {
             if (!CanSendIntent()) return;
             _reviewError = null;
+            _pending.Add(PendingActionKind.ReviewDone, round, categoryId, null, done, true, Time.realtimeSinceStartupAsDouble);
             Match.SetReviewDone(round, categoryId, done);
             Render();
         }
@@ -264,6 +283,45 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
+        private bool IsHoldingRoom()
+        {
+            return _initialized && (_status == ConnectionStatus.WaitingForHost || _status == ConnectionStatus.TransferringHost ||
+                _status == ConnectionStatus.Admitting || _status == ConnectionStatus.Reconnecting);
+        }
+        #endregion
+
+        #region Client-first actions
+        // A Done waiting for its saves rolls back when the saves fail; a sent action rolls back when unconfirmed.
+        private void ExpirePendingActions()
+        {
+            if (_pending.Count == 0) return;
+            var results = _pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.realtimeSinceStartupAsDouble);
+            if (_pending.Has(PendingActionKind.WritingDone) && !_drafts.IsDoneRequested)
+                results.AddRange(_pending.Reject(action => action.Kind == PendingActionKind.WritingDone && !action.Sent, null));
+            if (results.Count == 0) return;
+            ReportPendingResults(results);
+            ConfigureAnswers();
+            Render();
+        }
+
+        private void ReportPendingResults(List<PendingActionResult> results)
+        {
+            foreach (var result in results)
+            {
+                var action = result.Action;
+                if (result.Confirmed)
+                {
+                    Debug.Log($"[ClientFirst] {action.Kind}={action.Value} shown at click, host confirmed after " +
+                        $"{result.DelaySeconds * 1000:0} ms (round {action.Round}).");
+                    continue;
+                }
+                if (result.RollbackReason == null) continue;
+                Debug.Log($"[ClientFirst] {action.Kind}={action.Value} rolled back: {result.RollbackReason}");
+                if (action.Kind == PendingActionKind.ReviewDone || action.Kind == PendingActionKind.InvalidVote)
+                    _reviewError = result.RollbackReason;
+                else _matchError = result.RollbackReason;
+            }
+        }
         #endregion
 
         #region Local profile
@@ -561,11 +619,19 @@ namespace NamePlaceThing.Bootstrap
                 _answers = new AnswerSystem(number, round.Letter, categories);
                 _answerRound = number;
             }
-            var canEdit = false;
-            if (round != null && _lobby.Phase == MatchPhase.Ongoing)
-                foreach (var participant in round.Participants)
-                    if (participant.ClientId == NetworkManager.LocalClientId) canEdit = !participant.Done && !participant.IsWritingLocked;
+            // Client-first: an un-Done this player just pressed lets it type at once. A Done it just pressed does not
+            // stop the drafts here: they must still save before the Done is sent (the UI already locks the fields).
+            var shown = _pending.Apply(_lobby, NetworkManager.LocalClientId);
+            var canEdit = CanLocalPlayerEdit(_lobby) || CanLocalPlayerEdit(shown);
             _drafts?.Configure(number, round?.Letter, categories, canEdit, round?.Stage == WritingStage.Locked);
+        }
+
+        private bool CanLocalPlayerEdit(LobbySnapshot lobby)
+        {
+            if (lobby.Round == null || lobby.Phase != MatchPhase.Ongoing) return false;
+            foreach (var participant in lobby.Round.Participants)
+                if (participant.ClientId == NetworkManager.LocalClientId) return !participant.Done && !participant.IsWritingLocked;
+            return false;
         }
 
         public void OnMatchChanged(LobbySnapshot snapshot, LobbySettings editableSettings = null)
@@ -579,6 +645,7 @@ namespace NamePlaceThing.Bootstrap
             }
             if (_lobby.RoomLifetime != snapshot.RoomLifetime)
             {
+                _pending.Clear();
                 _chat.Clear();
                 // QA R3: losing the connection despawns Match, whose empty snapshot arrives here before the session
                 // reports the drop. That is not a new room: the message in flight got no reply, so keep it to resend.
@@ -604,6 +671,7 @@ namespace NamePlaceThing.Bootstrap
                 _reviewError = null;
             _lobby = snapshot;
             _editableSettings = editableSettings;
+            ReportPendingResults(_pending.Reconcile(_lobby, NetworkManager.LocalClientId, Time.realtimeSinceStartupAsDouble));
             // Request 14: nothing is held once the match is over, so no Rejoin is offered for it.
             if (!string.IsNullOrEmpty(snapshot.RoomLifetime)) Session.SetRejoinAllowed(snapshot.Phase != MatchPhase.FinalStandings);
             ConfigureAnswers();
@@ -643,6 +711,8 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnReviewRejected(int round, string categoryId, string message)
         {
+            ReportPendingResults(_pending.Reject(action => action.Round == round && action.CategoryId == categoryId &&
+                (action.Kind == PendingActionKind.ReviewDone || action.Kind == PendingActionKind.InvalidVote), message));
             var review = _lobby.Review;
             if (review == null || review.Round != round || review.CategoryId != categoryId) return;
             _reviewError = message;
@@ -695,6 +765,8 @@ namespace NamePlaceThing.Bootstrap
 
         public void OnMatchError(string message)
         {
+            ReportPendingResults(_pending.Reject(action => action.Kind == PendingActionKind.Ready ||
+                action.Kind == PendingActionKind.WritingDone || action.Kind == PendingActionKind.EndVote, message));
             if (_status == ConnectionStatus.Connected) _matchError = message;
             else _message = message;
             Render();
@@ -891,15 +963,29 @@ namespace NamePlaceThing.Bootstrap
             if (!_initialized) return;
             _shownRecoverySeconds = _status == ConnectionStatus.Connected ? 0 : Session.RecoverySecondsRemaining;
             _shownRejoinSeconds = ReadRejoinSeconds();
+            _shownHostSilent = _status == ConnectionStatus.Connected && Session.IsHostSilent;
             Session.TryGetRejoinOffer(out var rejoinRoom, out _);
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
-                _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed, _lobby, NetworkManager.LocalClientId, _rooms,
-                _drafts?.Present(), Match.ServerTime, _chat.Messages, _chatError, _selectedHistoryRound,
+                _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed,
+                _pending.Apply(_lobby, NetworkManager.LocalClientId), NetworkManager.LocalClientId, _rooms,
+                _drafts?.Present(), Match.ServerTime, PresentChat(), _chatError, _selectedHistoryRound,
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
                 _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile,
-                rejoinRoom, _shownRejoinSeconds);
+                rejoinRoom, _shownRejoinSeconds, _shownHostSilent);
             View.Render(presentation);
+        }
+
+        // Request 15: a chat message being sent shows in the list at once, under this player's name.
+        private ChatMessage[] PresentChat()
+        {
+            var messages = _chat.Messages;
+            if (_sendingChatText == null || _status != ConnectionStatus.Connected) return messages;
+            var shown = new ChatMessage[messages.Length + 1];
+            Array.Copy(messages, shown, messages.Length);
+            shown[messages.Length] = new ChatMessage { Sequence = long.MaxValue, Author = _localProfile.Name,
+                AuthorFace = _localProfile.Face, AuthorColor = _localProfile.Color, Text = _sendingChatText };
+            return shown;
         }
 
         private int ReadRejoinSeconds()

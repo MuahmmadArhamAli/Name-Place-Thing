@@ -22,8 +22,14 @@
     <Compile Include="../../../../Assets/Game/Match/Core/PlayerProfile.cs" />
     <Compile Include="../../../../Assets/Game/Match/Core/PlayerProfileRules.cs" />
     <Compile Include="../../../../Assets/Game/History/Core/HistoryRoundSummary.cs" />
+    <Compile Include="../../../../Assets/Game/History/Core/HistoryRound.cs" />
+    <Compile Include="../../../../Assets/Game/History/Core/HistoryCategory.cs" />
+    <Compile Include="../../../../Assets/Game/History/Core/HistoryPlayers.cs" />
     <Compile Include="../../../../Assets/Game/Review/Core/*.cs" />
     <Compile Include="../../../../Assets/Game/Scoring/Core/*.cs" />
+    <Compile Include="../../../../Assets/Game/Bootstrap/Core/PendingAction*.cs" />
+    <Compile Include="../../../../Assets/Game/UI/Core/TimerSoundCues.cs" />
+    <Compile Include="../../../../Assets/Game/UI/Core/TimerCue.cs" />
   </ItemGroup>
   <ItemGroup>
     <!-- Unity's own Newtonsoft build, from the main checkout's package cache. -->

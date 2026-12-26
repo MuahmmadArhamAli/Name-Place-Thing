@@ -35,6 +35,7 @@ namespace NamePlaceThing.Match
         private IMatchHandler _handler;
         private LobbySnapshot _snapshot = new();
         private int _maximumPlayers = 2;
+        private LobbySettings _chosenSettings;
         private readonly HashSet<ulong> _pendingKicks = new();
         // Round participation a pending kick took away, given back if the service removal fails (QA Low 10).
         private readonly Dictionary<ulong, RoundReturnSlot> _kickSuspensions = new();
@@ -91,7 +92,12 @@ namespace NamePlaceThing.Match
         public double ServerTime => NetworkManager == null ? 0 : NetworkManager.ServerTime.Time;
 
         public void Initialize(IMatchHandler handler) { _handler = handler; }
-        public void ConfigureRoom(int maximumPlayers) { _maximumPlayers = maximumPlayers; }
+        // Request 15 group C: the settings the host chose before creating the room. Used once, by the next spawn.
+        public void ConfigureRoom(int maximumPlayers, LobbySettings chosenSettings)
+        {
+            _maximumPlayers = maximumPlayers;
+            _chosenSettings = chosenSettings;
+        }
 
         #region Network lifecycle
         public override void OnNetworkSpawn()
@@ -107,8 +113,10 @@ namespace NamePlaceThing.Match
                 _snapshot = new LobbySnapshot
                 {
                     RoomLifetime = Guid.NewGuid().ToString("N"),
-                    Settings = _rules.CreateDefaults(_maximumPlayers)
+                    Settings = _rules.CreateInitialSettings(_maximumPlayers, _chosenSettings)
                 };
+                // A later spawn on this client (a host transfer) is not this room's creation.
+                _chosenSettings = null;
                 _pendingKicks.Clear();
                 ClearModeration();
                 _roundReturnSlots.Clear();

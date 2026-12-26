@@ -31,6 +31,9 @@ namespace NamePlaceThing.Session
         // An upload that started before the pause is allowed this long to finish before the transfer uploads.
         private const double TRANSFER_UPLOAD_SETTLE_SECONDS = 11;
         private const int TRANSFER_UPLOAD_FIRST_RETRY_MS = 1000;
+        // Request 16 A: how long a leaving host may spend storing its last checkpoint (the player is already on the menu).
+        private const double LEAVING_CHECKPOINT_SECONDS = 2.5;
+        private const double LEAVING_CHECKPOINT_RETRY_SECONDS = 0.8;
         private const double RATE_LIMIT_BACKOFF_SECONDS = 30;
         private const double MAX_RATE_LIMIT_BACKOFF_SECONDS = 120;
         // Identity admission must finish inside the host's 20-second challenge: 1 s, 2 s and 4 s waits plus up to 50% jitter.
@@ -207,6 +210,14 @@ namespace NamePlaceThing.Session
         private ISession _stepDownSession;
         private Task _stepDownLeave;
         private string _stepDownCode;
+        // Request 16 A: a client notices a silent host (Android pauses a backgrounded or locked host's whole app, so
+        // nothing tells the clients); a former host that stepped down comes back as a player by itself.
+        private double _lastHostDataAt = -1;
+        private bool _hostSilent;
+        private const double AUTO_REJOIN_SECONDS = 60;
+        private const int AUTO_REJOIN_RETRY_MS = 4000;
+        private const double DEFAULT_CLIENT_TIMEOUT_SECONDS = 30;
+        public bool IsHostSilent => _hostSilent;
         public string RoomName => _session?.Name ?? string.Empty;
         public bool IsPrivate => _session?.IsPrivate ?? false;
         public int MaximumPlayers => _session?.MaxPlayers ?? 0;
@@ -1120,6 +1131,50 @@ namespace NamePlaceThing.Session
             }
         }
 
+        private byte[] CaptureLeavingCheckpoint()
+        {
+            if (_migrationData == null) return null;
+            try
+            {
+                var bytes = _migrationData.Generate();
+                return bytes == null || bytes.Length == 0 || _handler.IsRecoveryPlaceholder(bytes) ? null : bytes;
+            }
+            catch (Exception exception)
+            {
+                CurrentAttempt?.Record("host_leave", "checkpoint_capture_failed", detail: ConnectionAttempt.ExceptionDetail(exception));
+                return null;
+            }
+        }
+
+        // Best effort: an upload that fails or runs out of time leaves the previous checkpoint (at most a few seconds old).
+        private async Task StoreLeavingCheckpointAsync(ISession session, byte[] bytes)
+        {
+            var until = Time.realtimeSinceStartupAsDouble + LEAVING_CHECKPOINT_SECONDS;
+            try
+            {
+                // An upload already in flight is older; let it land first so it cannot overwrite this one.
+                while (_uploadingRecovery && _session == session && Time.realtimeSinceStartupAsDouble < until)
+                    await Task.Yield();
+                var remaining = until - Time.realtimeSinceStartupAsDouble;
+                if (_session != session || remaining < 0.5) return;
+                try { await UploadCheckpointAsync(session, _roomGeneration, bytes, remaining); }
+                catch (Exception exception) when (IsRateLimited(exception) &&
+                    until - Time.realtimeSinceStartupAsDouble > LEAVING_CHECKPOINT_RETRY_SECONDS + 0.5)
+                {
+                    // The regular uploads share the room's rate limit; one short retry usually lands.
+                    CurrentAttempt?.Record("host_leave", "checkpoint_rate_limited");
+                    await Task.Delay(TimeSpan.FromSeconds(LEAVING_CHECKPOINT_RETRY_SECONDS));
+                    await UploadCheckpointAsync(session, _roomGeneration, bytes, until - Time.realtimeSinceStartupAsDouble);
+                }
+                CurrentAttempt?.Record("host_leave", "checkpoint_stored", detail: FormattableString.Invariant(
+                    $" bytes={bytes.Length} ms={(LEAVING_CHECKPOINT_SECONDS - (until - Time.realtimeSinceStartupAsDouble)) * 1000:F0}"));
+            }
+            catch (Exception exception)
+            {
+                CurrentAttempt?.Record("host_leave", "checkpoint_skipped", detail: ConnectionAttempt.ExceptionDetail(exception));
+            }
+        }
+
         private bool IsTransferCurrent(ISession session) =>
             !_disposed && _voluntaryTransfer && _session == session && session.IsHost;
 
@@ -1175,7 +1230,17 @@ namespace NamePlaceThing.Session
             _busy = true;
             _connected = false;
             CurrentAttempt?.Record("disconnect", "requested", detail: " source=leave");
+            // Request 16 A: the leaving player is already on the menu (Leaving shows no overlay). A host stores one last
+            // checkpoint for whoever the Lobby elects next, within a short budget, then leaves; the remaining players
+            // restore from it in the background, as for a host that dropped.
+            var session = _session;
+            var handingOver = session != null && IsRecoveryHost && HasOtherMembers(session, session.Host);
+            // Captured before Leaving is published: the owner clears its match state on Leaving.
+            var leavingCheckpoint = handingOver ? CaptureLeavingCheckpoint() : null;
+            // No more regular uploads: they would capture the state the owner is about to clear.
+            _admitted = false;
             Publish(ConnectionStatus.Leaving, "Leaving session...");
+            if (leavingCheckpoint != null) await StoreLeavingCheckpointAsync(session, leavingCheckpoint);
             var error = await ReleaseSessionAsync();
             _busy = false;
             Publish(ConnectionStatus.Entry, error == null ? "Host or enter a join code." : "You left the room.");
@@ -1287,7 +1352,11 @@ namespace NamePlaceThing.Session
 
         private void OnTransportEvent(NetworkEvent eventType, ulong clientId, ArraySegment<byte> payload, float receiveTime)
         {
-            if (eventType == NetworkEvent.Data) _transportProbe.RecordReceived(payload.Count);
+            if (eventType == NetworkEvent.Data)
+            {
+                _transportProbe.RecordReceived(payload.Count);
+                if (!_networkManager.IsServer) _lastHostDataAt = Time.realtimeSinceStartupAsDouble;
+            }
             var attempt = CurrentAttempt;
             if (attempt == null) return;
             if (eventType == NetworkEvent.Connect && !attempt.IsHost)
@@ -1528,7 +1597,9 @@ namespace NamePlaceThing.Session
             if (source != "session_removed") MarkConnectionTrouble(source);
             var networkReason = _networkManager.DisconnectReason;
             // NGO returns a server-supplied reason in preference to its generated transport diagnostic.
-            var serverReason = !string.IsNullOrEmpty(networkReason) &&
+            // Request 16 A: a host that left shut its network down with NGO's own reason; that hands the room over.
+            var hostShutdown = HostHandoverRules.IsHostShutdown(networkReason);
+            var serverReason = !string.IsNullOrEmpty(networkReason) && !hostShutdown &&
                 !networkReason.StartsWith("[Disconnect Event]", StringComparison.Ordinal);
             var transportTimeout = source == "client_callback" &&
                 _networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ProtocolTimeout;
@@ -1562,7 +1633,7 @@ namespace NamePlaceThing.Session
             var ownDrop = _stallDropConfirmed && networkStopped;
             _stallDropConfirmed = false;
             var hostTransportLost = !ownDrop && (_networkManager.DisconnectEvent == NetworkTransport.DisconnectEvents.ClosedByRemote ||
-                relayAllocationInvalid);
+                relayAllocationInvalid || hostShutdown);
             // A host that closed this connection with a reason (identity timeout, duplicate login) is still there:
             // show its reason instead of waiting for a new host (Low 18).
             if (networkStopped && _admitted && session != null && !session.IsHost && string.IsNullOrEmpty(_removalReason) &&
@@ -2206,6 +2277,7 @@ namespace NamePlaceThing.Session
             TickFrameStall();
             _transportProbe.Tick();
             TickHostWait();
+            TickHostSilence();
             TickCheckpointUploads();
             TickHeldSeats();
             TickRejoinRecord();
@@ -2277,17 +2349,49 @@ namespace NamePlaceThing.Session
             if (_pausedAt < 0) return;
             var pausedSeconds = now - _pausedAt;
             _pausedAt = -1;
+            // Nothing could arrive while paused; the silence clock restarts from the resume.
+            _lastHostDataAt = now;
             CurrentAttempt?.Record("application", "resumed", detail: FormattableString.Invariant($" pausedSeconds={pausedSeconds:F1}"));
+            HandOverAfterPause(pausedSeconds);
+        }
+
+        // Request 16 A: after a pause as long as the clients' transport timeout, every client has dropped this host and
+        // waits for a new one. The Lobby still lists this host, so no election would come: leave, and rejoin as a player.
+        private void HandOverAfterPause(double pausedSeconds)
+        {
+            var session = _session;
+            var clientTimeout = _transport is UnityTransport transport && transport.DisconnectTimeoutMS > 0
+                ? transport.DisconnectTimeoutMS / 1000.0 : DEFAULT_CLIENT_TIMEOUT_SECONDS;
+            var eligible = session != null && IsRecoveryHost && _hostWaitDeadline == 0 && !_voluntaryTransfer && !_busy;
+            if (!HostHandoverRules.ShouldHandOverAfterPause(pausedSeconds, clientTimeout, eligible,
+                    eligible && HasOtherMembers(session, session.Host))) return;
+            CurrentAttempt?.Record("host_step_down", "after_pause",
+                detail: FormattableString.Invariant($" pausedSeconds={pausedSeconds:F1} clientTimeout={clientTimeout:F0}"));
+            BeginStepDown(session, "You were away, so the room is passing to another player…");
+        }
+
+        private void TickHostSilence()
+        {
+            var session = _session;
+            var watching = session != null && !session.IsHost && _admitted && _connected && !_busy &&
+                _hostWaitDeadline == 0 && _pausedAt < 0 && _networkManager.IsConnectedClient;
+            var now = Time.realtimeSinceStartupAsDouble;
+            if (!watching || _lastHostDataAt < 0) _lastHostDataAt = now;
+            var silent = watching && HostHandoverRules.IsHostSilent(now - _lastHostDataAt);
+            if (silent == _hostSilent) return;
+            _hostSilent = silent;
+            CurrentAttempt?.Record("host_silence", silent ? "started" : "ended",
+                detail: FormattableString.Invariant($" quietSeconds={now - _lastHostDataAt:F1}"));
         }
         #endregion
 
         #region Host step-down
-        private void BeginStepDown(ISession session)
+        private void BeginStepDown(ISession session, string message = "Connection lost. Handing the room to another player…")
         {
             _steppingDown = true;
             _stepDownSession = session;
             _stepDownCode = session.Code;
-            BeginHostWait("Connection lost. Handing the room to another player…");
+            BeginHostWait(message);
             if (_hostWaitDeadline == 0)
             {
                 _steppingDown = false;
@@ -2365,8 +2469,32 @@ namespace NamePlaceThing.Session
             if (_networkManager != null && _networkManager.IsListening) _networkManager.Shutdown();
             _busy = false;
             CurrentAttempt?.Record("host_step_down", "completed");
+            if (TryGetRejoinRecord(out _))
+            {
+                Publish(ConnectionStatus.Disconnected, "Another player is the host now. Rejoining you as a player…");
+                RejoinAfterStepDown();
+                return;
+            }
             Publish(ConnectionStatus.Disconnected, "You lost connection, so another player is now the host. Join again with code " +
                 code + " to keep playing.");
+        }
+
+        // Request 16 A: the former host returns as a normal player (identity and points come back at admission, as
+        // for any rejoin) while its seat is held. The Lobby first elects a successor, which then restores the match,
+        // so the first try waits a moment and failures are retried. Leave (which forgets the seat) stops it.
+        private async void RejoinAfterStepDown()
+        {
+            var leaveRequests = _leaveRequests;
+            var until = Time.realtimeSinceStartupAsDouble + AUTO_REJOIN_SECONDS;
+            while (!_disposed && _session == null && leaveRequests == _leaveRequests &&
+                Time.realtimeSinceStartupAsDouble < until)
+            {
+                await Task.Delay(AUTO_REJOIN_RETRY_MS);
+                if (_disposed || _session != null || leaveRequests != _leaveRequests || !TryGetRejoinRecord(out _)) return;
+                if (_busy || _recoveryDeadline > 0 || _expiredReturnCleanup) continue;
+                Debug.Log("[Session] Former host rejoining as a player.", this);
+                await RejoinAsync();
+            }
         }
 
         // If a step-down leave is in flight for this session, its outcome decides whether another service call is needed.

@@ -10,12 +10,17 @@ namespace NamePlaceThing.Answers
         private int _round;
         private string _letter;
         private bool _canEdit;
+        // Request 16 A: drafts the player could edit when the connection was suspended stay editable offline; the
+        // edits send once the room is back (the next Configure decides again).
+        private bool _editOffline;
         private bool _locked;
         private bool _writingOpen = true;
         private bool _doneRequested;
         private double _nextSend;
         private double _lastTick;
         public DraftSystem(IAnswersHandler handler) { _handler = handler; }
+        // True while a Writing Done waits for the answers to save before it is sent.
+        public bool IsDoneRequested => _doneRequested;
         #region Presentation and edits
         public void Configure(int round, string letter, IEnumerable<string> categories, bool canEdit, bool locked)
         {
@@ -25,6 +30,7 @@ namespace NamePlaceThing.Answers
                 foreach (var category in categories) _drafts.Add(category, new LocalDraft());
             }
             _canEdit = canEdit; _locked = locked;
+            _editOffline = false;
             if (locked) _doneRequested = false;
         }
 
@@ -38,7 +44,7 @@ namespace NamePlaceThing.Answers
 
         public void Edit(string category, string text, double now)
         {
-            if (!_canEdit || !_drafts.TryGetValue(category, out var draft)) return;
+            if (!(_canEdit || _editOffline) || !_drafts.TryGetValue(category, out var draft)) return;
             draft.Text = text ?? string.Empty; draft.Version++; draft.EditedAt = now; draft.Error = null;
             AnswerParser.ParseValidLines(draft.Text, _letter, out draft.Error);
             draft.NeedsCorrection = draft.Error != null;
@@ -85,6 +91,7 @@ namespace NamePlaceThing.Answers
         #region Synchronization
         public void Suspend()
         {
+            _editOffline = _editOffline || _canEdit && !_locked;
             _canEdit = false;
             _doneRequested = false;
             foreach (var draft in _drafts.Values)
@@ -93,6 +100,11 @@ namespace NamePlaceThing.Answers
                 if (draft.Version != draft.SavedVersion) draft.Version++;
                 draft.Waiting = false;
                 draft.Sending = null;
+                // Request 16 A: a new host restores the last checkpoint, which may predate this player's latest
+                // saves, so every draft is sent again once writing reopens. A lost acknowledgement (the old host went
+                // quiet) is not this player's problem to Retry: the resend covers it.
+                draft.Resend = draft.Text.Length > 0;
+                if (draft.Error != null && !draft.NeedsCorrection) draft.Error = null;
             }
         }
 
@@ -118,6 +130,11 @@ namespace NamePlaceThing.Answers
                 if (draft.Error != null) _doneRequested = false;
                 // A transport error waits for Retry. A draft with invalid lines is still saved, so its valid lines count.
                 if (draft.Error != null && !draft.NeedsCorrection) continue;
+                if (draft.Resend && !draft.Waiting)
+                {
+                    draft.Resend = false;
+                    if (draft.SavedVersion == draft.Version) draft.Version++;
+                }
                 if (draft.Waiting || draft.SavedVersion == draft.Version || now < _nextSend) continue;
                 if (!_doneRequested && now - draft.EditedAt < AnswerParser.DEBOUNCE_SECONDS) continue;
                 if (draft.Sending == null || draft.SendingVersion != draft.Version)

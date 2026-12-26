@@ -1,4 +1,5 @@
 namespace NamePlaceThing.Match
 {
-    public enum WritingStage : byte { Protected, WaitingForDone, TickTick, Locked }
+    // Request 15: Open until the first Done starts the hurry-up countdown (when the room has one), then HurryUp.
+    public enum WritingStage : byte { Open, HurryUp, Locked }
 }

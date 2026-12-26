@@ -89,7 +89,8 @@ namespace NamePlaceThing.Review
             for (var i = 0; i < result.Length; i++)
             {
                 var answer = _current[i];
-                result[i] = new LockedReviewAnswer(answer.AnswerId, _answerAuthors[answer.AnswerId], answer.Text, answer.IsValid);
+                result[i] = new LockedReviewAnswer(answer.AnswerId, _answerAuthors[answer.AnswerId], answer.Text, answer.IsValid,
+                    answer.InvalidVotes, answer.EligibleOthers);
             }
             return new LockedCategoryResult(_round, _categories[_index], result);
         }
