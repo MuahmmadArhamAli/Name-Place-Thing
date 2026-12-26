@@ -12,5 +12,7 @@ namespace NamePlaceThing.Scoring
         public int AvatarColor;
         public string Text;
         public bool IsValid;
+        public int InvalidVotes;
+        public int EligibleOthers;
     }
 }

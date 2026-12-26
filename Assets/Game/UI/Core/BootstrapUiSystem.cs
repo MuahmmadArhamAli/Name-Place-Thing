@@ -21,7 +21,6 @@ namespace NamePlaceThing.UI
     public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IPlayersPanelHandler, IRoomListHandler,
         ISettingsFormHandler, IChipListHandler, IRoundIntroMotionHandler
     {
-        private const int MAX_HISTORY_SECTION_LENGTH = 3000;
         // Request 15 group C: the thinner tab bar lifts its selected icon less.
         private const float TAB_ICON_LIFT = 4f;
         private const float TAB_ICON_SELECTED_SCALE = 1.12f;
@@ -190,6 +189,9 @@ namespace NamePlaceThing.UI
         private bool _awaitingJoinResult;
         private readonly LoadingOverlay _loading = new();
         private readonly PlayersPanel _players = new();
+        // Request 16 C: the review's score so far and the interactive past round.
+        private readonly ReviewScoreStrip _scoreStrip = new();
+        private readonly RoundHistoryView _historyView = new();
         // Request 16 A: short, non-modal notices about the host (who it is now, or that it went quiet).
         private const float HOST_NOTICE_SECONDS = 4f;
         private const string HOST_SILENT_NOTICE = "The host isn't responding. Hang on, the game carries on in a moment…";
@@ -221,7 +223,6 @@ namespace NamePlaceThing.UI
         private float _historyIndexPosition = 1f;
         private ChatMessage[] _displayedMessages;
         private HistoryRoundSummary[] _displayedHistory;
-        private HistoryRound _displayedHistoryDetail;
         private readonly Dictionary<long, RectTransform> _chatRows = new();
         private long? _chatAnchorSequence;
         private float _chatAnchorOffset;
@@ -299,6 +300,7 @@ namespace NamePlaceThing.UI
             });
             InitializeSettingsForm();
             _players.Initialize(this, PhaseButton, TabBar.transform, PlayerTemplate, StartButton, LeaveButton);
+            InitializeRoundScores();
             ReadyButton.onClick.AddListener(ToggleReady);
             StartButton.onClick.AddListener(() =>
             {
@@ -387,6 +389,7 @@ namespace NamePlaceThing.UI
             RenderRoomTools(connected);
             if (writing) RenderWriting();
             if (reviewing) RenderReview();
+            _scoreStrip.Render(presentation.Lobby, presentation.LocalClientId, reviewing);
             if (results) RenderResults();
             _players.Render(presentation, connected);
             ReturnButton.gameObject.SetActive(presentation.ConnectionStatus == ConnectionStatus.Disconnected || presentation.ConnectionStatus == ConnectionStatus.Error);
@@ -1014,7 +1017,7 @@ namespace NamePlaceThing.UI
                 ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
                 _reviewRows.Clear();
                 _reviewCategoryKey = null;
-                CompletedCategories.text = lobby?.Settings == null ? string.Empty : FormatCompletedCategories(lobby);
+                UpdateFeedback(CompletedCategories, null);
                 return;
             }
             int index = Array.FindIndex(lobby.Settings.Categories, category => category.Id == review.CategoryId);
@@ -1045,7 +1048,7 @@ namespace NamePlaceThing.UI
                 ClearRows(ReviewAnswerList, ReviewAnswerTemplate);
                 _reviewRows.Clear();
             }
-            CompletedCategories.text = review.Answers.Length == 0 ? "Nobody answered this one.\n" : string.Empty;
+            UpdateFeedback(CompletedCategories, review.Answers.Length == 0 ? "Nobody answered this one." : null);
             ulong? previousAuthor = null;
             foreach (ReviewAnswerSnapshot answer in review.Answers.OrderBy(item => item.AuthorClientId))
             {
@@ -1127,7 +1130,6 @@ namespace NamePlaceThing.UI
                     SetRowPart(row, "Author Icon", false);
                     SetRowAvatar(row, player?.AvatarFace, player?.AvatarColor ?? 0);
                 }
-            CompletedCategories.text += FormatCompletedCategories(lobby);
             if (newCategory) AnimateReviewCategory();
             RenderClock(_presentation.ServerTime);
         }
@@ -1211,35 +1213,6 @@ namespace NamePlaceThing.UI
                 }
             }
             RenderClock(_serverTime);
-        }
-
-        private string FormatCompletedCategories(LobbySnapshot lobby)
-        {
-            if (lobby.CompletedCategories == null || lobby.CompletedCategories.Length == 0) return string.Empty;
-            var lines = new StringBuilder();
-            lines.AppendLine("\nScored so far");
-            foreach (var result in lobby.CompletedCategories)
-            {
-                var category = lobby.Settings.Categories.FirstOrDefault(item => item.Id == result.CategoryId);
-                lines.AppendLine(category?.Name ?? result.CategoryId);
-                AppendCategoryResult(lines, result);
-            }
-            return lines.ToString();
-        }
-
-        private static void AppendCategoryResult(StringBuilder lines, CategoryScoreSnapshot result)
-        {
-            foreach (var award in result.Awards)
-            {
-                lines.AppendLine("  " + award.DisplayName + ": " +
-                    (string.IsNullOrEmpty(award.SelectedAnswer) ? "no answer" : award.SelectedAnswer) +
-                    " — " + award.Points + " pts");
-                foreach (var decision in result.Decisions.Where(item => item.PlayerKey == award.PlayerKey))
-                    lines.AppendLine("    " + decision.Text + " — " + (decision.IsValid ? "counts" : "rejected"));
-            }
-            foreach (var decision in result.Decisions.Where(item => !result.Awards.Any(award => award.PlayerKey == item.PlayerKey)))
-                lines.AppendLine("  " + decision.DisplayName + ": " + decision.Text + " — " +
-                    (decision.IsValid ? "counts" : "rejected"));
         }
 
         private void ResolveSettingsDetails()
@@ -1587,49 +1560,26 @@ namespace NamePlaceThing.UI
 
         private void RenderHistoryDetail(HistoryRound detail)
         {
-            if (_displayedHistoryDetail == detail) return;
-            _displayedHistoryDetail = detail;
-            foreach (Transform child in HistoryRows)
-            {
-                if (child == HistorySectionTemplate.transform) continue;
-                child.gameObject.SetActive(false);
-                Destroy(child.gameObject);
-            }
-            if (detail == null) return;
-
-            AddHistorySection("Round " + detail.Summary.Round + "  ·  letter " + detail.Summary.Letter);
-            var lines = new StringBuilder();
-            foreach (var category in detail.Categories)
-            {
-                lines.Clear();
-                lines.AppendLine(category.Label);
-                AppendCategoryResult(lines, category.Result);
-                AddHistorySection(lines.ToString());
-            }
-            lines.Clear();
-            lines.AppendLine("Leaderboard after this round");
-            foreach (var player in detail.Standings)
-                lines.AppendLine(player.Rank + ". " + player.DisplayName + " — " + player.RoundPoints + " this round  ·  " + player.TotalPoints + " total");
-            AddHistorySection(lines.ToString());
+            _historyView.Render(detail, LocalPlayerKey());
         }
 
-        private void AddHistorySection(string text)
+        private string LocalPlayerKey()
         {
-            int offset = 0;
-            while (offset < text.Length)
-            {
-                int length = Math.Min(MAX_HISTORY_SECTION_LENGTH, text.Length - offset);
-                if (offset + length < text.Length)
-                {
-                    int lineBreak = text.LastIndexOf('\n', offset + length - 1, length);
-                    if (lineBreak >= offset) length = lineBreak - offset + 1;
-                    else if (char.IsHighSurrogate(text[offset + length - 1])) length--;
-                }
-                var section = Instantiate(HistorySectionTemplate, HistoryRows);
-                section.text = text.Substring(offset, length);
-                section.gameObject.SetActive(true);
-                offset += length;
-            }
+            var players = _presentation.Lobby?.Players;
+            if (players == null) return null;
+            foreach (var player in players)
+                if (player.ClientId == _presentation.LocalClientId) return player.PlayerKey;
+            return null;
+        }
+
+        private void InitializeRoundScores()
+        {
+            var reviewScroll = (RectTransform)ReviewAnswerList.GetComponentInParent<ScrollRect>(true).transform;
+            var caption = FindPart(WaitingPanel.transform, "Room Code Card")?.Find("Caption")?.GetComponent<TMP_Text>();
+            caption ??= ReviewDetails;
+            _scoreStrip.Initialize((RectTransform)reviewScroll.parent, reviewScroll, ScoreRowTemplate, caption);
+            var title = FindPart(ScoreRowTemplate, "Total").GetComponent<TMP_Text>();
+            _historyView.Initialize(HistoryRows, ReviewAnswerTemplate, ScoreRowTemplate, caption, title);
         }
         #endregion
 
@@ -1728,13 +1678,7 @@ namespace NamePlaceThing.UI
             if (part != null) part.gameObject.SetActive(active);
         }
 
-        private static Color RankColor(int rank)
-        {
-            if (rank == 1) return new Color32(255, 200, 40, 255);
-            if (rank == 2) return new Color32(190, 205, 220, 255);
-            if (rank == 3) return new Color32(225, 140, 80, 255);
-            return new Color32(150, 205, 240, 255);
-        }
+        private static Color RankColor(int rank) => UiPalette.RankColor(rank);
 
         private static void UpdateFeedback(TMP_Text label, string feedback)
         {

@@ -468,6 +468,91 @@ var beeps = new NamePlaceThing.UI.TimerSoundCues();
 Check((beeps.Tick("review:6:name", 9, 109, 100, false) & NamePlaceThing.UI.TimerCue.Beep) != 0, "R16A review timers still beep in their last 10 s");
 Check((beeps.Tick("results:6", 5, 105, 100, false) & NamePlaceThing.UI.TimerCue.Beep) != 0, "R16A the scoreboard still beeps in its last 10 s");
 
+// ---------- Request 16 C: review score so far and past rounds come from the same scored results ----------
+var r16Answers = new Dictionary<string, Dictionary<string, string[]>>
+{
+    ["ava"] = new() { ["name"] = new[] { "Rosa", "Ranna" } },
+    ["ben"] = new() { ["name"] = new[] { "Rosa" } },
+    ["cid"] = new() { ["name"] = new[] { "Rex" } },
+};
+var r16Clients = new Dictionary<ulong, string> { [1] = "ava", [2] = "ben", [3] = "cid" };
+var r16Review = new ReviewSystem(2, new[] { "name" }, r16Answers, r16Clients, r16Clients);
+r16Review.OpenNext(0, 60);
+var r16Shown = r16Review.Snapshot();
+var ranna = r16Shown.Answers.First(answer => answer.Text == "Ranna");
+r16Review.SetVote(2, 2, "name", ranna.AnswerId, true, 1, out _);
+r16Review.SetVote(3, 2, "name", ranna.AnswerId, true, 1, out _);
+var r16Seen = r16Review.Snapshot();
+foreach (ulong voter in new ulong[] { 1, 2, 3 }) r16Review.SetDone(voter, 2, "name", true, 2, out _);
+var r16Locked = r16Review.Lock(2);
+var lockedRanna = r16Locked.Answers.First(answer => answer.Text == "Ranna");
+Check(lockedRanna.InvalidVotes == 2 && lockedRanna.EligibleOthers == 2 && !lockedRanna.IsValid,
+    "R16C the locked category keeps each answer's votes as the review showed them");
+Check(r16Locked.Answers.Length == r16Seen.Answers.Length &&
+      r16Locked.Answers.All(locked => r16Seen.Answers.Any(seen => seen.AnswerId == locked.AnswerId && seen.Text == locked.Text &&
+          seen.IsValid == locked.IsValid && seen.InvalidVotes == locked.InvalidVotes && seen.EligibleOthers == locked.EligibleOthers)),
+    "R16C every answer review showed is in the locked result with the same mark and votes");
+var r16Restored = NamePlaceThing.Recovery.RecoveryJson.Read<LockedCategoryResult>(NamePlaceThing.Recovery.RecoveryJson.Capture(new { Locked = r16Locked }), "Locked");
+Check(r16Restored.Answers.First(answer => answer.Text == "Ranna").InvalidVotes == 2,
+    "R16C votes survive a host hand-over checkpoint of the locked result");
+var r16Score = new ScoringSystem().ScoreLockedCategory(r16Locked, r16Clients.Values);
+var r16Keys = new Dictionary<string, string> { ["ava"] = "key-a", ["ben"] = "key-b", ["cid"] = "key-c" };
+var r16Profiles = new Dictionary<string, PlayerProfile>
+{
+    ["ava"] = new PlayerProfile { Name = "Ava", Face = ":)", Color = 1 }, ["ben"] = new PlayerProfile { Name = "Ben", Face = ":D", Color = 2 }, ["cid"] = new PlayerProfile { Name = "Cid", Face = ":P", Color = 3 },
+};
+var r16Completed = CategoryScoreSnapshot.Create(r16Score, r16Locked, r16Keys, r16Profiles);
+Check(r16Completed.Decisions.Length == 4 && r16Completed.Decisions.Count(decision => decision.PlayerKey == "key-a") == 2,
+    "R16C the published category (what Past rounds shows) lists every reviewed answer, rejected ones included");
+Check(r16Completed.Decisions.First(decision => decision.Text == "Ranna").InvalidVotes == 2 &&
+      r16Completed.Decisions.First(decision => decision.Text == "Ranna").EligibleOthers == 2,
+    "R16C the published category carries the votes to Past rounds");
+var r16Ava = r16Completed.Awards.First(award => award.PlayerKey == "key-a");
+Check(r16Ava.SelectedAnswer == "Rosa" && r16Ava.Points == 5 && r16Completed.Awards.First(award => award.PlayerKey == "key-c").Points == 10,
+    "R16C points: shared Rosa 5 each, unique Rex 10, rejected Ranna none");
+var r16History = new NamePlaceThing.History.HistoryRound
+{
+    Summary = new NamePlaceThing.History.HistoryRoundSummary { Round = 2, Letter = "R", PublishedRevision = 9 },
+    Categories = new[] { new NamePlaceThing.History.HistoryCategory { Label = "Name", Result = r16Completed } },
+    Standings = new[]
+    {
+        new ScoreRowSnapshot { PlayerKey = "key-c", DisplayName = "Cid", TotalPoints = 30, RoundPoints = 10, Rank = 1 },
+        new ScoreRowSnapshot { PlayerKey = "key-a", DisplayName = "Ava", TotalPoints = 20, RoundPoints = 5, Rank = 2 },
+    },
+};
+var r16Players = NamePlaceThing.History.HistoryPlayers.Order(r16History);
+Check(r16Players.Select(player => player.PlayerKey).SequenceEqual(new[] { "key-c", "key-a", "key-b" }) && r16Players[2].DisplayName == "Ben",
+    "R16C Past rounds player chips: leaderboard order, then players only seen in a category");
+var r16Lobby = new LobbySnapshot
+{
+    CurrentRound = 2, StandingsRound = 1,
+    Standings = new[]
+    {
+        new ScoreRowSnapshot { PlayerKey = "key-c", DisplayName = "Cid", TotalPoints = 20, Rank = 1 },
+        new ScoreRowSnapshot { PlayerKey = "key-a", DisplayName = "Ava", TotalPoints = 15, Rank = 2 },
+        new ScoreRowSnapshot { PlayerKey = "key-b", DisplayName = "Ben", TotalPoints = 15, Rank = 2 },
+    },
+    CompletedCategories = new[] { r16Completed },
+    Players = new[]
+    {
+        new LobbyPlayer { ClientId = 1, PlayerKey = "key-a", DisplayName = "Ava" },
+        new LobbyPlayer { ClientId = 2, PlayerKey = "key-b", DisplayName = "Ben" },
+        new LobbyPlayer { ClientId = 3, PlayerKey = "key-c", DisplayName = "Cid" },
+        new LobbyPlayer { ClientId = 4, PlayerKey = "key-d", DisplayName = "Dee" },
+    },
+};
+var running = RunningScores.Build(r16Lobby);
+Check(running.Select(row => row.PlayerKey + ":" + row.TotalPoints + ":+" + row.RoundPoints + ":#" + row.Rank).SequenceEqual(
+        new[] { "key-c:30:+10:#1", "key-a:20:+5:#2", "key-b:20:+5:#2", "key-d:0:+0:#4" }),
+    "R16C review score so far: earlier total + this round's scored categories, ranked with ties: " +
+    string.Join(" ", running.Select(row => row.PlayerKey + ":" + row.TotalPoints + ":+" + row.RoundPoints + ":#" + row.Rank)));
+r16Lobby.StandingsRound = 2;
+r16Lobby.CompletedCategories = Array.Empty<CategoryScoreSnapshot>();
+r16Lobby.Standings = r16History.Standings;
+var published = RunningScores.Build(r16Lobby);
+Check(published[0].PlayerKey == "key-c" && published[0].TotalPoints == 30 && published[0].RoundPoints == 10,
+    "R16C once the round is published the score so far is the new standings (no double count)");
+
 Console.WriteLine();
 Console.WriteLine(passed + " passed, " + failed.Count + " failed.");
 return failed.Count == 0 ? 0 : 1;
