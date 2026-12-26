@@ -19,6 +19,9 @@
     <Compile Include="$(Game)/Session/Core/RejoinRecord.cs" />
     <Compile Include="$(Game)/Session/Core/RemovalMessage.cs" />
     <Compile Include="$(Game)/Bootstrap/Core/RoomStatusPublication.cs" />
+    <Compile Include="$(Game)/Session/Core/HostHandoverRules.cs" />
+    <Compile Include="$(Game)/UI/Core/KickConfirmation.cs" />
+    <Compile Include="$(Game)/UI/Core/PlayerRowText.cs" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
   </ItemGroup>
 </Project>

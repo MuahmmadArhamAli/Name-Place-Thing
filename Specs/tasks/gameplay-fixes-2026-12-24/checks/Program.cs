@@ -388,9 +388,95 @@ var live = new LobbySnapshot { Round = new RoundSnapshot { Number = 2 }, Review 
 live.ClearEmptySections();
 Check(live.Round != null && live.Review != null, "Low 16 real Round and Review are kept");
 
+// ---------- Request 16 A: answers typed while the host changes are kept and sent afterwards ----------
+var offlineHandler = new Handler();
+var offline = new DraftSystem(offlineHandler);
+offline.Configure(3, "V", new[] { "name", "place" }, true, false);
+offline.Suspend();
+offline.Edit("name", "Vera", 10);
+Check(offline.Present().First(draft => draft.CategoryId == "name").Text == "Vera", "R16A an answer typed during a host change is kept");
+offline.Tick(20);
+Check(offlineHandler.Sent.Count == 0, "R16A nothing is sent while the room is away");
+offline.Configure(3, "V", new[] { "name", "place" }, true, false);
+offline.Tick(30);
+Check(offlineHandler.Sent.Count == 1 && offlineHandler.Sent[0].Text == "Vera", "R16A the kept answer is sent once the room is back");
+var lockedOffline = new DraftSystem(new Handler());
+lockedOffline.Configure(3, "V", new[] { "name" }, false, true);
+lockedOffline.Suspend();
+lockedOffline.Edit("name", "Vera", 10);
+Check(lockedOffline.Present()[0].Text == "", "R16A a player who could not edit before the drop still cannot");
+offline.Suspend();
+offline.Configure(3, "V", new[] { "name", "place" }, false, true);
+offline.Edit("name", "Vince", 40);
+Check(offline.Present().First(draft => draft.CategoryId == "name").Text == "Vera", "R16A the room's own lock ends offline editing");
+
+// A saved answer is sent again after a host change: the new host restores a checkpoint that may predate it.
+var resendHandler = new Handler();
+var resend = new DraftSystem(resendHandler);
+resend.Configure(4, "V", new[] { "name" }, true, false);
+resend.Edit("name", "Vera", 0);
+resend.Tick(5);
+resend.Acknowledge(new DraftAcknowledgement { Round = 4, CategoryId = "name", Version = resendHandler.Sent[0].Version, Committed = true });
+Check(resend.Present()[0].Status == "Saved", "R16A setup: the answer is saved on the old host");
+resend.Suspend();
+resend.Configure(4, "V", new[] { "name" }, true, false);
+resend.Tick(10);
+Check(resendHandler.Sent.Count == 2 && resendHandler.Sent[1].Text == "Vera" && resendHandler.Sent[1].Version > resendHandler.Sent[0].Version,
+    "R16A a saved answer is sent again to the new host");
+var lockedResend = new DraftSystem(new Handler());
+lockedResend.Configure(4, "V", new[] { "name" }, true, false);
+lockedResend.Edit("name", "Vera", 0);
+lockedResend.Suspend();
+lockedResend.Configure(4, "V", new[] { "name" }, false, true);
+lockedResend.Tick(10);
+Check(lockedResend.Present()[0].Text == "Vera", "R16A a draft keeps its text when writing locked during the host change");
+// The old host went quiet: the acknowledgement times out while the link still looks up.
+var timeoutHandler = new Handler();
+var timedOut = new DraftSystem(timeoutHandler);
+timedOut.Configure(5, "V", new[] { "name" }, true, false);
+timedOut.Edit("name", "Vince", 0);
+timedOut.Tick(5);
+timedOut.Tick(16);
+Check(timedOut.Present()[0].CanRetry, "R16A setup: a lost acknowledgement asks for Retry");
+timedOut.Suspend();
+timedOut.Configure(5, "V", new[] { "name" }, true, false);
+timedOut.Tick(30);
+Check(!timedOut.Present()[0].CanRetry && timeoutHandler.Sent.Count == 2 && timeoutHandler.Sent[1].Text == "Vince",
+    "R16A after a host change the answer is resent without a Retry tap");
+
+// ---------- Request 16 A: the alarm only when writing time runs out ----------
+NamePlaceThing.UI.TimerCue RunOut(string key)
+{
+    var cues = new NamePlaceThing.UI.TimerSoundCues();
+    cues.Tick(key, 3, 103, 100, false);
+    return cues.Tick(key, 0, 103, 103, false);
+}
+bool HasAlarm(NamePlaceThing.UI.TimerCue cue) => (cue & NamePlaceThing.UI.TimerCue.Alarm) != 0;
+Check(HasAlarm(RunOut("writing:2")), "R16A writing time running out sounds the alarm");
+Check(!HasAlarm(RunOut("review:2:name")), "R16A a review countdown running out is silent");
+Check(!HasAlarm(RunOut("results:2")), "R16A the scoreboard countdown running out is silent");
+var hurryCues = new NamePlaceThing.UI.TimerSoundCues();
+hurryCues.Tick("writing:4", 5, 105, 100, false);
+Check(HasAlarm(hurryCues.Tick("writing:4", -1, double.MaxValue, 105, true)), "R16A the hurry-up running out (host's time-up) sounds the alarm");
+var switched = new NamePlaceThing.UI.TimerSoundCues();
+switched.Tick("writing:5", 1, 101, 100.5, false);
+Check(HasAlarm(switched.Tick("review:5:name", 30, 131, 100.6, false)), "R16A writing ending as the screen moves to review still alarms");
+var reviewSwitch = new NamePlaceThing.UI.TimerSoundCues();
+reviewSwitch.Tick("review:5:name", 1, 101, 100.5, false);
+Check(!HasAlarm(reviewSwitch.Tick("review:5:place", 30, 131, 100.6, false)), "R16A one review category ending as the next opens is silent");
+var beeps = new NamePlaceThing.UI.TimerSoundCues();
+Check((beeps.Tick("review:6:name", 9, 109, 100, false) & NamePlaceThing.UI.TimerCue.Beep) != 0, "R16A review timers still beep in their last 10 s");
+Check((beeps.Tick("results:6", 5, 105, 100, false) & NamePlaceThing.UI.TimerCue.Beep) != 0, "R16A the scoreboard still beeps in its last 10 s");
+
 Console.WriteLine();
 Console.WriteLine(passed + " passed, " + failed.Count + " failed.");
 return failed.Count == 0 ? 0 : 1;
+
+namespace NamePlaceThing.UI
+{
+    // Stand-in for the Unity component; TimerSoundCues only reads this constant.
+    static class TimerView { public const int URGENT_SECONDS = 10; }
+}
 
 sealed class Handler : IAnswersHandler
 {

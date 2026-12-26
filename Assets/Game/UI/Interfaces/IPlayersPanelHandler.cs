@@ -1,9 +1,10 @@
 namespace NamePlaceThing.UI
 {
-    public interface IMatchKickListHandler
+    // Request 16 A: what the host's Players panel asks of its owner.
+    public interface IPlayersPanelHandler
     {
         void KickPlayer(ulong clientId);
         void KickAwayPlayer(string playerKey);
-        void OnKickListChanged();
+        void OnPlayersPanelChanged();
     }
 }

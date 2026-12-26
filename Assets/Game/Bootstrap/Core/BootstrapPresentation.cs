@@ -45,6 +45,8 @@ namespace NamePlaceThing.Bootstrap
         // Request 14: the room this player dropped from, offered while its seat is held; 0 seconds hides it.
         public readonly string RejoinRoomName;
         public readonly int RejoinSeconds;
+        // Request 16 A: this client has heard nothing from its host for a while (shown as a notice, play is untouched).
+        public readonly bool HostSilent;
 
         public BootstrapPresentation(ConnectionStatus connectionStatus, string message, string joinCode,
             bool isHost, bool isPrivate, int maximumPlayers, bool roomsLoading, bool publicationFailed,
@@ -55,7 +57,7 @@ namespace NamePlaceThing.Bootstrap
             bool roomsLoaded = false, bool roomsRefreshFailed = false, string settingsError = null, string matchError = null,
             string reviewError = null, bool chatSending = false, string rejectedChatText = null,
             PlayerProfile localProfile = default, bool hasSavedProfile = false, string rejoinRoomName = null,
-            int rejoinSeconds = 0)
+            int rejoinSeconds = 0, bool hostSilent = false)
         {
             Drafts = drafts ?? Array.Empty<DraftPresentation>();
             ServerTime = serverTime;
@@ -88,6 +90,7 @@ namespace NamePlaceThing.Bootstrap
             HistoryError = historyError;
             LocalProfile = localProfile;
             HasSavedProfile = hasSavedProfile;
+            HostSilent = hostSilent;
             RejoinRoomName = rejoinRoomName ?? string.Empty;
             RejoinSeconds = rejoinSeconds;
             ConnectedPlayerCount = lobby?.Players.Length ?? 0;

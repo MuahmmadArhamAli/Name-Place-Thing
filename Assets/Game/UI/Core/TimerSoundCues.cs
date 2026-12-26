@@ -9,6 +9,8 @@ namespace NamePlaceThing.UI
     /// time ran out hears nothing. Time has run out when the clock shows zero, when the host says so (timeUp), or when
     /// the screen moves on to the next countdown at or just before the deadline: the host often ends a phase before a
     /// client's clock has ticked to zero. A countdown that ends early (everyone Done) stays silent.
+    /// Request 16 A: only writing countdowns (keys starting "writing:", which include the hurry-up) sound the alarm;
+    /// review, scoreboard and other timers only beep in their last seconds.
     /// </summary>
     internal sealed class TimerSoundCues
     {
@@ -16,6 +18,7 @@ namespace NamePlaceThing.UI
         // How close to its deadline a countdown may be replaced and still count as run out (covers the client's lag).
         private const double RAN_OUT_WINDOW_SECONDS = 0.75;
         private const double LATE_ALARM_SECONDS = 3;
+        public const string WRITING_KEY_PREFIX = "writing:";
 
         private string _key;
         private double _deadline;
@@ -28,15 +31,15 @@ namespace NamePlaceThing.UI
         /// <summary>
         /// secondsLeft is the whole seconds shown, or -1 while the clock is not counting. deadline is the countdown's end
         /// in server time (double.MaxValue when it has none). timeUp says the host ended it because time ran out.
-        /// alarmWhenUp false keeps this countdown silent at its end (the scoreboard).
+        /// Whether its end sounds the alarm follows from the key (AlarmsWhenUp).
         /// </summary>
-        public TimerCue Tick(string key, int secondsLeft, double deadline, double serverTime, bool timeUp, bool alarmWhenUp)
+        public TimerCue Tick(string key, int secondsLeft, double deadline, double serverTime, bool timeUp)
         {
             var cue = TimerCue.None;
             if (key != _key)
             {
                 if (PreviousRanOut(serverTime)) cue |= TimerCue.Alarm;
-                Follow(key, alarmWhenUp);
+                Follow(key, AlarmsWhenUp(key));
             }
             _deadline = deadline;
 
@@ -49,6 +52,12 @@ namespace NamePlaceThing.UI
 
             _lowestSecond = secondsLeft;
             return cue | TimerCue.Beep;
+        }
+
+        /// <summary>Request 16 A: true only for writing countdowns.</summary>
+        public static bool AlarmsWhenUp(string key)
+        {
+            return key != null && key.StartsWith(WRITING_KEY_PREFIX, System.StringComparison.Ordinal);
         }
 
         /// <summary>Forgets the followed countdown, for example when the player leaves the room.</summary>

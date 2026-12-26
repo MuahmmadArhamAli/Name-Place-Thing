@@ -63,6 +63,7 @@ namespace NamePlaceThing.Bootstrap
         private bool _sessionConnected;
         private int _shownRecoverySeconds;
         private int _shownRejoinSeconds;
+        private bool _shownHostSilent;
         private readonly ChatTranscript _chat = new();
         // Request 15: this player's own actions, shown before the host confirms them.
         private readonly PendingActions _pending = new();
@@ -128,18 +129,8 @@ namespace NamePlaceThing.Bootstrap
             _leaving = true;
             try
             {
-                if (CanSendIntent() && _isHost)
-                {
-                    var successor = Match.FindTransferSuccessor();
-                    if (successor != null)
-                    {
-                        _transferSourceEpoch = _lastAuthorityEpoch;
-                        var transferring = await Session.TransferHostAsync(successor, _recovery.GeneratedRevision,
-                            Match.PauseForHostTransfer, Match.CancelHostTransfer);
-                        if (!transferring) _transferSourceEpoch = 0;
-                        return;
-                    }
-                }
+                // Request 16 A: a host leaves at once like anyone else; the Lobby elects a successor, which restores the
+                // match in the background (Session stores a last checkpoint first). No waiting on a transfer here.
                 if (CanSendIntent() && !_isHost) await Match.NotifyVoluntaryLeaveAsync();
                 await Session.LeaveAsync();
             }
@@ -189,7 +180,11 @@ namespace NamePlaceThing.Bootstrap
             ConfigureAnswers();
             Render();
         }
-        public void EditAnswer(string categoryId, string text) { if (CanSendIntent()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble); }
+        // Request 16 A: typing goes on while the host changes or this player reconnects; the drafts send once back.
+        public void EditAnswer(string categoryId, string text)
+        {
+            if (CanSendIntent() || IsHoldingRoom()) _drafts.Edit(categoryId, text, Time.unscaledTimeAsDouble);
+        }
         public void RetryAnswer(string categoryId) { if (CanSendIntent()) _drafts.Retry(categoryId); }
         public void SendDraftChunk(DraftChunk chunk) { Match.SendDraftChunk(chunk); }
         public void SendAcknowledgedDone()
@@ -204,6 +199,7 @@ namespace NamePlaceThing.Bootstrap
             if (!_initialized) return;
             if (_status != ConnectionStatus.Connected && _shownRecoverySeconds != Session.RecoverySecondsRemaining) Render();
             else if (_status != ConnectionStatus.Connected && _shownRejoinSeconds != ReadRejoinSeconds()) Render();
+            else if (_shownHostSilent != (_status == ConnectionStatus.Connected && Session.IsHostSilent)) Render();
             SubmitPendingProfile();
             if (!CanSendIntent()) return;
             var round = _lobby.Round;
@@ -287,6 +283,11 @@ namespace NamePlaceThing.Bootstrap
             Render();
         }
         private bool CanSendIntent() { return _initialized && _status == ConnectionStatus.Connected; }
+        private bool IsHoldingRoom()
+        {
+            return _initialized && (_status == ConnectionStatus.WaitingForHost || _status == ConnectionStatus.TransferringHost ||
+                _status == ConnectionStatus.Admitting || _status == ConnectionStatus.Reconnecting);
+        }
         #endregion
 
         #region Client-first actions
@@ -962,6 +963,7 @@ namespace NamePlaceThing.Bootstrap
             if (!_initialized) return;
             _shownRecoverySeconds = _status == ConnectionStatus.Connected ? 0 : Session.RecoverySecondsRemaining;
             _shownRejoinSeconds = ReadRejoinSeconds();
+            _shownHostSilent = _status == ConnectionStatus.Connected && Session.IsHostSilent;
             Session.TryGetRejoinOffer(out var rejoinRoom, out _);
             var presentation = new BootstrapPresentation(_status, _message, _joinCode, _isHost,
                 _isPrivate, Session.MaximumPlayers, _roomsLoading, _publicationFailed,
@@ -970,7 +972,7 @@ namespace NamePlaceThing.Bootstrap
                 _historyDetail, _historyLoading, _historyError, _editableSettings, _shownRecoverySeconds,
                 Session.IsExpiredReturnCleaningUp, _roomsLoaded, _roomsRefreshFailed, _settingsValidationMessage,
                 _matchError, _reviewError, _sendingChatText != null, _rejectedChatText, _localProfile, _hasSavedProfile,
-                rejoinRoom, _shownRejoinSeconds);
+                rejoinRoom, _shownRejoinSeconds, _shownHostSilent);
             View.Render(presentation);
         }
 

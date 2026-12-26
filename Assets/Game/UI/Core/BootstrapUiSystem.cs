@@ -18,7 +18,7 @@ using UnityEngine.EventSystems;
 
 namespace NamePlaceThing.UI
 {
-    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IMatchKickListHandler,
+    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IPlayersPanelHandler,
         ISettingsFormHandler, IChipListHandler, IRoundIntroMotionHandler
     {
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
@@ -189,7 +189,13 @@ namespace NamePlaceThing.UI
         private bool _pageSwiped;
         private bool _awaitingJoinResult;
         private readonly LoadingOverlay _loading = new();
-        private readonly MatchKickList _kickList = new();
+        private readonly PlayersPanel _players = new();
+        // Request 16 A: short, non-modal notices about the host (who it is now, or that it went quiet).
+        private const float HOST_NOTICE_SECONDS = 4f;
+        private const string HOST_SILENT_NOTICE = "The host isn't responding. Hang on, the game carries on in a moment…";
+        private string _shownHostKey;
+        private string _hostNotice;
+        private float _hostNoticeUntil;
         private BootstrapPresentation _lastConnectedPresentation;
         private IBootstrapHandler _handler;
         // Request 14: shown on the main menu while this player's seat in the room it dropped from is held.
@@ -293,7 +299,7 @@ namespace NamePlaceThing.UI
                 _handler.Leave();
             });
             InitializeSettingsForm();
-            _kickList.Initialize(this, PlayerTemplate, new[] { ScreenContent(WritingPanel), ScreenContent(ReviewPanel), ScreenContent(ResultsPanel) });
+            _players.Initialize(this, PhaseButton, TabBar.transform, PlayerTemplate, StartButton, LeaveButton);
             ReadyButton.onClick.AddListener(ToggleReady);
             StartButton.onClick.AddListener(() =>
             {
@@ -310,9 +316,9 @@ namespace NamePlaceThing.UI
             });
             RetryButton.onClick.AddListener(() => _handler.RetryPublication());
             LeaveButton.onClick.AddListener(() => _handler.Leave());
-            PhaseButton.onClick.AddListener(() => ShowRoomTool(false, false));
-            ChatButton.onClick.AddListener(() => ShowRoomTool(true, false));
-            HistoryButton.onClick.AddListener(() => ShowRoomTool(false, true));
+            PhaseButton.onClick.AddListener(() => { _players.Close(); ShowRoomTool(false, false); });
+            ChatButton.onClick.AddListener(() => { _players.Close(); ShowRoomTool(true, false); });
+            HistoryButton.onClick.AddListener(() => { _players.Close(); ShowRoomTool(false, true); });
             ToolsLeaveButton.onClick.AddListener(() => _handler.Leave());
             ChatInput.onValueChanged.AddListener(_ =>
             {
@@ -383,13 +389,14 @@ namespace NamePlaceThing.UI
             if (writing) RenderWriting();
             if (reviewing) RenderReview();
             if (results) RenderResults();
-            _kickList.Render(presentation, writing || reviewing || results);
+            _players.Render(presentation, connected);
             ReturnButton.gameObject.SetActive(presentation.ConnectionStatus == ConnectionStatus.Disconnected || presentation.ConnectionStatus == ConnectionStatus.Error);
             if (connected) _entryValidation = null;
             string message = _entryValidation ?? presentation.Message;
             if (connected && presentation.IsHost && presentation.PublicationFailed)
                 message = "Your room couldn't be listed publicly. Tap Try Again to list it.";
-            RenderLoading(presentation, busy);
+            // Request 16 A: leaving goes straight to the menu; the room is released behind it (buttons wait for it).
+            RenderLoading(presentation, busy && presentation.ConnectionStatus != ConnectionStatus.Leaving);
             // Keep the old text while the banner slides away.
             bool routineEntry = presentation.ConnectionStatus == ConnectionStatus.Entry && _entryValidation == null &&
                 (string.IsNullOrEmpty(message) || message == "Create or join a room." || message == "Host or enter a join code." ||
@@ -397,9 +404,15 @@ namespace NamePlaceThing.UI
             bool routineConnected = connected && presentation.ConnectionStatus == ConnectionStatus.Connected &&
                 !(presentation.IsHost && presentation.PublicationFailed) && !IsProblemMessage(message);
             bool showStatus = !busy && !routineEntry && !routineConnected && !string.IsNullOrEmpty(message);
+            string hostNotice = connected ? HostNotice(presentation) : null;
+            if (hostNotice != null)
+            {
+                showStatus = true;
+                message = hostNotice;
+            }
             if (showStatus) Status.text = message;
             _banner.SetVisible(showStatus);
-            Status.color = presentation.ConnectionStatus == ConnectionStatus.Error || presentation.ConnectionStatus == ConnectionStatus.Disconnected
+            Status.color = hostNotice == null && (presentation.ConnectionStatus == ConnectionStatus.Error || presentation.ConnectionStatus == ConnectionStatus.Disconnected)
                 ? new Color32(105, 22, 33, 255) : new Color32(23, 43, 66, 255);
             HostButton.interactable = PrivateHostButton.interactable = JoinButton.interactable = !busy;
             SetInputAvailable(RoomNameInput, !busy);
@@ -447,6 +460,8 @@ namespace NamePlaceThing.UI
             }
             if (!connected && _wasConnected)
             {
+                _shownHostKey = null;
+                _hostNoticeUntil = 0f;
                 ReturnToMainMenu();
                 _settingsJson = _rosterJson = _answerKey = _reviewCategoryKey = _sentSettingsJson = null;
                 _settingsApplyAt = -1f;
@@ -477,14 +492,39 @@ namespace NamePlaceThing.UI
         }
 
         // QA Low 7: while the room recovers, the last game screen (writing, review, results or waiting room) stays
-        // under the loading overlay instead of the main menu. Nothing is re-rendered from the recovering
-        // presentation, whose lobby may be empty, and the overlay blocks input until the room is back.
+        // instead of the main menu. Nothing is re-rendered from the recovering presentation, whose lobby may be empty.
+        // Request 16 A: no blocking overlay while the host changes or this player reconnects, only the status notice at
+        // the top; typed answers are kept and sent once the room is back, other taps do nothing meanwhile.
         private void RenderHeldRoom(BootstrapPresentation presentation)
         {
-            _banner.SetVisible(false);
+            _loading.Hide();
+            Status.text = LoadingCaptionFor(presentation);
+            Status.color = new Color32(23, 43, 66, 255);
+            _banner.SetVisible(true);
             LeaveButton.interactable = false;
-            RenderLoading(presentation, true);
             _menuIntro.Present(false, true);
+        }
+
+        // Request 16 A: "Host changed" for a few seconds after the host is someone else, and a quiet-host notice while
+        // the current host sends nothing. Null when neither applies.
+        private string HostNotice(BootstrapPresentation presentation)
+        {
+            var host = presentation.Lobby?.Players?.FirstOrDefault(player => player.IsHost);
+            string hostKey = host?.PlayerKey;
+            if (!string.IsNullOrEmpty(hostKey))
+            {
+                if (_shownHostKey != null && hostKey != _shownHostKey)
+                {
+                    _hostNotice = host.ClientId == presentation.LocalClientId
+                        ? "Host changed: you're the host now."
+                        : "Host changed: " + host.DisplayName + " is the host now.";
+                    _hostNoticeUntil = Time.unscaledTime + HOST_NOTICE_SECONDS;
+                    Debug.Log("[Host] " + _hostNotice, this);
+                }
+                _shownHostKey = hostKey;
+            }
+            if (presentation.HostSilent) return HOST_SILENT_NOTICE;
+            return Time.unscaledTime < _hostNoticeUntil ? _hostNotice : null;
         }
 
         // Player client IDs can change across a host migration, so rebuild the ID-keyed rows on return.
@@ -688,7 +728,7 @@ namespace NamePlaceThing.UI
             bool timeUp = round.Stage == WritingStage.Locked &&
                 (round.LockReason == WritingLockReason.WritingDeadline || round.LockReason == WritingLockReason.HurryUpDeadline);
             double deadline = round.HasDeadline ? round.Deadline : double.MaxValue;
-            PlayTimerCue("writing:" + round.Number, secondsLeft, deadline, serverTime, timeUp, true);
+            PlayTimerCue("writing:" + round.Number, secondsLeft, deadline, serverTime, timeUp);
         }
 
         private static double WritingCountdownLength(RoundSnapshot round)
@@ -710,7 +750,7 @@ namespace NamePlaceThing.UI
             int secondsLeft = (int)Math.Max(0, Math.Ceiling(review.Deadline - serverTime));
             double length = _presentation.Lobby.Settings?.ReviewSeconds ?? secondsLeft;
             ReviewTimer.ShowCountdown(secondsLeft, length, false);
-            PlayTimerCue("review:" + review.Round + ":" + review.CategoryId, secondsLeft, review.Deadline, serverTime, false, true);
+            PlayTimerCue("review:" + review.Round + ":" + review.CategoryId, secondsLeft, review.Deadline, serverTime, false);
             if (serverTime >= review.Deadline)
             {
                 ReviewDoneButton.interactable = false;
@@ -723,8 +763,8 @@ namespace NamePlaceThing.UI
             var lobby = _presentation.Lobby;
             if (lobby?.Phase == MatchPhase.FinalStandings)
             {
-                // No countdown here, but following "final" still sounds the last review category's alarm if it ran out.
-                PlayTimerCue("final", -1, double.MaxValue, serverTime, false, false);
+                // No countdown here; following "final" ends the last review countdown (silently, request 16 A).
+                PlayTimerCue("final", -1, double.MaxValue, serverTime, false);
                 return;
             }
             if (lobby == null)
@@ -746,8 +786,7 @@ namespace NamePlaceThing.UI
             int secondsLeft = (int)Math.Max(0, Math.Ceiling(lobby.ScoreboardDeadline - serverTime));
             ResultsTimer.ShowCountdown(secondsLeft, SCOREBOARD_SECONDS, false);
             ResultsTimer.SetCaption("Next round");
-            // The scoreboard's end starts the next round, which has its own sound (the letter draw), so no alarm.
-            PlayTimerCue("results:" + lobby.StandingsRound, secondsLeft, lobby.ScoreboardDeadline, serverTime, false, false);
+            PlayTimerCue("results:" + lobby.StandingsRound, secondsLeft, lobby.ScoreboardDeadline, serverTime, false);
         }
 
         private RoundParticipant LocalParticipant()
@@ -1265,18 +1304,17 @@ namespace NamePlaceThing.UI
             {
                 var row = Instantiate(PlayerTemplate, Roster);
                 row.gameObject.SetActive(true);
-                bool canKick = presentation.IsHost && !player.IsHost;
                 bool isLocal = player.ClientId == presentation.LocalClientId;
                 SetRowLabel(row, "Name", player.DisplayName + (isLocal ? " (You)" : string.Empty));
-                SetRowLabel(row, "Hint", canKick ? "Tap to remove" : null);
+                SetRowLabel(row, "Hint", null);
                 SetRowAvatar(row, player.AvatarFace, player.AvatarColor);
                 SetRowPart(row, "Host Icon", player.IsHost);
                 SetRowPart(row, "Player Icon", false);
                 SetRowPart(row, "Ready Icon", player.IsReady);
                 SetRowPart(row, "Waiting Icon", !player.IsReady);
-                row.interactable = canKick;
+                // Request 16 A: kicking is in the host's Players panel only.
+                row.interactable = false;
                 ulong id = player.ClientId;
-                row.onClick.AddListener(() => _handler.Kick(id));
 
                 bool joined = !_knownPlayers.Contains(id);
                 if (joined && !firstRoster) joinedRows.Add((RectTransform)row.transform);
@@ -1285,22 +1323,19 @@ namespace NamePlaceThing.UI
                 bool turnedReady = player.IsReady && !joined && !_readyPlayers.Contains(id);
                 if (turnedReady) _feedback.Pop(FindPart(row.transform, "Ready Icon"), READY_POP_SCALE);
             }
-            // Dropped players who may still return. The host can remove them here (QA Low 9).
+            // Dropped players who may still return. The host removes them from the Players panel (QA Low 9, request 16).
             foreach (var player in away)
             {
                 var row = Instantiate(PlayerTemplate, Roster);
                 row.gameObject.SetActive(true);
-                bool canKick = presentation.IsHost;
                 SetRowLabel(row, "Name", player.DisplayName);
-                SetRowLabel(row, "Hint", canKick ? "Reconnecting…  ·  Tap to remove" : "Reconnecting…");
+                SetRowLabel(row, "Hint", "Reconnecting…");
                 SetRowAvatar(row, player.AvatarFace, player.AvatarColor);
                 SetRowPart(row, "Host Icon", false);
                 SetRowPart(row, "Player Icon", false);
                 SetRowPart(row, "Ready Icon", false);
                 SetRowPart(row, "Waiting Icon", false);
-                row.interactable = canKick;
-                string playerKey = player.PlayerKey;
-                row.onClick.AddListener(() => _handler.KickAway(playerKey));
+                row.interactable = false;
             }
             _knownPlayers.Clear();
             _knownPlayers.UnionWith(lobby.Players.Select(player => player.ClientId));
@@ -1309,16 +1344,10 @@ namespace NamePlaceThing.UI
             if (Roster.gameObject.activeInHierarchy) _motion.PopIn(joinedRows);
         }
 
-        // Request 15: the host kicks from the in-match player list in any phase.
+        // Request 16 A: the host kicks from the Players panel in any phase.
         public void KickPlayer(ulong clientId) { _handler.Kick(clientId); }
         public void KickAwayPlayer(string playerKey) { _handler.KickAway(playerKey); }
-        public void OnKickListChanged() { Render(_presentation); }
-
-        private static Transform ScreenContent(GameObject screen)
-        {
-            var scroll = screen.GetComponentInChildren<ScrollRect>(true);
-            return scroll.content;
-        }
+        public void OnPlayersPanelChanged() { Render(_presentation); }
 
         private void ClearRows(Transform parent, Button template)
         {
@@ -1381,12 +1410,14 @@ namespace NamePlaceThing.UI
             Pager.ShowPage(page, connected && _wasConnected);
             if (connected) ReconcileChatSend();
             if (TabBar != null) TabBar.SetActive(connected);
-            PhaseButton.interactable = toolOpen;
-            ChatButton.interactable = !_showChat;
-            HistoryButton.interactable = !_showHistory;
-            RenderTab(PhaseButton, !toolOpen);
-            RenderTab(ChatButton, _showChat);
-            RenderTab(HistoryButton, _showHistory);
+            bool playersOpen = connected && _players.IsOpen;
+            PhaseButton.interactable = toolOpen || playersOpen;
+            ChatButton.interactable = !_showChat || playersOpen;
+            HistoryButton.interactable = !_showHistory || playersOpen;
+            RenderTab(PhaseButton, !toolOpen && !playersOpen);
+            RenderTab(ChatButton, _showChat && !playersOpen);
+            RenderTab(HistoryButton, _showHistory && !playersOpen);
+            RenderTab(_players.Tab, playersOpen);
             if (!connected) return;
 
             RenderChat();
@@ -1965,11 +1996,13 @@ namespace NamePlaceThing.UI
         #endregion
 
         #region Sounds
-        /// <summary>Request 15 group D: the visible countdown's beep in its last seconds and alarm when time runs out.</summary>
-        private void PlayTimerCue(string countdown, int secondsLeft, double deadline, double serverTime, bool timeUp,
-            bool alarmWhenUp)
+        /// <summary>
+        /// Request 15 group D: the visible countdown's beep in its last seconds; request 16 A: the alarm only when writing
+        /// time (or hurry-up) runs out, see TimerSoundCues.AlarmsWhenUp.
+        /// </summary>
+        private void PlayTimerCue(string countdown, int secondsLeft, double deadline, double serverTime, bool timeUp)
         {
-            var cue = _timerCues.Tick(countdown, secondsLeft, deadline, serverTime, timeUp, alarmWhenUp);
+            var cue = _timerCues.Tick(countdown, secondsLeft, deadline, serverTime, timeUp);
             // The alarm may belong to the countdown that just ended, so it names the moment rather than this countdown.
             if ((cue & TimerCue.Alarm) != 0) Sound.PlayAlarm("time up (now showing " + countdown + ")");
             if ((cue & TimerCue.Beep) == 0) return;
@@ -2132,6 +2165,12 @@ namespace NamePlaceThing.UI
 
         private void Update()
         {
+            _players.Tick();
+            if (_hostNoticeUntil > 0f && Time.unscaledTime >= _hostNoticeUntil)
+            {
+                _hostNoticeUntil = 0f;
+                Render(_presentation);
+            }
             RefreshOpenRoomList();
             if (_settingsApplyAt < 0f || Time.realtimeSinceStartup < _settingsApplyAt) return;
             FlushSettings();

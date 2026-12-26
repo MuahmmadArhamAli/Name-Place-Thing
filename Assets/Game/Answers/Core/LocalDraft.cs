@@ -13,5 +13,7 @@ namespace NamePlaceThing.Answers
         public double EditedAt;
         public string Error;
         public bool NeedsCorrection;
+        // Request 16 A: send this draft again once writing reopens, even if it was saved (a new host may lack it).
+        public bool Resend;
     }
 }

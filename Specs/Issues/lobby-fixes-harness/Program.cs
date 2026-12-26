@@ -28,6 +28,8 @@ internal static class Program
         Request15Settings();
         Request15KickInAnyPhase();
         Request15HostChosenSettings();
+        Request16HostPassing();
+        Request16PlayersPanel();
         Console.WriteLine($"\n{_passed} passed, {_failed} failed");
         return _failed == 0 ? 0 : 1;
     }
@@ -364,6 +366,39 @@ internal static class Program
         var fallback = rules.CreateInitialSettings(6, tooFew);
         Check("settings that would be refused fall back to the defaults", fallback.Rounds == 3 && fallback.Categories.Length == 6);
         Check("no chosen settings means the defaults", rules.CreateInitialSettings(4, null).Categories.Length == 6);
+    }
+
+    // Request 16 A
+    private static void Request16HostPassing()
+    {
+        Console.WriteLine("== Request 16 A: silent host and a paused host ==");
+        Check("a host quiet for 9 s is not yet silent", !HostHandoverRules.IsHostSilent(9));
+        Check("a host quiet for 10 s is silent", HostHandoverRules.IsHostSilent(10));
+        Check("a host paused for the clients' timeout hands over", HostHandoverRules.ShouldHandOverAfterPause(30, 30, true, true));
+        Check("a short pause (phone locked for a moment) keeps the host", !HostHandoverRules.ShouldHandOverAfterPause(12, 30, true, true));
+        Check("a host alone in its room keeps it after any pause", !HostHandoverRules.ShouldHandOverAfterPause(300, 30, true, false));
+        Check("a client never hands over", !HostHandoverRules.ShouldHandOverAfterPause(300, 30, false, true));
+        Check("no known timeout never hands over", !HostHandoverRules.ShouldHandOverAfterPause(300, 0, true, true));
+        Check("a host that left (NGO's shutdown reason) is a host loss", HostHandoverRules.IsHostShutdown("Disconnected due to host shutting down."));
+        Check("a kick reason is not a host loss", !HostHandoverRules.IsHostShutdown(RemovalMessage.KICKED));
+        Check("no reason is not a host shutdown", !HostHandoverRules.IsHostShutdown(null) && !HostHandoverRules.IsHostShutdown(""));
+    }
+
+    private static void Request16PlayersPanel()
+    {
+        Console.WriteLine("== Request 16 A: Players panel ==");
+        var confirm = new NamePlaceThing.UI.KickConfirmation();
+        Check("the first tap only arms the row", !confirm.Tap("id:2", 0f) && confirm.ArmedKey(0.5f) == "id:2");
+        Check("a second tap on the same row kicks", confirm.Tap("id:2", 1f) && confirm.ArmedKey(1f) == null);
+        confirm.Tap("id:2", 10f);
+        Check("a tap on another row moves the arm", !confirm.Tap("id:3", 11f) && confirm.ArmedKey(11f) == "id:3");
+        Check("the arm runs out after the confirm time", confirm.ArmedKey(11f + NamePlaceThing.UI.KickConfirmation.CONFIRM_SECONDS + 0.1f) == null);
+        Check("a tap after the arm ran out arms again", !confirm.Tap("id:3", 20f));
+        Equal("a connected player's row", "12 pts  ·  Connected", NamePlaceThing.UI.PlayerRowText.Describe(12, false, false));
+        Equal("the host's row", "1 pt  ·  Host", NamePlaceThing.UI.PlayerRowText.Describe(1, true, false));
+        Equal("an away player's row", "0 pts  ·  Reconnecting…", NamePlaceThing.UI.PlayerRowText.Describe(0, false, true));
+        Equal("kick button before and after the first tap", "Kick/Sure?",
+            NamePlaceThing.UI.PlayerRowText.KickLabel(false) + "/" + NamePlaceThing.UI.PlayerRowText.KickLabel(true));
     }
 
     private static ReviewAnswerSnapshot Find(ReviewSystem review, string text) =>
