@@ -16,6 +16,7 @@ Feedback from testing `Name_Place_Thing-feedback-test.apk` (request 15, groups A
 - **Fixed banners.** The title banner at the top of the waiting room, chat and Past rounds screens stays put; only the content below it scrolls.
 - **Room list doesn't flicker.** The automatic refresh of the public room list updates rows in place; the screen must not flash or rebuild while rooms are shown.
 - **No plain font.** The UI does not use the default/plain font anywhere (labels, fields, placeholders, lists, chat, notices). Use the game's fonts: the heading font for headings and buttons and the game's body font for the rest.
+- **No "Saved" / "Saving" text.** The writing screen's category cards show only the answer chips (tags) and the + Answer button. The "Saved" and "Saving…" status lines are removed everywhere; saving stays silent. Real problems (such as an answer not starting with the letter) still show their message.
 - **Clock icon.** All clock symbols use the stopwatch art in `Assets/Game/UI/Art/Shared/Playful Glossy Stopwatch Icon.png` (timers, hurry-up animation, nav bar icon where it shows a clock).
 
 ## C. Review scores and round history
