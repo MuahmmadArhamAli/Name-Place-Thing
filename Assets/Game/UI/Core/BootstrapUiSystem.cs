@@ -18,7 +18,7 @@ using UnityEngine.EventSystems;
 
 namespace NamePlaceThing.UI
 {
-    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IPlayersPanelHandler,
+    public sealed class BootstrapUiSystem : BootstrapView, ITabPagerHandler, IProfilePageHandler, IPlayersPanelHandler, IRoomListHandler,
         ISettingsFormHandler, IChipListHandler, IRoundIntroMotionHandler
     {
         private const int MAX_HISTORY_SECTION_LENGTH = 3000;
@@ -182,7 +182,7 @@ namespace NamePlaceThing.UI
         private GameObject _profileDestination;
         private int _clockSecond;
         private int _shownCapacity;
-        private string _roomListKey;
+        private readonly RoomListView _roomList = new();
         private float _roomsRefreshAt;
         private bool _roomBrowserOpen;
         private long _lastSeenChatSequence;
@@ -211,7 +211,6 @@ namespace NamePlaceThing.UI
         private bool _writingDonePending;
         private bool _chatSendRequested;
         private bool _chatEditedSinceSend;
-        private string _roomsJson;
         private string _rosterJson;
         private bool _wasConnected;
         // True while a room the player was in recovers (reconnect, host wait, host transfer, re-admission).
@@ -884,9 +883,11 @@ namespace NamePlaceThing.UI
                 bool differs = string.Join("\n", draftAnswers) != string.Join("\n", chips.Values());
                 if (!chips.IsTyping && differs) chips.SetItems(draftAnswers);
                 // Request 15 group C review: the problem is said once, on its own card, in chip words.
-                string status = draft.NeedsCorrection ? WrongLetterNotice(chips.Values(), round.Letter, draft.Status)
-                    : ChipWording(draft.Status);
-                _answerStatuses[pair.Key].text = status;
+                // Request 16 B: saving is silent; the card only speaks when something is wrong.
+                string status = CardProblem(draft, chips, round);
+                var statusLabel = _answerStatuses[pair.Key];
+                if (statusLabel.text != status || statusLabel.gameObject.activeSelf != (status.Length > 0))
+                    UpdateFeedback(statusLabel, status);
             }
             DoneButton.gameObject.SetActive(local != null);
             var writingLocked = local != null && local.IsWritingLocked;
@@ -917,8 +918,6 @@ namespace NamePlaceThing.UI
                     feedback = "Some answers didn't save. Tap Try Again, then finish.";
                     _writingDonePending = false;
                 }
-                else if (_writingDonePending)
-                    feedback = "Saving your answers…";
             }
             else if (open && writingLocked && local.Done && string.IsNullOrEmpty(feedback))
             {
@@ -986,6 +985,14 @@ namespace NamePlaceThing.UI
             if (first.Length > 24) first = first.Substring(0, 24) + "…";
             if (wrong.Count == 1) return first + " doesn't start with " + letter + ", so it won't count.";
             return first + " and " + (wrong.Count - 1) + " more don't start with " + letter + ", so they won't count.";
+        }
+
+        private static string CardProblem(DraftPresentation draft, ChipList chips, RoundSnapshot round)
+        {
+            if (draft.NeedsCorrection) return WrongLetterNotice(chips.Values(), round.Letter, draft.Status) ?? string.Empty;
+            bool lostSave = round.Stage == WritingStage.Locked && draft.HasUnsavedChanges;
+            if (!draft.CanRetry && !lostSave) return string.Empty;
+            return ChipWording(draft.Status);
         }
 
         private static string ChipWording(string status)
@@ -1252,40 +1259,25 @@ namespace NamePlaceThing.UI
 
         private void RenderRooms(BootstrapPresentation presentation, bool busy)
         {
-            string key = busy + ":" + presentation.RoomsLoading + ":" + string.Join(";", presentation.Rooms.Select(r => r.Id + r.Name + r.PlayerCount + r.MaximumPlayers + r.IsOngoing + r.CurrentRound + r.IsJoinable + r.IsFinished));
+            // Request 16 B: rows already shown stay while the list refreshes; the "looking" line only shows with no rows,
+            // so nothing above the rows appears and vanishes on every automatic refresh.
+            bool hasRooms = presentation.Rooms.Length > 0;
             string feedback = string.Empty;
-            if (presentation.RoomsLoading) feedback = "Looking for rooms…";
-            else if (presentation.RoomsRefreshFailed)
+            if (presentation.RoomsRefreshFailed)
                 feedback = "Couldn't load rooms. Trying again shortly.";
-            else if (!presentation.RoomsLoaded && presentation.Rooms.Length == 0)
+            else if (!hasRooms && (presentation.RoomsLoading || !presentation.RoomsLoaded))
                 feedback = "Looking for rooms…";
-            else if (presentation.Rooms.Length == 0)
+            else if (!hasRooms)
                 feedback = "No open rooms right now. Why not host one?";
-            UpdateFeedback(EmptyRooms, feedback);
-            if (key == _roomsJson) return;
-            _roomsJson = key;
-            ClearRows(RoomList, RoomTemplate);
-            var rows = new List<RectTransform>();
-            foreach (var room in presentation.Rooms)
-            {
-                var row = Instantiate(RoomTemplate, RoomList);
-                rows.Add((RectTransform)row.transform);
-                row.gameObject.SetActive(true);
-                string state = room.IsOngoing ? "Round " + room.CurrentRound : "Open";
-                if (room.IsFinished) state = "Finished";
-                else if (!room.IsJoinable) state = room.PlayerCount >= room.MaximumPlayers ? "Full" : "Closed";
-                SetRowLabel(row, "Name", room.Name);
-                SetRowLabel(row, "Players", room.PlayerCount + "/" + room.MaximumPlayers);
-                SetRowLabel(row, "State", state);
-                row.interactable = !busy && room.IsJoinable;
-                string id = room.Id;
-                row.onClick.AddListener(() =>
-                {
-                    _entryValidation = null;
-                    _handler.JoinRoom(id);
-                });
-            }
-            AnimateRoomList(presentation, rows);
+            if (EmptyRooms.text != feedback || EmptyRooms.gameObject.activeSelf != (feedback.Length > 0))
+                UpdateFeedback(EmptyRooms, feedback);
+            _roomList.Render(presentation.Rooms, busy);
+        }
+
+        public void JoinListedRoom(string roomId)
+        {
+            _entryValidation = null;
+            _handler.JoinRoom(roomId);
         }
 
         private void RenderRoster(BootstrapPresentation presentation)
@@ -1784,6 +1776,7 @@ namespace NamePlaceThing.UI
         private void InitializeMotion()
         {
             _motion = new BootstrapUiMotion(_tweens);
+            _roomList.Initialize(this, _motion, RoomList, RoomTemplate);
             _feedback = new ElementMotion(_tweens);
             _banner.Initialize(StatusBanner, Status.gameObject, _tweens);
             _menuIntro.Initialize(MainMenu, transform, _tweens);
@@ -1925,15 +1918,6 @@ namespace NamePlaceThing.UI
 
             var items = BootstrapUiMotion.ContentOf(subpage);
             _motion.SlideIn(items);
-        }
-
-        private void AnimateRoomList(BootstrapPresentation presentation, List<RectTransform> rows)
-        {
-            string listKey = string.Join(";", presentation.Rooms.Select(room => room.Id));
-            if (listKey == _roomListKey) return;
-
-            _roomListKey = listKey;
-            if (RoomList.gameObject.activeInHierarchy) _motion.PopIn(rows);
         }
 
         private void AnimateReviewCategory()

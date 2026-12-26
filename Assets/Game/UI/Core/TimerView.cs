@@ -5,7 +5,7 @@ using UnityEngine.UI;
 namespace NamePlaceThing.UI
 {
     /// <summary>
-    /// Request 15 group C: every timer in the game. A small clock face whose sweep shows the share of time left, a hand
+    /// Request 15 group C: every timer in the game (request 16 B: drawn with the stopwatch art). A small clock face whose sweep shows the share of time left, a hand
     /// that turns with it, and the seconds next to it. Infinite time shows ∞; a wait before the clock starts shows ….
     /// Group D hooks: SecondsLeft / IsUrgent / IsHurryUp for the beeps, Clock and Hand for the clock animation.
     /// </summary>
@@ -15,7 +15,8 @@ namespace NamePlaceThing.UI
         private const string INFINITE_TEXT = "∞";
         private const string WAITING_TEXT = "…";
         private static readonly Color URGENT_COLOR = new Color32(240, 70, 70, 255);
-        private static readonly Color HURRY_SWEEP_COLOR = new Color32(255, 120, 80, 200);
+        // Request 16 B: the sweep lies over the stopwatch art's dial, so it stays see-through enough to show the ticks.
+        private static readonly Color HURRY_SWEEP_COLOR = new Color32(255, 96, 70, 120);
 
         [SerializeField] private RectTransform ClockFace;
         [SerializeField] private Image Sweep;

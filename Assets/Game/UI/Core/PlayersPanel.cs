@@ -32,7 +32,6 @@ namespace NamePlaceThing.UI
         private const float NAME_MIN_WIDTH = 60f;
         private const float HINT_WIDTH = 70f;
         private static readonly Color DIM = new Color(0f, 0f, 0f, 0.45f);
-        private static readonly Color CARD = new Color(0.98f, 0.96f, 0.92f, 1f);
 
         private readonly KickConfirmation _confirm = new();
         private IPlayersPanelHandler _handler;
@@ -101,7 +100,7 @@ namespace NamePlaceThing.UI
             var cardImage = card.GetComponent<Image>();
             cardImage.sprite = _rowTemplate.image.sprite;
             cardImage.type = Image.Type.Sliced;
-            cardImage.color = CARD;
+            cardImage.color = UiPalette.CARD;
             var layout = card.GetComponent<VerticalLayoutGroup>();
             layout.padding = new RectOffset(CARD_PADDING, CARD_PADDING, CARD_PADDING, CARD_PADDING);
             layout.spacing = CARD_SPACING;
